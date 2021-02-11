@@ -1,0 +1,315 @@
+ createdPacket: Time: 0	Flow 0	0
+createdPacket: Time: 0	Flow 1	0
+createdPacket: Time: 0	Flow 2	0
+createdPacket: Time: 0	Flow 3	0
+---------------------------------------deliveredPacket:flow 2, hop 10
+---------------------------------------deliveredPacket:flow 0, hop 11
+---------------------------------------deliveredPacket:flow 3, hop 12
+---------------------------------------deliveredPacket:flow 1, hop 13
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+---------------------------------------deliveredPacket:flow 3, hop 12
+---------------------------------------deliveredPacket:flow 0, hop 11
+---------------------------------------deliveredPacket:flow 1, hop 13
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+---------------------------------------deliveredPacket:flow 0, hop 11
+---------------------------------------deliveredPacket:flow 3, hop 12
+---------------------------------------deliveredPacket:flow 1, hop 13
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 0, hop 11
+---------------------------------------deliveredPacket:flow 3, hop 12
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+---------------------------------------deliveredPacket:flow 1, hop 13
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+---------------------------------------deliveredPacket:flow 0, hop 11
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 3, hop 12
+createdPackets: Time: 20 Flow 3	0  
+---------------------------------------deliveredPacket:flow 0, hop 11
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+---------------------------------------deliveredPacket:flow 3, hop 12
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 1, hop 13
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+---------------------------------------deliveredPacket:flow 0, hop 11
+---------------------------------------deliveredPacket:flow 1, hop 13
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+---------------------------------------deliveredPacket:flow 0, hop 11
+---------------------------------------deliveredPacket:flow 3, hop 12
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 0, hop 11
+---------------------------------------deliveredPacket:flow 3, hop 12
+---------------------------------------deliveredPacket:flow 1, hop 13
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 0, hop 11
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+---------------------------------------deliveredPacket:flow 3, hop 12
+---------------------------------------deliveredPacket:flow 1, hop 13
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+---------------------------------------deliveredPacket:flow 3, hop 12
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 0, hop 11
+---------------------------------------deliveredPacket:flow 1, hop 13
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 0, hop 11
+---------------------------------------deliveredPacket:flow 1, hop 13
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+---------------------------------------deliveredPacket:flow 3, hop 12
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 0, hop 11
+createdPackets: Time: 20 Flow 3	0  
+---------------------------------------deliveredPacket:flow 2, hop 10
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 3, hop 12
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+createdPackets: Time: 20 Flow 3	0  
+createdPackets: Time: 20 Flow 0	0  
+createdPackets: Time: 20 Flow 1	0  
+createdPackets: Time: 20 Flow 2	0  
+---------------------------------------deliveredPacket:flow 2, hop 10

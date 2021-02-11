@@ -1,0 +1,542 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+#define _ISOC99_SOURCE
+#include <math.h>
+
+#include "parser.h"
+#include "graph.h"
+#include "yen.h"
+#include "prefixTree.h"
+#include "list.h"
+#include "array.h"
+#include "simulation.h"
+#include "prefixTree.h"
+
+
+#include "heuristics.h"
+#include "dijkstra.h"
+#include "floyd.h"
+
+#include "memory.h"
+
+typedef struct {
+
+	t_array * pool;
+	int maxVoted;
+	int maxEnabled;
+} t_recursion_item;
+
+#define ABS(x)	(((x) >= 0) ? (x) : -(x))
+
+float heuristic3GenerateCodingCandidates(t_graph * graph, t_array * currentPaths, int numberOfFlows, t_floyd_solution floydSolution) {
+
+	int i, j, k, l;
+	int node1, node2;
+	int hopsPrefix, hopsSuffix;
+	t_array * path1, * path2;
+	t_array * prefix, * suffix;
+	int path1Len, path2Len;
+	int bestSrc, bestDst, bestHops, bestMiddle, bestFlow1, bestFlow2;
+	float bestCost, target, bestDiff, costToMiddle;
+	int suffixStart;
+
+	bestCost = GRAPH_INFINITY;
+	for (i = 0; i < numberOfFlows; i++) {
+
+		path1 = arrayGet(currentPaths, i);
+		path1Len = arrayLength(path1);
+		for (j = i + 1; j < numberOfFlows; j++) {
+
+			path2 = arrayGet(currentPaths, j);
+			path2Len = arrayLength(path2);
+			for (k = 0; k < path1Len; k++) {
+
+				for (l = 0; l < path2Len; l++) {
+
+					node1 = (long) arrayGet(path1, k);
+					node2 = (long) arrayGet(path2, l);
+					if (bestCost > floydGetCost(floydSolution, node1, node2)) {
+
+						if (floydPathLength(floydSolution, node1, node2) == 0) continue ;
+
+						bestSrc = node1;
+						bestDst = node2;
+						bestHops = floydPathLength(floydSolution, node1, node2);
+						bestCost = floydGetCost(floydSolution, node1, node2);
+						bestFlow1 = i;
+						bestFlow2 = j;
+					}
+				}
+			}
+		}
+	}
+printf("Bestcost = %f, bestSrc = %d, bestDst = %d\n", bestCost, bestSrc, bestDst);
+	if (bestCost == GRAPH_INFINITY) return(GRAPH_INFINITY);
+	
+	bestMiddle = bestSrc;
+	target = bestCost / 2.0;
+	bestDiff = target;
+
+	for (i = 1; i <= bestHops; i++) {
+
+		node2 = floydPathHop(floydSolution, bestSrc, bestDst, i);
+		costToMiddle = floydGetCost(floydSolution, bestSrc, node2);
+		if (ABS(target - costToMiddle) < bestDiff) {
+
+			bestDiff = ABS(target - costToMiddle);
+			bestMiddle = node2;
+		}
+		if (costToMiddle > target) break ;
+	}
+printf("BestMiddle = %d\n", bestMiddle);
+	path1 = arrayGet(currentPaths, bestFlow1);
+
+	hopsSuffix = floydPathLength(floydSolution, bestMiddle, (long) arrayGet(path1, arrayLength(path1) - 1));
+	suffix = arrayNew(hopsSuffix);
+	for (i = 1; i <= hopsSuffix; i++) {
+	
+		arraySet(suffix, i - 1, (void *) (unsigned long) floydPathHop(floydSolution, bestMiddle, (long) arrayGet(path1, arrayLength(path1) - 1), i));
+	}
+	suffixStart = 0;
+
+	hopsPrefix = floydPathLength(floydSolution, (long) arrayGet(path1, 0), bestMiddle);
+	prefix = arrayNew(hopsPrefix);
+	for (i = 0; i < hopsPrefix; i++) {
+
+		node2 = floydPathHop(floydSolution, (long) arrayGet(path1, 0), bestMiddle, i);
+		for (j = 0; j < hopsSuffix; j++) if ((long) arrayGet(suffix, j) == node2) break ;
+		if (j < hopsSuffix) {
+
+			suffixStart = j + 1;
+			bestMiddle = node2;
+			hopsPrefix = i;
+			break ;
+		}
+		arraySet(prefix, i, (void *) (unsigned long) node2);
+	}
+	
+	path2 = arrayNew(hopsPrefix + (hopsSuffix - suffixStart) + 1);
+	for (i = 0; i < hopsPrefix; i++) arraySet(path2, i, arrayGet(prefix, i));
+	arraySet(path2, i, (void *) (unsigned long) bestMiddle);
+	for (i = suffixStart; i < hopsSuffix; i++) arraySet(path2, i + hopsPrefix + 1, arrayGet(suffix, i));
+
+	arrayFree(path1);
+	free(path1);
+	arrayFree(prefix);
+	free(prefix);
+	arrayFree(suffix);
+	free(suffix);
+	arraySet(currentPaths, bestFlow1, path2);
+
+	path1 = arrayGet(currentPaths, bestFlow2);
+
+	hopsSuffix = floydPathLength(floydSolution, bestMiddle, (long) arrayGet(path1, arrayLength(path1) - 1));
+	suffix = arrayNew(hopsSuffix);
+	for (i = 1; i <= hopsSuffix; i++) 
+		arraySet(suffix, i - 1, (void *) (unsigned long) floydPathHop(floydSolution, bestMiddle, (long) arrayGet(path1, arrayLength(path1) - 1), i));
+	suffixStart = 0;
+
+	hopsPrefix = floydPathLength(floydSolution, (long) arrayGet(path1, 0), bestMiddle);
+	prefix = arrayNew(hopsPrefix);
+	for (i = 0; i < hopsPrefix; i++) {
+
+		node2 = floydPathHop(floydSolution, (long) arrayGet(path1, 0), bestMiddle, i);
+		for (j = 0; j < hopsSuffix; j++) if ((long) arrayGet(suffix, j) == node2) break ;
+		if (j < hopsSuffix) {
+
+			suffixStart = j + 1;
+			bestMiddle = node2;
+			hopsPrefix = i;
+			break ;
+		}
+		arraySet(prefix, i, (void *) (unsigned long) node2);
+	}
+	
+	path2 = arrayNew(hopsPrefix + (hopsSuffix - suffixStart) + 1);
+	for (i = 0; i < hopsPrefix; i++) arraySet(path2, i, arrayGet(prefix, i));
+	arraySet(path2, i, (void *) (unsigned long) bestMiddle);
+	for (i = suffixStart; i < hopsSuffix; i++) arraySet(path2, i + hopsPrefix + 1, arrayGet(suffix, i));
+
+	arrayFree(path1);
+	free(path1);
+	arrayFree(prefix);
+	free(prefix);
+	arrayFree(suffix);
+	free(suffix);
+	arraySet(currentPaths, bestFlow2, path2);
+
+	printf("Found candidate set(coding):\n");
+	for (k = 0; k < arrayLength(currentPaths); k++) {
+
+		for (j = 0; j < arrayLength(arrayGet(currentPaths, k)); j++) {
+
+			printf("%lu ", (unsigned long) arrayGet(arrayGet(currentPaths, k), j));
+		}
+		printf("\n");
+	}
+
+
+	return(simulationSimulate(graph, currentPaths));
+}
+
+int main(int argc, char ** argv) {
+
+	t_graph * graph;
+	int * currentSrc, * currentDst;
+	int i, j, k, l;
+	t_array * currentPaths, * bestPaths, * path, * newPath;
+	t_list * src, * dst;
+	float currentCost, bestCost;
+	int numberOfFlows, numberOfNodes, numberOfLoops = 1;
+	t_array * recursionStack;
+	t_recursion_item * recursionItem, * recursionItem2;
+	int currentFlow, prevFlow;
+	int value;
+	int newSrc, newDst;
+	int min;
+	int primes[] = {1, 2, 3, 5, 7, 11, 13, 17, 23, 29, 31};
+	int numberOfPrimes = 11;
+	t_floyd_solution floydSolution;
+	t_prefixTreeNode * root;
+
+	if (argc != 2) {
+
+		fprintf(stderr, "Use: %s <input>\n", argv[0]);
+		exit(1);
+	}
+
+	graph = parserParse(argv[1], & src, & dst);
+
+	floydSolution = floydSolve(graph);
+	numberOfNodes = graphSize(graph);
+	root = prefixTreeNew();
+
+	/*
+	 * Build the initial solution.
+	 */
+
+	numberOfFlows = listLength(src);
+
+	currentPaths = arrayNew(numberOfFlows);
+	for (i = 0; i < numberOfFlows; i++) {
+
+		currentSrc = listCurrent(src);
+		currentDst = listCurrent(dst);
+
+		if (dijkstra(graph, * currentSrc, * currentDst, & path) == GRAPH_INFINITY) {
+
+			fprintf(stderr, "Graph is not connected!\n");
+			exit(1);
+		}
+		arraySet(currentPaths, i, path);
+
+		listNext(src);
+		listNext(dst);
+	}
+
+	listFreeWithData(src);
+	free(src);
+	listFreeWithData(dst);
+	free(dst);
+
+	/*
+	 * Compute the cost of the initial solution.
+	 */
+	bestPaths = arrayNew(numberOfFlows);
+
+	bestCost = simulationSimulate(graph, currentPaths);
+	for (i = 0; i < numberOfFlows; i++) {
+
+		path = arrayGet(currentPaths, i);
+		newPath = arrayNew(arrayLength(path));
+		arrayCopy(newPath, path);
+		arraySet(bestPaths, i, newPath);
+//		arraySet(currentPaths, i, NULL);
+	}
+
+	currentCost = heuristic3GenerateCodingCandidates(graph, currentPaths, numberOfFlows, floydSolution);
+	if (currentCost < bestCost) {
+
+		for (i = 0; i < numberOfFlows; i++) {
+
+			path = arrayGet(bestPaths, i);
+			arrayFree(path);
+			free(path);
+			path = arrayGet(currentPaths, i);
+			arraySet(bestPaths, i, path);
+			arraySet(currentPaths, i, NULL);
+		}
+	}
+	else {
+
+		for (i = 0; i < numberOfFlows; i++) {
+
+			path = arrayGet(currentPaths, i);
+			arrayFree(path);
+			free(path);
+			arraySet(currentPaths, i, NULL);
+		}
+	}
+
+	recursionStack = arrayNew(numberOfFlows);
+	for (i = 0; i < numberOfFlows; i++) {
+
+		recursionItem = malloc(sizeof(t_recursion_item));
+		recursionItem->pool = arrayNew(numberOfNodes);
+		arraySet(recursionStack, i, recursionItem);
+	}
+
+	while(numberOfLoops--) {
+
+		for (l = 0; l < numberOfPrimes; l++) {
+
+			if (primes[l] >= numberOfFlows) break ;
+printf("Current prime = %d\n", primes[l]);
+			for (i = 0; i < numberOfFlows; i++) {
+printf("Restarting recursion.\n");
+				currentFlow = i;
+
+				recursionItem = arrayGet(recursionStack, i);
+				arrayClear(recursionItem->pool);
+				recursionItem->maxEnabled = 0;
+				recursionItem->maxVoted = -1;
+				path = arrayGet(bestPaths, currentFlow);
+				newPath = arrayNew(arrayLength(path));
+				arrayCopy(newPath, path);
+				arraySet(currentPaths, currentFlow, newPath);
+//printf("Reenabling all nodes.\n");
+				graphReenableAll(graph);
+
+printf("Found path for flow %d:\n", currentFlow);
+				for (j = 0; j < arrayLength(path); j++) {
+
+printf("%d ", (long) arrayGet(path, j));
+					for (k = 0; k < numberOfNodes; k++) {
+//printf("Trying %d vs %d\n", (long) arrayGet(path, j), k);
+						if (graphGetCost(graph, k, (long) arrayGet(path, j)) < GRAPH_INFINITY) {
+
+							arrayInc(recursionItem->pool, k);
+							value = (long) arrayGet(recursionItem->pool, k);
+							if (value > recursionItem->maxVoted) recursionItem->maxVoted = value;
+							if (value == 1) {
+//printf("Disabling node %d\n", k);
+								graphDisableNode(graph, k);
+							}
+						}
+					}
+				}
+printf("\n");
+
+//for (k = 0; k < numberOfNodes; k++) {
+//printf("pool[%d]: %d\n", k, (long) arrayGet(recursionItem->pool, k))							;
+//}
+				currentFlow = (currentFlow + primes[l]) % numberOfFlows;
+				recursionItem = arrayGet(recursionStack, currentFlow);
+				recursionItem->maxEnabled = 0;
+				recursionItem->maxVoted = -1;
+
+				while(1) {
+
+					prevFlow = currentFlow - primes[l];
+					if (prevFlow < 0) prevFlow = numberOfFlows + prevFlow;
+					recursionItem = arrayGet(recursionStack, currentFlow);
+
+printf("Starting recursion level %d\n", currentFlow);
+					if (recursionItem->maxVoted == -1) {
+
+						recursionItem2 = (t_recursion_item *) arrayGet(recursionStack, prevFlow);
+						arrayCopy(recursionItem->pool, recursionItem2->pool);
+
+						path = arrayGet(bestPaths, currentFlow);
+						newSrc = (long) arrayGet(path, 0);
+						newDst = (long) arrayGet(path, arrayLength(path) - 1);
+						
+						if (dijkstra(graph, newSrc, newDst, & path) == GRAPH_INFINITY) {
+printf("Couldn't find a path. Backtrack.\n");
+							currentFlow = prevFlow;
+							continue ;
+						}
+
+						if (arrayGet(currentPaths, currentFlow)) {
+
+							arrayFree(arrayGet(currentPaths, currentFlow));
+							free(arrayGet(currentPaths, currentFlow));
+						}
+						arraySet(currentPaths, currentFlow, path);
+printf("Found path for flow %d:\n", currentFlow);
+						for (j = 0; j < arrayLength(path); j++) {
+printf("%d ", (long) arrayGet(path, j));
+							for (k = 0; k < numberOfNodes; k++) {
+
+								if (graphGetCost(graph, k, (long) arrayGet(path, j)) < GRAPH_INFINITY) {
+
+									arrayInc(recursionItem->pool, k);
+									value = (long) arrayGet(recursionItem->pool, k);
+									if (value > recursionItem->maxVoted) recursionItem->maxVoted = value;
+								}
+							}
+						}
+printf("\n");
+
+//for (k = 0; k < numberOfNodes; k++) {
+//printf("pool[%d]: %d\n", k, (long) arrayGet(recursionItem->pool, k))							;
+//}
+						currentFlow = (currentFlow + primes[l]) % numberOfFlows;
+
+						if (currentFlow == i) {
+
+							printf("Found candidate set:\n");
+							for (k = 0; k < arrayLength(currentPaths); k++) {
+
+								for (j = 0; j < arrayLength(arrayGet(currentPaths, k)); j++) {
+									
+									printf("%lu ", (unsigned long) arrayGet(arrayGet(currentPaths, k), j));
+								}
+								printf("\n");
+							}
+
+							// TODO: test if the path set has already been generated.
+							
+							currentCost = simulationSimulate(graph, currentPaths);
+							if (currentCost < bestCost) {
+
+								for (j = 0; j < numberOfFlows; j++) {
+
+									path = arrayGet(currentPaths, j);
+									newPath = arrayNew(arrayLength(path));
+									arrayCopy(newPath, path);
+									arrayFree(arrayGet(bestPaths, j));
+									free(arrayGet(bestPaths, j));
+									arraySet(bestPaths, j, newPath);
+								}
+
+								bestCost = currentCost;
+							}
+
+							/*
+							 * Perturbate the candidate trying to obtain a coding-prone
+							 * candidate.
+							 */
+
+							currentCost = heuristic3GenerateCodingCandidates(graph, currentPaths, numberOfFlows, floydSolution);
+							if (currentCost < bestCost) {
+
+								for (j = 0; j < numberOfFlows; j++) {
+
+									path = arrayGet(bestPaths, j);
+									arrayFree(path);
+									free(path);
+									path = arrayGet(currentPaths, j);
+									arraySet(bestPaths, j, path);
+									arraySet(currentPaths, j, NULL);
+								}
+							}
+							else {
+
+								for (j = 0; j < numberOfFlows; j++) {
+
+									path = arrayGet(currentPaths, j);
+									arrayFree(path);
+									free(path);
+									arraySet(currentPaths, j, NULL);
+								}
+							}
+
+
+							break ;
+						}
+
+//printf("Reenabling all nodes.\n");
+						graphReenableAll(graph);
+						for (k = 0; k < numberOfNodes; k++) {
+
+							if ((long) arrayGet(recursionItem->pool, k) > recursionItem->maxEnabled) {
+//printf("Disabling node %d\n", k);
+							
+								graphDisableNode(graph, k);
+							}
+						} 
+
+						recursionItem = arrayGet(recursionStack, currentFlow);
+						recursionItem->maxEnabled = 0;
+						recursionItem->maxVoted = -1;
+					}
+					else {
+
+						if (recursionItem->maxEnabled == recursionItem->maxVoted) {
+//printf("No more reenable to do. Backtrack.\n");
+							currentFlow = prevFlow;
+							continue ;
+						}
+
+						min = recursionItem->maxVoted;
+						for (k = 0; k < numberOfNodes; k++) {
+						
+							if ((long) arrayGet(recursionItem->pool, k) <= recursionItem->maxEnabled) continue ;
+							if ((long) arrayGet(recursionItem->pool, k) < min) min = (long) arrayGet(recursionItem->pool, k);
+						}
+//printf("Enabling all nodes till %d votes\n", min)					;
+						recursionItem->maxEnabled = min;
+//printf("Reenabling all nodes.\n");
+						graphReenableAll(graph);
+						for (k = 0; k < numberOfNodes; k++) {
+
+							if ((long) arrayGet(recursionItem->pool, k) > recursionItem->maxEnabled) {
+//printf("Disabling node %d\n", k);
+							
+								graphDisableNode(graph, k);
+							}
+						} 
+
+						currentFlow = (currentFlow + primes[l]) % numberOfFlows;
+						recursionItem = arrayGet(recursionStack, currentFlow);
+						recursionItem->maxEnabled = 0;
+						recursionItem->maxVoted = -1;
+					}
+				}
+			}
+		}
+	}
+
+	printf("Best path set has cost %.2f and is:\n", bestCost / GRAPH_MULTIPLIER);
+	for (i = 0; i < arrayLength(bestPaths); i++) {
+
+		for (j = 0; j < arrayLength(arrayGet(bestPaths, i)); j++) {
+			
+			printf("%lu ", (unsigned long) arrayGet(arrayGet(bestPaths, i), j));
+		}
+		printf("\n");
+	}
+
+	for (i = 0; i < arrayLength(bestPaths); i++) {
+		
+		arrayFree(arrayGet(bestPaths, i));
+		free(arrayGet(bestPaths, i));
+	}
+	arrayFree(bestPaths);
+	free(bestPaths);
+
+	arrayFree(currentPaths);
+	free(currentPaths);
+
+	for (i = 0; i < numberOfFlows; i++) {
+
+		recursionItem = arrayGet(recursionStack, i);
+		arrayFree(recursionItem->pool);
+		free(recursionItem->pool);
+		free(recursionItem);
+	}
+
+	arrayFree(recursionStack);
+	free(recursionStack);
+
+	floydFree(floydSolution, graph);
+
+	graphFree(graph);
+	free(graph);
+
+	return(0);
+}
+

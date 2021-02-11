@@ -1,0 +1,1042 @@
+desc: (none)
+cmd: ./heuristic3e /tmp/515.479790_5_.input
+time_unit: i
+#-----------
+snapshot=0
+#-----------
+time=0
+mem_heap_B=0
+mem_heap_extra_B=0
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=1
+#-----------
+time=87700260
+mem_heap_B=134832
+mem_heap_extra_B=44936
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=2
+#-----------
+time=225060213
+mem_heap_B=134160
+mem_heap_extra_B=44728
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=3
+#-----------
+time=307697252
+mem_heap_B=1993440
+mem_heap_extra_B=1058400
+mem_stacks_B=0
+heap_tree=detailed
+n6: 1993440 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n3: 1387128 0x402924: listAdd (list.c:88)
+  n4: 1306248 0x409FB1: stateAddBuffer (state.c:54)
+   n1: 1133808 0x4074A8: simulationSimulate (simulatione.c:640)
+    n0: 1133808 0x40465D: main (mainHeuristic3.c:529)
+   n1: 118800 0x407B2B: simulationSimulate (simulatione.c:800)
+    n0: 118800 0x40465D: main (mainHeuristic3.c:529)
+   n1: 53424 0x4075E2: simulationSimulate (simulatione.c:669)
+    n0: 53424 0x40465D: main (mainHeuristic3.c:529)
+   n0: 216 in 2 places, all below massif's threshold (01.00%)
+  n0: 49080 in 19 places, all below massif's threshold (01.00%)
+  n1: 31800 0x4018C9: graphAddLink (graph.c:41)
+   n0: 31800 in 9 places, all below massif's threshold (01.00%)
+ n2: 314944 0x409DC8: stateNew (state.c:21)
+  n1: 314648 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 314648 0x40465D: main (mainHeuristic3.c:529)
+  n0: 296 in 1 place, below massif's threshold (01.00%)
+ n3: 104520 0x4026F8: listNew (list.c:13)
+  n2: 42560 0x409E1B: stateNew (state.c:22)
+   n1: 42520 0x40708A: simulationSimulate (simulatione.c:502)
+    n0: 42520 0x40465D: main (mainHeuristic3.c:529)
+   n0: 40 in 1 place, below massif's threshold (01.00%)
+  n1: 32840 0x408D96: prefixTreeAppend (prefixTree.c:40)
+   n2: 32840 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 31040 0x40425D: main (mainHeuristic3.c:438)
+    n0: 1800 in 1 place, below massif's threshold (01.00%)
+  n0: 29120 in 13 places, all below massif's threshold (01.00%)
+ n1: 72248 0x408CFE: prefixTreeAppend (prefixTree.c:32)
+  n2: 72248 0x40938A: prefixTreeInsert (prefixTree.c:231)
+   n0: 68288 0x40425D: main (mainHeuristic3.c:438)
+   n0: 3960 in 1 place, below massif's threshold (01.00%)
+ n2: 68096 0x409D2F: stateNew (state.c:19)
+  n1: 68032 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 68032 0x40465D: main (mainHeuristic3.c:529)
+  n0: 64 in 1 place, below massif's threshold (01.00%)
+ n0: 46504 in 30 places, all below massif's threshold (01.00%)
+#-----------
+snapshot=4
+#-----------
+time=433403397
+mem_heap_B=1130480
+mem_heap_extra_B=594144
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=5
+#-----------
+time=528242758
+mem_heap_B=3322748
+mem_heap_extra_B=1843708
+mem_stacks_B=0
+heap_tree=detailed
+n6: 3322748 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n2: 2538600 0x402924: listAdd (list.c:88)
+  n3: 2448624 0x409FB1: stateAddBuffer (state.c:54)
+   n2: 2138328 0x4074A8: simulationSimulate (simulatione.c:640)
+    n0: 2138328 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n2: 301680 0x407B2B: simulationSimulate (simulatione.c:800)
+    n0: 301680 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 8616 in 3 places, all below massif's threshold (01.00%)
+  n0: 89976 in 22 places, all below massif's threshold (01.00%)
+ n2: 424864 0x409DC8: stateNew (state.c:21)
+  n2: 424592 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 424592 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 272 in 1 place, below massif's threshold (01.00%)
+ n2: 131920 0x4026F8: listNew (list.c:13)
+  n0: 69440 in 15 places, all below massif's threshold (01.00%)
+  n2: 62480 0x409E1B: stateNew (state.c:22)
+   n2: 62440 0x40708A: simulationSimulate (simulatione.c:502)
+    n0: 62440 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 40 in 1 place, below massif's threshold (01.00%)
+ n2: 99968 0x409D2F: stateNew (state.c:19)
+  n2: 99904 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 99904 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 64 in 1 place, below massif's threshold (01.00%)
+ n1: 77792 0x408CFE: prefixTreeAppend (prefixTree.c:32)
+  n2: 77792 0x40938A: prefixTreeInsert (prefixTree.c:231)
+   n0: 68288 0x40425D: main (mainHeuristic3.c:438)
+   n0: 9504 in 2 places, all below massif's threshold (01.00%)
+ n0: 49604 in 30 places, all below massif's threshold (01.00%)
+#-----------
+snapshot=6
+#-----------
+time=645964028
+mem_heap_B=830352
+mem_heap_extra_B=428688
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=7
+#-----------
+time=716092191
+mem_heap_B=1695268
+mem_heap_extra_B=924236
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=8
+#-----------
+time=832889700
+mem_heap_B=369800
+mem_heap_extra_B=168040
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=9
+#-----------
+time=974939508
+mem_heap_B=2599796
+mem_heap_extra_B=1428204
+mem_stacks_B=0
+heap_tree=detailed
+n6: 2599796 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n2: 1919256 0x402924: listAdd (list.c:88)
+  n3: 1833720 0x409FB1: stateAddBuffer (state.c:54)
+   n2: 1636416 0x4074A8: simulationSimulate (simulatione.c:640)
+    n0: 1636416 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n2: 187992 0x407B2B: simulationSimulate (simulatione.c:800)
+    n0: 187992 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 9312 in 3 places, all below massif's threshold (01.00%)
+  n0: 85536 in 22 places, all below massif's threshold (01.00%)
+ n2: 334752 0x409DC8: stateNew (state.c:21)
+  n2: 334488 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 334488 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 264 in 1 place, below massif's threshold (01.00%)
+ n3: 124440 0x4026F8: listNew (list.c:13)
+  n2: 50720 0x409E1B: stateNew (state.c:22)
+   n2: 50680 0x40708A: simulationSimulate (simulatione.c:502)
+    n0: 50680 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 40 in 1 place, below massif's threshold (01.00%)
+  n1: 42280 0x408D96: prefixTreeAppend (prefixTree.c:40)
+   n1: 42280 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 42280 in 3 places, all below massif's threshold (01.00%)
+  n0: 31440 in 14 places, all below massif's threshold (01.00%)
+ n1: 93016 0x408CFE: prefixTreeAppend (prefixTree.c:32)
+  n2: 93016 0x40938A: prefixTreeInsert (prefixTree.c:231)
+   n0: 68288 0x40425D: main (mainHeuristic3.c:438)
+   n0: 24728 in 2 places, all below massif's threshold (01.00%)
+ n2: 81152 0x409D2F: stateNew (state.c:19)
+  n2: 81088 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 81088 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 64 in 1 place, below massif's threshold (01.00%)
+ n0: 47180 in 30 places, all below massif's threshold (01.00%)
+#-----------
+snapshot=10
+#-----------
+time=1126518398
+mem_heap_B=2721784
+mem_heap_extra_B=1438688
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=11
+#-----------
+time=1225371444
+mem_heap_B=943412
+mem_heap_extra_B=479700
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=12
+#-----------
+time=1360170273
+mem_heap_B=2264640
+mem_heap_extra_B=1217544
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=13
+#-----------
+time=1449886933
+mem_heap_B=1648580
+mem_heap_extra_B=880900
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=14
+#-----------
+time=1565235737
+mem_heap_B=1214316
+mem_heap_extra_B=625228
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=15
+#-----------
+time=1693405012
+mem_heap_B=1233544
+mem_heap_extra_B=621424
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=16
+#-----------
+time=1860018855
+mem_heap_B=2299336
+mem_heap_extra_B=1254520
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=17
+#-----------
+time=2026640093
+mem_heap_B=1200204
+mem_heap_extra_B=628028
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=18
+#-----------
+time=2129172299
+mem_heap_B=2005244
+mem_heap_extra_B=1094652
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=19
+#-----------
+time=2231702399
+mem_heap_B=1098456
+mem_heap_extra_B=560680
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=20
+#-----------
+time=2334234425
+mem_heap_B=1076968
+mem_heap_extra_B=542056
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=21
+#-----------
+time=2411134750
+mem_heap_B=1478396
+mem_heap_extra_B=771572
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=22
+#-----------
+time=2510471947
+mem_heap_B=5334856
+mem_heap_extra_B=3027144
+mem_stacks_B=0
+heap_tree=peak
+n6: 5334856 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n2: 4200216 0x402924: listAdd (list.c:88)
+  n3: 4058184 0x409FB1: stateAddBuffer (state.c:54)
+   n2: 3609072 0x4074A8: simulationSimulate (simulatione.c:640)
+    n0: 3609072 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n2: 436752 0x407B2B: simulationSimulate (simulatione.c:800)
+    n0: 436752 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 12360 in 3 places, all below massif's threshold (01.00%)
+  n0: 142032 in 22 places, all below massif's threshold (01.00%)
+ n2: 618552 0x409DC8: stateNew (state.c:21)
+  n2: 618288 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 618288 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 264 in 1 place, below massif's threshold (01.00%)
+ n2: 187680 0x4026F8: listNew (list.c:13)
+  n0: 93960 in 15 places, all below massif's threshold (01.00%)
+  n2: 93720 0x409E1B: stateNew (state.c:22)
+   n2: 93680 0x40708A: simulationSimulate (simulatione.c:502)
+    n0: 93680 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 40 in 1 place, below massif's threshold (01.00%)
+ n2: 149952 0x409D2F: stateNew (state.c:19)
+  n2: 149888 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 149888 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 64 in 1 place, below massif's threshold (01.00%)
+ n1: 120824 0x408CFE: prefixTreeAppend (prefixTree.c:32)
+  n1: 120824 0x40938A: prefixTreeInsert (prefixTree.c:231)
+   n0: 120824 in 3 places, all below massif's threshold (01.00%)
+ n0: 57632 in 30 places, all below massif's threshold (01.00%)
+#-----------
+snapshot=23
+#-----------
+time=2664271054
+mem_heap_B=3482956
+mem_heap_extra_B=1876372
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=24
+#-----------
+time=2766804171
+mem_heap_B=584864
+mem_heap_extra_B=264168
+mem_stacks_B=0
+heap_tree=detailed
+n7: 584864 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n4: 269232 0x402924: listAdd (list.c:88)
+  n3: 205584 0x409FB1: stateAddBuffer (state.c:54)
+   n2: 178488 0x4074A8: simulationSimulate (simulatione.c:640)
+    n0: 178488 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n2: 20400 0x407B2B: simulationSimulate (simulatione.c:800)
+    n0: 20400 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 6696 in 3 places, all below massif's threshold (01.00%)
+  n1: 34896 0x408F71: prefixTreeAppend (prefixTree.c:67)
+   n3: 34896 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 18624 0x40425D: main (mainHeuristic3.c:438)
+    n0: 15192 0x40487F: main (mainHeuristic3.c:570)
+    n0: 1080 in 1 place, below massif's threshold (01.00%)
+  n1: 18696 0x4018C9: graphAddLink (graph.c:41)
+   n0: 18696 in 9 places, all below massif's threshold (01.00%)
+  n0: 10056 in 20 places, all below massif's threshold (01.00%)
+ n1: 127952 0x408CFE: prefixTreeAppend (prefixTree.c:32)
+  n3: 127952 0x40938A: prefixTreeInsert (prefixTree.c:231)
+   n0: 68288 0x40425D: main (mainHeuristic3.c:438)
+   n0: 55704 0x40487F: main (mainHeuristic3.c:570)
+   n0: 3960 in 1 place, below massif's threshold (01.00%)
+ n4: 79120 0x4026F8: listNew (list.c:13)
+  n1: 58160 0x408D96: prefixTreeAppend (prefixTree.c:40)
+   n3: 58160 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 31040 0x40425D: main (mainHeuristic3.c:438)
+    n0: 25320 0x40487F: main (mainHeuristic3.c:570)
+    n0: 1800 in 1 place, below massif's threshold (01.00%)
+  n2: 10080 0x409E1B: stateNew (state.c:22)
+   n2: 10040 0x40708A: simulationSimulate (simulatione.c:502)
+    n0: 10040 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 40 in 1 place, below massif's threshold (01.00%)
+  n2: 8720 0x40A185: stateLookupAndStore (state.c:112)
+   n2: 8680 0x407BA5: simulationSimulate (simulatione.c:817)
+    n0: 8680 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 40 in 1 place, below massif's threshold (01.00%)
+  n0: 2160 in 13 places, all below massif's threshold (01.00%)
+ n2: 56448 0x409DC8: stateNew (state.c:21)
+  n2: 56224 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 56224 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 224 in 1 place, below massif's threshold (01.00%)
+ n0: 21208 in 29 places, all below massif's threshold (01.00%)
+ n2: 16128 0x409D2F: stateNew (state.c:19)
+  n2: 16064 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 16064 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 64 in 1 place, below massif's threshold (01.00%)
+ n1: 14776 0x400CFC: arrayNew (array.c:11)
+  n0: 14776 in 23 places, all below massif's threshold (01.00%)
+#-----------
+snapshot=25
+#-----------
+time=2920601739
+mem_heap_B=2198956
+mem_heap_extra_B=1180348
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=26
+#-----------
+time=3023134686
+mem_heap_B=424728
+mem_heap_extra_B=183104
+mem_stacks_B=0
+heap_tree=detailed
+n8: 424728 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n4: 139152 0x402924: listAdd (list.c:88)
+  n2: 62160 0x409FB1: stateAddBuffer (state.c:54)
+   n2: 55248 0x4074A8: simulationSimulate (simulatione.c:640)
+    n0: 55248 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 6912 in 4 places, all below massif's threshold (01.00%)
+  n1: 36816 0x408F71: prefixTreeAppend (prefixTree.c:67)
+   n3: 36816 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 18624 0x40425D: main (mainHeuristic3.c:438)
+    n0: 17112 0x40487F: main (mainHeuristic3.c:570)
+    n0: 1080 in 1 place, below massif's threshold (01.00%)
+  n3: 33624 0x4018C9: graphAddLink (graph.c:41)
+   n1: 13776 0x4064FB: simulationConflictGraph (simulatione.c:212)
+    n2: 13776 0x406B47: simulationSimulate (simulatione.c:336)
+     n0: 13776 0x4048C2: main (mainHeuristic3.c:582)
+     n0: 0 in 1 place, below massif's threshold (01.00%)
+   n1: 13776 0x406530: simulationConflictGraph (simulatione.c:216)
+    n2: 13776 0x406B47: simulationSimulate (simulatione.c:336)
+     n0: 13776 0x4048C2: main (mainHeuristic3.c:582)
+     n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 6072 in 7 places, all below massif's threshold (01.00%)
+  n0: 6552 in 20 places, all below massif's threshold (01.00%)
+ n1: 134992 0x408CFE: prefixTreeAppend (prefixTree.c:32)
+  n3: 134992 0x40938A: prefixTreeInsert (prefixTree.c:231)
+   n0: 68288 0x40425D: main (mainHeuristic3.c:438)
+   n0: 62744 0x40487F: main (mainHeuristic3.c:570)
+   n0: 3960 in 1 place, below massif's threshold (01.00%)
+ n2: 71400 0x4026F8: listNew (list.c:13)
+  n1: 61360 0x408D96: prefixTreeAppend (prefixTree.c:40)
+   n3: 61360 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 31040 0x40425D: main (mainHeuristic3.c:438)
+    n0: 28520 0x40487F: main (mainHeuristic3.c:570)
+    n0: 1800 in 1 place, below massif's threshold (01.00%)
+  n0: 10040 in 15 places, all below massif's threshold (01.00%)
+ n2: 29184 0x409DC8: stateNew (state.c:21)
+  n2: 28880 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 28880 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 304 in 1 place, below massif's threshold (01.00%)
+ n0: 16008 in 28 places, all below massif's threshold (01.00%)
+ n2: 15328 0x400CFC: arrayNew (array.c:11)
+  n1: 8192 0x40A225: stateStorageNew (state.c:126)
+   n2: 8192 0x406BC7: simulationSimulate (simulatione.c:355)
+    n0: 8192 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 7136 in 22 places, all below massif's threshold (01.00%)
+ n2: 12520 0x401696: graphNew (graph.c:21)
+  n1: 11552 0x4063FC: simulationConflictGraph (simulatione.c:193)
+   n2: 11552 0x406B47: simulationSimulate (simulatione.c:336)
+    n0: 11552 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 968 in 1 place, below massif's threshold (01.00%)
+ n2: 6144 0x409D2F: stateNew (state.c:19)
+  n2: 6080 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 6080 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 64 in 1 place, below massif's threshold (01.00%)
+#-----------
+snapshot=27
+#-----------
+time=3100033097
+mem_heap_B=1031908
+mem_heap_extra_B=513468
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=28
+#-----------
+time=3201230868
+mem_heap_B=1524004
+mem_heap_extra_B=790676
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=29
+#-----------
+time=3301086986
+mem_heap_B=2281116
+mem_heap_extra_B=1191860
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=30
+#-----------
+time=3400942392
+mem_heap_B=2573704
+mem_heap_extra_B=1382648
+mem_stacks_B=0
+heap_tree=detailed
+n6: 2573704 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n2: 1841976 0x402924: listAdd (list.c:88)
+  n3: 1748016 0x409FB1: stateAddBuffer (state.c:54)
+   n2: 1545984 0x4074A8: simulationSimulate (simulatione.c:640)
+    n0: 1545984 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n2: 189648 0x407B2B: simulationSimulate (simulatione.c:800)
+    n0: 189648 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 12384 in 3 places, all below massif's threshold (01.00%)
+  n0: 93960 in 22 places, all below massif's threshold (01.00%)
+ n2: 308672 0x409DC8: stateNew (state.c:21)
+  n2: 308448 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 308448 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 224 in 1 place, below massif's threshold (01.00%)
+ n3: 150000 0x4026F8: listNew (list.c:13)
+  n1: 62800 0x408D96: prefixTreeAppend (prefixTree.c:40)
+   n1: 62800 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 62800 in 3 places, all below massif's threshold (01.00%)
+  n2: 55120 0x409E1B: stateNew (state.c:22)
+   n2: 55080 0x40708A: simulationSimulate (simulatione.c:502)
+    n0: 55080 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 40 in 1 place, below massif's threshold (01.00%)
+  n0: 32080 in 14 places, all below massif's threshold (01.00%)
+ n1: 138160 0x408CFE: prefixTreeAppend (prefixTree.c:32)
+  n3: 138160 0x40938A: prefixTreeInsert (prefixTree.c:231)
+   n0: 68288 0x40425D: main (mainHeuristic3.c:438)
+   n0: 65912 0x40487F: main (mainHeuristic3.c:570)
+   n0: 3960 in 1 place, below massif's threshold (01.00%)
+ n2: 88192 0x409D2F: stateNew (state.c:19)
+  n2: 88128 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 88128 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 64 in 1 place, below massif's threshold (01.00%)
+ n0: 46704 in 30 places, all below massif's threshold (01.00%)
+#-----------
+snapshot=31
+#-----------
+time=3550728443
+mem_heap_B=1443244
+mem_heap_extra_B=755900
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=32
+#-----------
+time=3650585633
+mem_heap_B=955696
+mem_heap_extra_B=464208
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=33
+#-----------
+time=3800370009
+mem_heap_B=2178392
+mem_heap_extra_B=1128800
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=34
+#-----------
+time=3900227226
+mem_heap_B=1219456
+mem_heap_extra_B=592128
+mem_stacks_B=0
+heap_tree=detailed
+n6: 1219456 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n4: 703368 0x402924: listAdd (list.c:88)
+  n3: 615840 0x409FB1: stateAddBuffer (state.c:54)
+   n2: 543096 0x4074A8: simulationSimulate (simulatione.c:640)
+    n0: 543096 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n2: 65568 0x407B2B: simulationSimulate (simulatione.c:800)
+    n0: 65568 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 7176 in 3 places, all below massif's threshold (01.00%)
+  n1: 40968 0x408F71: prefixTreeAppend (prefixTree.c:67)
+   n3: 40968 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 21264 0x40487F: main (mainHeuristic3.c:570)
+    n0: 18624 0x40425D: main (mainHeuristic3.c:438)
+    n0: 1080 in 1 place, below massif's threshold (01.00%)
+  n1: 27144 0x4018C9: graphAddLink (graph.c:41)
+   n0: 27144 in 9 places, all below massif's threshold (01.00%)
+  n0: 19416 in 20 places, all below massif's threshold (01.00%)
+ n2: 167008 0x409DC8: stateNew (state.c:21)
+  n2: 166736 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 166736 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 272 in 1 place, below massif's threshold (01.00%)
+ n1: 150216 0x408CFE: prefixTreeAppend (prefixTree.c:32)
+  n3: 150216 0x40938A: prefixTreeInsert (prefixTree.c:231)
+   n0: 77968 0x40487F: main (mainHeuristic3.c:570)
+   n0: 68288 0x40425D: main (mainHeuristic3.c:438)
+   n0: 3960 in 1 place, below massif's threshold (01.00%)
+ n4: 113760 0x4026F8: listNew (list.c:13)
+  n1: 68280 0x408D96: prefixTreeAppend (prefixTree.c:40)
+   n3: 68280 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 35440 0x40487F: main (mainHeuristic3.c:570)
+    n0: 31040 0x40425D: main (mainHeuristic3.c:438)
+    n0: 1800 in 1 place, below massif's threshold (01.00%)
+  n2: 24560 0x409E1B: stateNew (state.c:22)
+   n2: 24520 0x40708A: simulationSimulate (simulatione.c:502)
+    n0: 24520 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 40 in 1 place, below massif's threshold (01.00%)
+  n2: 18560 0x40A185: stateLookupAndStore (state.c:112)
+   n2: 18520 0x407BA5: simulationSimulate (simulatione.c:817)
+    n0: 18520 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 40 in 1 place, below massif's threshold (01.00%)
+  n0: 2360 in 13 places, all below massif's threshold (01.00%)
+ n0: 45808 in 30 places, all below massif's threshold (01.00%)
+ n2: 39296 0x409D2F: stateNew (state.c:19)
+  n2: 39232 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 39232 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 64 in 1 place, below massif's threshold (01.00%)
+#-----------
+snapshot=35
+#-----------
+time=4050011462
+mem_heap_B=3881148
+mem_heap_extra_B=2160636
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=36
+#-----------
+time=4199797500
+mem_heap_B=1028532
+mem_heap_extra_B=502716
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=37
+#-----------
+time=4299655431
+mem_heap_B=2106188
+mem_heap_extra_B=1075268
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=38
+#-----------
+time=4399510749
+mem_heap_B=3059244
+mem_heap_extra_B=1654732
+mem_stacks_B=0
+heap_tree=detailed
+n6: 3059244 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n2: 2199840 0x402924: listAdd (list.c:88)
+  n3: 2091936 0x409FB1: stateAddBuffer (state.c:54)
+   n2: 1822704 0x4074A8: simulationSimulate (simulatione.c:640)
+    n0: 1822704 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n2: 258576 0x407B2B: simulationSimulate (simulatione.c:800)
+    n0: 258576 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 10656 in 3 places, all below massif's threshold (01.00%)
+  n0: 107904 in 22 places, all below massif's threshold (01.00%)
+ n2: 383408 0x409DC8: stateNew (state.c:21)
+  n2: 383160 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 383160 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 248 in 1 place, below massif's threshold (01.00%)
+ n3: 167280 0x4026F8: listNew (list.c:13)
+  n1: 71480 0x408D96: prefixTreeAppend (prefixTree.c:40)
+   n1: 71480 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 71480 in 3 places, all below massif's threshold (01.00%)
+  n2: 61840 0x409E1B: stateNew (state.c:22)
+   n2: 61800 0x40708A: simulationSimulate (simulatione.c:502)
+    n0: 61800 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 40 in 1 place, below massif's threshold (01.00%)
+  n0: 33960 in 14 places, all below massif's threshold (01.00%)
+ n1: 157256 0x408CFE: prefixTreeAppend (prefixTree.c:32)
+  n3: 157256 0x40938A: prefixTreeInsert (prefixTree.c:231)
+   n0: 85008 0x40487F: main (mainHeuristic3.c:570)
+   n0: 68288 0x40425D: main (mainHeuristic3.c:438)
+   n0: 3960 in 1 place, below massif's threshold (01.00%)
+ n2: 98944 0x409D2F: stateNew (state.c:19)
+  n2: 98880 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 98880 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 64 in 1 place, below massif's threshold (01.00%)
+ n0: 52516 in 30 places, all below massif's threshold (01.00%)
+#-----------
+snapshot=39
+#-----------
+time=4549294299
+mem_heap_B=3005572
+mem_heap_extra_B=1645972
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=40
+#-----------
+time=4649152262
+mem_heap_B=1268060
+mem_heap_extra_B=638796
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=41
+#-----------
+time=4798936551
+mem_heap_B=2081880
+mem_heap_extra_B=1094808
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=42
+#-----------
+time=4898793570
+mem_heap_B=560684
+mem_heap_extra_B=238460
+mem_stacks_B=0
+heap_tree=detailed
+n7: 560684 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n4: 218016 0x402924: listAdd (list.c:88)
+  n3: 145800 0x409FB1: stateAddBuffer (state.c:54)
+   n2: 126792 0x4074A8: simulationSimulate (simulatione.c:640)
+    n0: 126792 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n2: 16560 0x407B2B: simulationSimulate (simulatione.c:800)
+    n0: 16560 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 2448 in 3 places, all below massif's threshold (01.00%)
+  n1: 44664 0x408F71: prefixTreeAppend (prefixTree.c:67)
+   n3: 44664 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 24960 0x40487F: main (mainHeuristic3.c:570)
+    n0: 18624 0x40425D: main (mainHeuristic3.c:438)
+    n0: 1080 in 1 place, below massif's threshold (01.00%)
+  n1: 18552 0x4018C9: graphAddLink (graph.c:41)
+   n0: 18552 in 9 places, all below massif's threshold (01.00%)
+  n0: 9000 in 20 places, all below massif's threshold (01.00%)
+ n1: 163768 0x408CFE: prefixTreeAppend (prefixTree.c:32)
+  n3: 163768 0x40938A: prefixTreeInsert (prefixTree.c:231)
+   n0: 91520 0x40487F: main (mainHeuristic3.c:570)
+   n0: 68288 0x40425D: main (mainHeuristic3.c:438)
+   n0: 3960 in 1 place, below massif's threshold (01.00%)
+ n2: 89880 0x4026F8: listNew (list.c:13)
+  n1: 74440 0x408D96: prefixTreeAppend (prefixTree.c:40)
+   n3: 74440 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 41600 0x40487F: main (mainHeuristic3.c:570)
+    n0: 31040 0x40425D: main (mainHeuristic3.c:438)
+    n0: 1800 in 1 place, below massif's threshold (01.00%)
+  n0: 15440 in 15 places, all below massif's threshold (01.00%)
+ n2: 38752 0x409DC8: stateNew (state.c:21)
+  n2: 38528 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 38528 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 224 in 1 place, below massif's threshold (01.00%)
+ n0: 20948 in 29 places, all below massif's threshold (01.00%)
+ n2: 18248 0x400CFC: arrayNew (array.c:11)
+  n0: 10056 in 22 places, all below massif's threshold (01.00%)
+  n1: 8192 0x40A225: stateStorageNew (state.c:126)
+   n2: 8192 0x406BC7: simulationSimulate (simulatione.c:355)
+    n0: 8192 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+ n2: 11072 0x409D2F: stateNew (state.c:19)
+  n2: 11008 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 11008 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 64 in 1 place, below massif's threshold (01.00%)
+#-----------
+snapshot=43
+#-----------
+time=4998648849
+mem_heap_B=3091212
+mem_heap_extra_B=1618916
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=44
+#-----------
+time=5098505991
+mem_heap_B=397056
+mem_heap_extra_B=149848
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=45
+#-----------
+time=5198362180
+mem_heap_B=4070604
+mem_heap_extra_B=2255852
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=46
+#-----------
+time=5348147428
+mem_heap_B=3626780
+mem_heap_extra_B=1938428
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=47
+#-----------
+time=5448004048
+mem_heap_B=2433444
+mem_heap_extra_B=1276380
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=48
+#-----------
+time=5547859508
+mem_heap_B=574544
+mem_heap_extra_B=241608
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=49
+#-----------
+time=5647717204
+mem_heap_B=2775124
+mem_heap_extra_B=1474956
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=50
+#-----------
+time=5717847560
+mem_heap_B=2144652
+mem_heap_extra_B=1104844
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=51
+#-----------
+time=5787976938
+mem_heap_B=2446276
+mem_heap_extra_B=1282212
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=52
+#-----------
+time=5858105180
+mem_heap_B=3660320
+mem_heap_extra_B=1996600
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=53
+#-----------
+time=5928235259
+mem_heap_B=2042632
+mem_heap_extra_B=1049328
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=54
+#-----------
+time=5998364156
+mem_heap_B=1199900
+mem_heap_extra_B=588380
+mem_stacks_B=0
+heap_tree=detailed
+n7: 1199900 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n4: 697440 0x402924: listAdd (list.c:88)
+  n4: 609000 0x409FB1: stateAddBuffer (state.c:54)
+   n2: 523800 0x4074A8: simulationSimulate (simulatione.c:640)
+    n0: 523800 0x40465D: main (mainHeuristic3.c:529)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n2: 58104 0x407B2B: simulationSimulate (simulatione.c:800)
+    n0: 58104 0x40465D: main (mainHeuristic3.c:529)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n2: 26880 0x4075E2: simulationSimulate (simulatione.c:669)
+    n0: 26880 0x40465D: main (mainHeuristic3.c:529)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 216 in 2 places, all below massif's threshold (01.00%)
+  n1: 49272 0x408F71: prefixTreeAppend (prefixTree.c:67)
+   n3: 49272 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 29568 0x40487F: main (mainHeuristic3.c:570)
+    n0: 18624 0x40425D: main (mainHeuristic3.c:438)
+    n0: 1080 in 1 place, below massif's threshold (01.00%)
+  n1: 21096 0x4018C9: graphAddLink (graph.c:41)
+   n0: 21096 in 9 places, all below massif's threshold (01.00%)
+  n0: 18072 in 20 places, all below massif's threshold (01.00%)
+ n1: 180664 0x408CFE: prefixTreeAppend (prefixTree.c:32)
+  n3: 180664 0x40938A: prefixTreeInsert (prefixTree.c:231)
+   n0: 108416 0x40487F: main (mainHeuristic3.c:570)
+   n0: 68288 0x40425D: main (mainHeuristic3.c:438)
+   n0: 3960 in 1 place, below massif's threshold (01.00%)
+ n2: 121680 0x409DC8: stateNew (state.c:21)
+  n2: 121440 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 121440 0x40465D: main (mainHeuristic3.c:529)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 240 in 1 place, below massif's threshold (01.00%)
+ n3: 121120 0x4026F8: listNew (list.c:13)
+  n1: 82120 0x408D96: prefixTreeAppend (prefixTree.c:40)
+   n3: 82120 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 49280 0x40487F: main (mainHeuristic3.c:570)
+    n0: 31040 0x40425D: main (mainHeuristic3.c:438)
+    n0: 1800 in 1 place, below massif's threshold (01.00%)
+  n2: 20280 0x409E1B: stateNew (state.c:22)
+   n2: 20240 0x40708A: simulationSimulate (simulatione.c:502)
+    n0: 20240 0x40465D: main (mainHeuristic3.c:529)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 40 in 1 place, below massif's threshold (01.00%)
+  n0: 18720 in 14 places, all below massif's threshold (01.00%)
+ n2: 32448 0x409D2F: stateNew (state.c:19)
+  n2: 32384 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 32384 0x40465D: main (mainHeuristic3.c:529)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 64 in 1 place, below massif's threshold (01.00%)
+ n0: 26180 in 29 places, all below massif's threshold (01.00%)
+ n1: 20368 0x400CFC: arrayNew (array.c:11)
+  n0: 20368 in 23 places, all below massif's threshold (01.00%)
+#-----------
+snapshot=55
+#-----------
+time=6068494524
+mem_heap_B=1078428
+mem_heap_extra_B=512852
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=56
+#-----------
+time=6138622692
+mem_heap_B=2095900
+mem_heap_extra_B=1104708
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=57
+#-----------
+time=6208751889
+mem_heap_B=2206820
+mem_heap_extra_B=1135420
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=58
+#-----------
+time=6278880192
+mem_heap_B=924376
+mem_heap_extra_B=424560
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=59
+#-----------
+time=6349008456
+mem_heap_B=2364744
+mem_heap_extra_B=1261608
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=60
+#-----------
+time=6419136626
+mem_heap_B=3693316
+mem_heap_extra_B=2014452
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=61
+#-----------
+time=6489267152
+mem_heap_B=3503052
+mem_heap_extra_B=1855764
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=62
+#-----------
+time=6559396300
+mem_heap_B=3573020
+mem_heap_extra_B=1905340
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=63
+#-----------
+time=6629527773
+mem_heap_B=1925104
+mem_heap_extra_B=983376
+mem_stacks_B=0
+heap_tree=empty
+#-----------
+snapshot=64
+#-----------
+time=6699656004
+mem_heap_B=908932
+mem_heap_extra_B=416404
+mem_stacks_B=0
+heap_tree=detailed
+n7: 908932 (heap allocation functions) malloc/new/new[], --alloc-fns, etc.
+ n4: 440832 0x402924: listAdd (list.c:88)
+  n3: 351936 0x409FB1: stateAddBuffer (state.c:54)
+   n2: 299232 0x4074A8: simulationSimulate (simulatione.c:640)
+    n0: 299232 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n2: 46104 0x407B2B: simulationSimulate (simulatione.c:800)
+    n0: 46104 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 6600 in 3 places, all below massif's threshold (01.00%)
+  n1: 52656 0x408F71: prefixTreeAppend (prefixTree.c:67)
+   n3: 52656 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 32952 0x40487F: main (mainHeuristic3.c:570)
+    n0: 18624 0x40425D: main (mainHeuristic3.c:438)
+    n0: 1080 in 1 place, below massif's threshold (01.00%)
+  n1: 22008 0x4018C9: graphAddLink (graph.c:41)
+   n0: 22008 in 9 places, all below massif's threshold (01.00%)
+  n0: 14232 in 20 places, all below massif's threshold (01.00%)
+ n1: 193072 0x408CFE: prefixTreeAppend (prefixTree.c:32)
+  n3: 193072 0x40938A: prefixTreeInsert (prefixTree.c:231)
+   n0: 120824 0x40487F: main (mainHeuristic3.c:570)
+   n0: 68288 0x40425D: main (mainHeuristic3.c:438)
+   n0: 3960 in 1 place, below massif's threshold (01.00%)
+ n3: 116160 0x4026F8: listNew (list.c:13)
+  n1: 87760 0x408D96: prefixTreeAppend (prefixTree.c:40)
+   n3: 87760 0x40938A: prefixTreeInsert (prefixTree.c:231)
+    n0: 54920 0x40487F: main (mainHeuristic3.c:570)
+    n0: 31040 0x40425D: main (mainHeuristic3.c:438)
+    n0: 1800 in 1 place, below massif's threshold (01.00%)
+  n2: 14440 0x409E1B: stateNew (state.c:22)
+   n2: 14400 0x40708A: simulationSimulate (simulatione.c:502)
+    n0: 14400 0x4048C2: main (mainHeuristic3.c:582)
+    n0: 0 in 1 place, below massif's threshold (01.00%)
+   n0: 40 in 1 place, below massif's threshold (01.00%)
+  n0: 13960 in 14 places, all below massif's threshold (01.00%)
+ n2: 89528 0x409DC8: stateNew (state.c:21)
+  n2: 89280 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 89280 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 248 in 1 place, below massif's threshold (01.00%)
+ n0: 24956 in 29 places, all below massif's threshold (01.00%)
+ n2: 23104 0x409D2F: stateNew (state.c:19)
+  n2: 23040 0x40708A: simulationSimulate (simulatione.c:502)
+   n0: 23040 0x4048C2: main (mainHeuristic3.c:582)
+   n0: 0 in 1 place, below massif's threshold (01.00%)
+  n0: 64 in 1 place, below massif's threshold (01.00%)
+ n1: 21280 0x400CFC: arrayNew (array.c:11)
+  n0: 21280 in 23 places, all below massif's threshold (01.00%)

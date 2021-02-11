@@ -1,0 +1,4105 @@
+19
+Source
+0
+Destination
+1
+Optimum
+145815 paths were generated between nodes 0 and 1:
+
+Best path set has cost 0.11 and is:
+0 18 1 
+Heuristic1
+Best path set has cost 0.11 and is:
+0 18 1 
+Source
+0
+Destination
+2
+Optimum
+195508 paths were generated between nodes 0 and 2:
+
+Best path set has cost 0.18 and is:
+0 18 1 6 16 11 2 
+Heuristic1
+Best path set has cost 0.18 and is:
+0 18 1 6 16 11 2 
+Source
+0
+Destination
+3
+Optimum
+242862 paths were generated between nodes 0 and 3:
+
+Best path set has cost 0.17 and is:
+0 18 17 3 
+Heuristic1
+Best path set has cost 0.17 and is:
+0 18 17 3 
+Source
+0
+Destination
+4
+Optimum
+87604 paths were generated between nodes 0 and 4:
+
+Best path set has cost 0.18 and is:
+0 18 1 6 16 11 4 
+Heuristic1
+Best path set has cost 0.18 and is:
+0 18 1 6 16 11 4 
+Source
+0
+Destination
+5
+Optimum
+188839 paths were generated between nodes 0 and 5:
+
+Best path set has cost 0.06 and is:
+0 5 
+Heuristic1
+Best path set has cost 0.06 and is:
+0 5 
+Source
+0
+Destination
+6
+Optimum
+154802 paths were generated between nodes 0 and 6:
+
+Best path set has cost 0.13 and is:
+0 18 1 6 
+Heuristic1
+Best path set has cost 0.13 and is:
+0 18 1 6 
+Source
+0
+Destination
+7
+Optimum
+122158 paths were generated between nodes 0 and 7:
+
+Best path set has cost 0.12 and is:
+0 7 
+Heuristic1
+Best path set has cost 0.12 and is:
+0 7 
+Source
+0
+Destination
+8
+Optimum
+200047 paths were generated between nodes 0 and 8:
+
+Best path set has cost 0.14 and is:
+0 7 8 
+Heuristic1
+Best path set has cost 0.14 and is:
+0 7 8 
+Source
+0
+Destination
+9
+Optimum
+170464 paths were generated between nodes 0 and 9:
+
+Best path set has cost 0.18 and is:
+0 18 1 6 16 11 9 
+Heuristic1
+Best path set has cost 0.18 and is:
+0 18 1 6 16 11 9 
+Source
+0
+Destination
+10
+Optimum
+202363 paths were generated between nodes 0 and 10:
+
+Best path set has cost 0.47 and is:
+0 18 1 6 16 11 4 10 
+Heuristic1
+Best path set has cost 0.47 and is:
+0 18 1 6 16 11 4 10 
+Source
+0
+Destination
+11
+Optimum
+95006 paths were generated between nodes 0 and 11:
+
+Best path set has cost 0.18 and is:
+0 18 1 6 16 11 
+Heuristic1
+Best path set has cost 0.18 and is:
+0 18 1 6 16 11 
+Source
+0
+Destination
+12
+Optimum
+223677 paths were generated between nodes 0 and 12:
+
+Best path set has cost 0.18 and is:
+0 18 1 6 16 11 12 
+Heuristic1
+Best path set has cost 0.18 and is:
+0 18 1 6 16 11 12 
+Source
+0
+Destination
+13
+Optimum
+188839 paths were generated between nodes 0 and 13:
+
+Best path set has cost 1.25 and is:
+0 5 13 
+Heuristic1
+Best path set has cost 1.25 and is:
+0 5 13 
+Source
+0
+Destination
+14
+Optimum
+221599 paths were generated between nodes 0 and 14:
+
+Best path set has cost 0.34 and is:
+0 18 14 
+Heuristic1
+Best path set has cost 0.34 and is:
+0 18 14 
+Source
+0
+Destination
+15
+Optimum
+280140 paths were generated between nodes 0 and 15:
+
+Best path set has cost 0.41 and is:
+0 18 14 15 
+Heuristic1
+Best path set has cost 0.41 and is:
+0 18 14 15 
+Source
+0
+Destination
+16
+Optimum
+129652 paths were generated between nodes 0 and 16:
+
+Best path set has cost 0.15 and is:
+0 18 1 6 16 
+Heuristic1
+Best path set has cost 0.15 and is:
+0 18 1 6 16 
+Source
+0
+Destination
+17
+Optimum
+195906 paths were generated between nodes 0 and 17:
+
+Best path set has cost 0.15 and is:
+0 18 17 
+Heuristic1
+Best path set has cost 0.15 and is:
+0 18 17 
+Source
+0
+Destination
+18
+Optimum
+146434 paths were generated between nodes 0 and 18:
+
+Best path set has cost 0.07 and is:
+0 18 
+Heuristic1
+Best path set has cost 0.07 and is:
+0 18 
+Source
+1
+Destination
+0
+Optimum
+145815 paths were generated between nodes 1 and 0:
+
+Best path set has cost 0.11 and is:
+1 18 0 
+Heuristic1
+Best path set has cost 0.11 and is:
+1 18 0 
+Source
+1
+Destination
+2
+Optimum
+298411 paths were generated between nodes 1 and 2:
+
+Best path set has cost 0.13 and is:
+1 6 16 11 2 
+Heuristic1
+Best path set has cost 0.13 and is:
+1 6 16 11 2 
+Source
+1
+Destination
+3
+Optimum
+337962 paths were generated between nodes 1 and 3:
+
+Best path set has cost 0.14 and is:
+1 18 17 3 
+Heuristic1
+Best path set has cost 0.14 and is:
+1 18 17 3 
+Source
+1
+Destination
+4
+Optimum
+146784 paths were generated between nodes 1 and 4:
+
+Best path set has cost 0.09 and is:
+1 6 16 11 4 
+Heuristic1
+Best path set has cost 0.09 and is:
+1 6 16 11 4 
+Source
+1
+Destination
+5
+Optimum
+315333 paths were generated between nodes 1 and 5:
+
+Best path set has cost 0.17 and is:
+1 18 0 5 
+Heuristic1
+Best path set has cost 0.17 and is:
+1 18 0 5 
+Source
+1
+Destination
+6
+Optimum
+222192 paths were generated between nodes 1 and 6:
+
+Best path set has cost 0.02 and is:
+1 6 
+Heuristic1
+Best path set has cost 0.02 and is:
+1 6 
+Source
+1
+Destination
+7
+Optimum
+198659 paths were generated between nodes 1 and 7:
+
+Best path set has cost 0.06 and is:
+1 7 
+Heuristic1
+Best path set has cost 0.06 and is:
+1 7 
+Source
+1
+Destination
+8
+Optimum
+341151 paths were generated between nodes 1 and 8:
+
+Best path set has cost 0.08 and is:
+1 7 8 
+Heuristic1
+Best path set has cost 0.08 and is:
+1 7 8 
+Source
+1
+Destination
+9
+Optimum
+282553 paths were generated between nodes 1 and 9:
+
+Best path set has cost 0.16 and is:
+1 6 16 11 9 
+Heuristic1
+Best path set has cost 0.16 and is:
+1 6 16 11 9 
+Source
+1
+Destination
+10
+Optimum
+312707 paths were generated between nodes 1 and 10:
+
+Best path set has cost 0.43 and is:
+1 6 16 11 4 10 
+Heuristic1
+Best path set has cost 0.43 and is:
+1 6 16 11 4 10 
+Source
+1
+Destination
+11
+Optimum
+156660 paths were generated between nodes 1 and 11:
+
+Best path set has cost 0.07 and is:
+1 6 16 11 
+Heuristic1
+Best path set has cost 0.07 and is:
+1 6 16 11 
+Source
+1
+Destination
+12
+Optimum
+348828 paths were generated between nodes 1 and 12:
+
+Best path set has cost 0.15 and is:
+1 6 16 11 4 12 
+Heuristic1
+Best path set has cost 0.15 and is:
+1 6 16 11 4 12 
+Source
+1
+Destination
+13
+Optimum
+384424 paths were generated between nodes 1 and 13:
+
+Best path set has cost 1.32 and is:
+1 18 0 5 13 
+Heuristic1
+Best path set has cost 1.32 and is:
+1 18 0 5 13 
+Source
+1
+Destination
+14
+Optimum
+291169 paths were generated between nodes 1 and 14:
+
+Best path set has cost 0.31 and is:
+1 18 14 
+Heuristic1
+Best path set has cost 0.31 and is:
+1 18 14 
+Source
+1
+Destination
+15
+Optimum
+377648 paths were generated between nodes 1 and 15:
+
+Best path set has cost 0.38 and is:
+1 18 14 15 
+Heuristic1
+Best path set has cost 0.38 and is:
+1 18 14 15 
+Source
+1
+Destination
+16
+Optimum
+199222 paths were generated between nodes 1 and 16:
+
+Best path set has cost 0.04 and is:
+1 6 16 
+Heuristic1
+Best path set has cost 0.04 and is:
+1 6 16 
+Source
+1
+Destination
+17
+Optimum
+248428 paths were generated between nodes 1 and 17:
+
+Best path set has cost 0.12 and is:
+1 18 17 
+Heuristic1
+Best path set has cost 0.12 and is:
+1 18 17 
+Source
+1
+Destination
+18
+Optimum
+202010 paths were generated between nodes 1 and 18:
+
+Best path set has cost 0.04 and is:
+1 18 
+Heuristic1
+Best path set has cost 0.04 and is:
+1 18 
+Source
+2
+Destination
+0
+Optimum
+195508 paths were generated between nodes 2 and 0:
+
+Best path set has cost 0.18 and is:
+2 11 16 6 1 18 0 
+Heuristic1
+Best path set has cost 0.18 and is:
+2 11 16 6 1 18 0 
+Source
+2
+Destination
+1
+Optimum
+298411 paths were generated between nodes 2 and 1:
+
+Best path set has cost 0.13 and is:
+2 11 16 6 1 
+Heuristic1
+Best path set has cost 0.13 and is:
+2 11 16 6 1 
+Source
+2
+Destination
+3
+Optimum
+493385 paths were generated between nodes 2 and 3:
+
+Best path set has cost 0.19 and is:
+2 11 16 6 1 18 17 3 
+Heuristic1
+Best path set has cost 0.19 and is:
+2 11 16 6 1 18 17 3 
+Source
+2
+Destination
+4
+Optimum
+183911 paths were generated between nodes 2 and 4:
+
+Best path set has cost 0.08 and is:
+2 11 4 
+Heuristic1
+Best path set has cost 0.08 and is:
+2 11 4 
+Source
+2
+Destination
+5
+Optimum
+435313 paths were generated between nodes 2 and 5:
+
+Best path set has cost 0.24 and is:
+2 12 4 11 16 6 1 18 0 5 
+Heuristic1
+Best path set has cost 0.24 and is:
+2 11 16 6 1 18 0 5 
+Source
+2
+Destination
+6
+Optimum
+314140 paths were generated between nodes 2 and 6:
+
+Best path set has cost 0.11 and is:
+2 11 16 6 
+Heuristic1
+Best path set has cost 0.11 and is:
+2 11 16 6 
+Source
+2
+Destination
+7
+Optimum
+280995 paths were generated between nodes 2 and 7:
+
+Best path set has cost 0.19 and is:
+2 11 16 6 1 7 
+Heuristic1
+Best path set has cost 0.19 and is:
+2 11 16 6 1 7 
+Source
+2
+Destination
+8
+Optimum
+470299 paths were generated between nodes 2 and 8:
+
+Best path set has cost 0.21 and is:
+2 11 16 6 1 7 8 
+Heuristic1
+Best path set has cost 0.21 and is:
+2 11 16 6 1 7 8 
+Source
+2
+Destination
+9
+Optimum
+360139 paths were generated between nodes 2 and 9:
+
+Best path set has cost 0.15 and is:
+2 11 9 
+Heuristic1
+Best path set has cost 0.15 and is:
+2 11 9 
+Source
+2
+Destination
+10
+Optimum
+374447 paths were generated between nodes 2 and 10:
+
+Best path set has cost 0.42 and is:
+2 11 4 10 
+Heuristic1
+Best path set has cost 0.42 and is:
+2 11 4 10 
+Source
+2
+Destination
+11
+Optimum
+201796 paths were generated between nodes 2 and 11:
+
+Best path set has cost 0.06 and is:
+2 11 
+Heuristic1
+Best path set has cost 0.06 and is:
+2 11 
+Source
+2
+Destination
+12
+Optimum
+299439 paths were generated between nodes 2 and 12:
+
+Best path set has cost 0.11 and is:
+2 12 
+Heuristic1
+Best path set has cost 0.11 and is:
+2 12 
+Source
+2
+Destination
+13
+Optimum
+526300 paths were generated between nodes 2 and 13:
+
+Best path set has cost 1.32 and is:
+2 12 16 18 0 5 13 
+Heuristic1
+Best path set has cost 1.35 and is:
+2 11 16 6 1 18 0 5 13 
+Source
+2
+Destination
+14
+Optimum
+435601 paths were generated between nodes 2 and 14:
+
+Best path set has cost 0.38 and is:
+2 12 11 16 6 1 18 14 
+Heuristic1
+Best path set has cost 0.38 and is:
+2 11 16 6 1 18 14 
+Source
+2
+Destination
+15
+Optimum
+584466 paths were generated between nodes 2 and 15:
+
+Best path set has cost 0.40 and is:
+2 12 11 16 6 1 18 14 15 
+Heuristic1
+Best path set has cost 0.40 and is:
+2 11 16 6 1 18 14 15 
+Source
+2
+Destination
+16
+Optimum
+228656 paths were generated between nodes 2 and 16:
+
+Best path set has cost 0.09 and is:
+2 11 16 
+Heuristic1
+Best path set has cost 0.09 and is:
+2 11 16 
+Source
+2
+Destination
+17
+Optimum
+386072 paths were generated between nodes 2 and 17:
+
+Best path set has cost 0.19 and is:
+2 11 16 6 1 18 17 
+Heuristic1
+Best path set has cost 0.19 and is:
+2 11 16 6 1 18 17 
+Source
+2
+Destination
+18
+Optimum
+305667 paths were generated between nodes 2 and 18:
+
+Best path set has cost 0.13 and is:
+2 11 16 6 1 18 
+Heuristic1
+Best path set has cost 0.13 and is:
+2 11 16 6 1 18 
+Source
+3
+Destination
+0
+Optimum
+242862 paths were generated between nodes 3 and 0:
+
+Best path set has cost 0.17 and is:
+3 17 18 0 
+Heuristic1
+Best path set has cost 0.17 and is:
+3 17 18 0 
+Source
+3
+Destination
+1
+Optimum
+337962 paths were generated between nodes 3 and 1:
+
+Best path set has cost 0.14 and is:
+3 17 18 1 
+Heuristic1
+Best path set has cost 0.14 and is:
+3 17 18 1 
+Source
+3
+Destination
+2
+Optimum
+493385 paths were generated between nodes 3 and 2:
+
+Best path set has cost 0.19 and is:
+3 17 18 1 6 16 11 2 
+Heuristic1
+Best path set has cost 0.19 and is:
+3 17 18 1 6 16 11 2 
+Source
+3
+Destination
+4
+Optimum
+211890 paths were generated between nodes 3 and 4:
+
+Best path set has cost 0.19 and is:
+3 17 18 1 6 16 11 4 
+Heuristic1
+Best path set has cost 0.19 and is:
+3 17 18 1 6 16 11 4 
+Source
+3
+Destination
+5
+Optimum
+511478 paths were generated between nodes 3 and 5:
+
+Best path set has cost 0.23 and is:
+3 17 18 0 5 
+Heuristic1
+Best path set has cost 0.23 and is:
+3 17 18 0 5 
+Source
+3
+Destination
+6
+Optimum
+381137 paths were generated between nodes 3 and 6:
+
+Best path set has cost 0.14 and is:
+3 17 18 1 6 
+Heuristic1
+Best path set has cost 0.14 and is:
+3 17 18 1 6 
+Source
+3
+Destination
+7
+Optimum
+328836 paths were generated between nodes 3 and 7:
+
+Best path set has cost 0.18 and is:
+3 17 18 1 7 
+Heuristic1
+Best path set has cost 0.18 and is:
+3 17 18 1 7 
+Source
+3
+Destination
+8
+Optimum
+555195 paths were generated between nodes 3 and 8:
+
+Best path set has cost 0.18 and is:
+3 17 18 1 7 8 
+Heuristic1
+Best path set has cost 0.18 and is:
+3 17 18 1 7 8 
+Source
+3
+Destination
+9
+Optimum
+426062 paths were generated between nodes 3 and 9:
+
+Best path set has cost 0.20 and is:
+3 17 18 1 6 16 11 9 
+Heuristic1
+Best path set has cost 0.20 and is:
+3 17 18 1 6 16 11 9 
+Source
+3
+Destination
+10
+Optimum
+480823 paths were generated between nodes 3 and 10:
+
+Best path set has cost 0.53 and is:
+3 17 18 1 6 16 11 4 10 
+Heuristic1
+Best path set has cost 0.53 and is:
+3 17 18 1 6 16 11 4 10 
+Source
+3
+Destination
+11
+Optimum
+247270 paths were generated between nodes 3 and 11:
+
+Best path set has cost 0.19 and is:
+3 17 18 1 6 16 11 
+Heuristic1
+Best path set has cost 0.19 and is:
+3 17 18 1 6 16 11 
+Source
+3
+Destination
+12
+Optimum
+564461 paths were generated between nodes 3 and 12:
+
+Best path set has cost 0.20 and is:
+3 17 18 1 6 16 11 12 
+Heuristic1
+Best path set has cost 0.20 and is:
+3 17 18 1 6 16 11 12 
+Source
+3
+Destination
+13
+Optimum
+626556 paths were generated between nodes 3 and 13:
+
+Best path set has cost 1.32 and is:
+3 17 18 0 5 13 
+Heuristic1
+Best path set has cost 1.32 and is:
+3 17 18 0 5 13 
+Source
+3
+Destination
+14
+Optimum
+374215 paths were generated between nodes 3 and 14:
+
+Best path set has cost 0.37 and is:
+3 17 18 14 
+Heuristic1
+Best path set has cost 0.37 and is:
+3 17 18 14 
+Source
+3
+Destination
+15
+Optimum
+474798 paths were generated between nodes 3 and 15:
+
+Best path set has cost 0.44 and is:
+3 17 18 14 15 
+Heuristic1
+Best path set has cost 0.44 and is:
+3 17 18 14 15 
+Source
+3
+Destination
+16
+Optimum
+320283 paths were generated between nodes 3 and 16:
+
+Best path set has cost 0.16 and is:
+3 17 18 1 6 16 
+Heuristic1
+Best path set has cost 0.16 and is:
+3 17 18 1 6 16 
+Source
+3
+Destination
+17
+Optimum
+211890 paths were generated between nodes 3 and 17:
+
+Best path set has cost 0.02 and is:
+3 17 
+Heuristic1
+Best path set has cost 0.02 and is:
+3 17 
+Source
+3
+Destination
+18
+Optimum
+277835 paths were generated between nodes 3 and 18:
+
+Best path set has cost 0.10 and is:
+3 17 18 
+Heuristic1
+Best path set has cost 0.10 and is:
+3 17 18 
+Source
+4
+Destination
+0
+Optimum
+87604 paths were generated between nodes 4 and 0:
+
+Best path set has cost 0.18 and is:
+4 11 16 6 1 18 0 
+Heuristic1
+Best path set has cost 0.18 and is:
+4 11 16 6 1 18 0 
+Source
+4
+Destination
+1
+Optimum
+146784 paths were generated between nodes 4 and 1:
+
+Best path set has cost 0.09 and is:
+4 11 16 6 1 
+Heuristic1
+Best path set has cost 0.09 and is:
+4 11 16 6 1 
+Source
+4
+Destination
+2
+Optimum
+183911 paths were generated between nodes 4 and 2:
+
+Best path set has cost 0.08 and is:
+4 11 2 
+Heuristic1
+Best path set has cost 0.08 and is:
+4 11 2 
+Source
+4
+Destination
+3
+Optimum
+211890 paths were generated between nodes 4 and 3:
+
+Best path set has cost 0.23 and is:
+4 11 16 6 1 18 17 3 
+Heuristic1
+Best path set has cost 0.23 and is:
+4 11 16 6 1 18 17 3 
+Source
+4
+Destination
+5
+Optimum
+200765 paths were generated between nodes 4 and 5:
+
+Best path set has cost 0.24 and is:
+4 11 16 6 1 18 0 5 
+Heuristic1
+Best path set has cost 0.24 and is:
+4 11 16 6 1 18 0 5 
+Source
+4
+Destination
+6
+Optimum
+155571 paths were generated between nodes 4 and 6:
+
+Best path set has cost 0.07 and is:
+4 11 16 6 
+Heuristic1
+Best path set has cost 0.07 and is:
+4 11 16 6 
+Source
+4
+Destination
+7
+Optimum
+129513 paths were generated between nodes 4 and 7:
+
+Best path set has cost 0.15 and is:
+4 11 16 6 1 7 
+Heuristic1
+Best path set has cost 0.15 and is:
+4 11 16 6 1 7 
+Source
+4
+Destination
+8
+Optimum
+218914 paths were generated between nodes 4 and 8:
+
+Best path set has cost 0.17 and is:
+4 11 16 6 1 7 8 
+Heuristic1
+Best path set has cost 0.17 and is:
+4 11 16 6 1 7 8 
+Source
+4
+Destination
+9
+Optimum
+100634 paths were generated between nodes 4 and 9:
+
+Best path set has cost 0.11 and is:
+4 11 9 
+Heuristic1
+Best path set has cost 0.11 and is:
+4 11 9 
+Source
+4
+Destination
+10
+Optimum
+120976 paths were generated between nodes 4 and 10:
+
+Best path set has cost 0.34 and is:
+4 10 
+Heuristic1
+Best path set has cost 0.34 and is:
+4 10 
+Source
+4
+Destination
+11
+Optimum
+100634 paths were generated between nodes 4 and 11:
+
+Best path set has cost 0.02 and is:
+4 11 
+Heuristic1
+Best path set has cost 0.02 and is:
+4 11 
+Source
+4
+Destination
+12
+Optimum
+203724 paths were generated between nodes 4 and 12:
+
+Best path set has cost 0.06 and is:
+4 12 
+Heuristic1
+Best path set has cost 0.06 and is:
+4 12 
+Source
+4
+Destination
+13
+Optimum
+241143 paths were generated between nodes 4 and 13:
+
+Best path set has cost 1.32 and is:
+4 16 18 0 5 13 
+Heuristic1
+Best path set has cost 1.35 and is:
+4 11 16 6 1 18 0 5 13 
+Source
+4
+Destination
+14
+Optimum
+199228 paths were generated between nodes 4 and 14:
+
+Best path set has cost 0.38 and is:
+4 12 11 16 6 1 18 14 
+Heuristic1
+Best path set has cost 0.38 and is:
+4 11 16 6 1 18 14 
+Source
+4
+Destination
+15
+Optimum
+276180 paths were generated between nodes 4 and 15:
+
+Best path set has cost 0.40 and is:
+4 12 11 16 6 1 18 14 15 
+Heuristic1
+Best path set has cost 0.40 and is:
+4 11 16 6 1 18 14 15 
+Source
+4
+Destination
+16
+Optimum
+120976 paths were generated between nodes 4 and 16:
+
+Best path set has cost 0.05 and is:
+4 11 16 
+Heuristic1
+Best path set has cost 0.05 and is:
+4 11 16 
+Source
+4
+Destination
+17
+Optimum
+211890 paths were generated between nodes 4 and 17:
+
+Best path set has cost 0.21 and is:
+4 11 16 6 1 18 17 
+Heuristic1
+Best path set has cost 0.21 and is:
+4 11 16 6 1 18 17 
+Source
+4
+Destination
+18
+Optimum
+137138 paths were generated between nodes 4 and 18:
+
+Best path set has cost 0.13 and is:
+4 11 16 6 1 18 
+Heuristic1
+Best path set has cost 0.13 and is:
+4 11 16 6 1 18 
+Source
+5
+Destination
+0
+Optimum
+188839 paths were generated between nodes 5 and 0:
+
+Best path set has cost 0.06 and is:
+5 0 
+Heuristic1
+Best path set has cost 0.06 and is:
+5 0 
+Source
+5
+Destination
+1
+Optimum
+315333 paths were generated between nodes 5 and 1:
+
+Best path set has cost 0.17 and is:
+5 0 18 1 
+Heuristic1
+Best path set has cost 0.17 and is:
+5 0 18 1 
+Source
+5
+Destination
+2
+Optimum
+435313 paths were generated between nodes 5 and 2:
+
+Best path set has cost 0.26 and is:
+5 0 18 1 6 16 11 4 2 
+Heuristic1
+Best path set has cost 0.26 and is:
+5 0 18 1 6 16 11 4 2 
+Source
+5
+Destination
+3
+Optimum
+511478 paths were generated between nodes 5 and 3:
+
+Best path set has cost 0.23 and is:
+5 0 18 17 3 
+Heuristic1
+Best path set has cost 0.23 and is:
+5 0 18 17 3 
+Source
+5
+Destination
+4
+Optimum
+200765 paths were generated between nodes 5 and 4:
+
+Best path set has cost 0.26 and is:
+5 0 18 1 6 16 11 4 
+Heuristic1
+Best path set has cost 0.26 and is:
+5 0 18 1 6 16 11 4 
+Source
+5
+Destination
+6
+Optimum
+331170 paths were generated between nodes 5 and 6:
+
+Best path set has cost 0.19 and is:
+5 0 18 1 6 
+Heuristic1
+Best path set has cost 0.19 and is:
+5 0 18 1 6 
+Source
+5
+Destination
+7
+Optimum
+252494 paths were generated between nodes 5 and 7:
+
+Best path set has cost 0.18 and is:
+5 0 7 
+Heuristic1
+Best path set has cost 0.18 and is:
+5 0 7 
+Source
+5
+Destination
+8
+Optimum
+313947 paths were generated between nodes 5 and 8:
+
+Best path set has cost 0.20 and is:
+5 0 7 8 
+Heuristic1
+Best path set has cost 0.20 and is:
+5 0 7 8 
+Source
+5
+Destination
+9
+Optimum
+394834 paths were generated between nodes 5 and 9:
+
+Best path set has cost 0.33 and is:
+5 0 18 1 6 16 11 9 
+Heuristic1
+Best path set has cost 0.33 and is:
+5 0 18 1 6 16 11 9 
+Source
+5
+Destination
+10
+Optimum
+454980 paths were generated between nodes 5 and 10:
+
+Best path set has cost 0.47 and is:
+5 0 18 1 6 16 11 4 10 
+Heuristic1
+Best path set has cost 0.47 and is:
+5 0 18 1 6 16 11 4 10 
+Source
+5
+Destination
+11
+Optimum
+227378 paths were generated between nodes 5 and 11:
+
+Best path set has cost 0.24 and is:
+5 0 18 1 6 16 11 
+Heuristic1
+Best path set has cost 0.24 and is:
+5 0 18 1 6 16 11 
+Source
+5
+Destination
+12
+Optimum
+501271 paths were generated between nodes 5 and 12:
+
+Best path set has cost 0.26 and is:
+5 0 18 1 6 16 11 4 12 
+Heuristic1
+Best path set has cost 0.26 and is:
+5 0 18 1 6 16 11 4 12 
+Source
+5
+Destination
+13
+Optimum
+188839 paths were generated between nodes 5 and 13:
+
+Best path set has cost 1.19 and is:
+5 13 
+Heuristic1
+Best path set has cost 1.19 and is:
+5 13 
+Source
+5
+Destination
+14
+Optimum
+455910 paths were generated between nodes 5 and 14:
+
+Best path set has cost 0.40 and is:
+5 8 7 1 18 14 
+Heuristic1
+Best path set has cost 0.40 and is:
+5 0 18 14 
+Source
+5
+Destination
+15
+Optimum
+610349 paths were generated between nodes 5 and 15:
+
+Best path set has cost 0.44 and is:
+5 8 7 1 18 14 15 
+Heuristic1
+Best path set has cost 0.47 and is:
+5 0 18 14 15 
+Source
+5
+Destination
+16
+Optimum
+289405 paths were generated between nodes 5 and 16:
+
+Best path set has cost 0.21 and is:
+5 0 18 1 6 16 
+Heuristic1
+Best path set has cost 0.21 and is:
+5 0 18 1 6 16 
+Source
+5
+Destination
+17
+Optimum
+393031 paths were generated between nodes 5 and 17:
+
+Best path set has cost 0.21 and is:
+5 0 18 17 
+Heuristic1
+Best path set has cost 0.21 and is:
+5 0 18 17 
+Source
+5
+Destination
+18
+Optimum
+316129 paths were generated between nodes 5 and 18:
+
+Best path set has cost 0.13 and is:
+5 0 18 
+Heuristic1
+Best path set has cost 0.13 and is:
+5 0 18 
+Source
+6
+Destination
+0
+Optimum
+154802 paths were generated between nodes 6 and 0:
+
+Best path set has cost 0.13 and is:
+6 1 18 0 
+Heuristic1
+Best path set has cost 0.13 and is:
+6 1 18 0 
+Source
+6
+Destination
+1
+Optimum
+222192 paths were generated between nodes 6 and 1:
+
+Best path set has cost 0.02 and is:
+6 1 
+Heuristic1
+Best path set has cost 0.02 and is:
+6 1 
+Source
+6
+Destination
+2
+Optimum
+314140 paths were generated between nodes 6 and 2:
+
+Best path set has cost 0.11 and is:
+6 16 11 2 
+Heuristic1
+Best path set has cost 0.11 and is:
+6 16 11 2 
+Source
+6
+Destination
+3
+Optimum
+381137 paths were generated between nodes 6 and 3:
+
+Best path set has cost 0.14 and is:
+6 1 18 17 3 
+Heuristic1
+Best path set has cost 0.14 and is:
+6 1 18 17 3 
+Source
+6
+Destination
+4
+Optimum
+155571 paths were generated between nodes 6 and 4:
+
+Best path set has cost 0.07 and is:
+6 16 11 4 
+Heuristic1
+Best path set has cost 0.07 and is:
+6 16 11 4 
+Source
+6
+Destination
+5
+Optimum
+331170 paths were generated between nodes 6 and 5:
+
+Best path set has cost 0.19 and is:
+6 1 18 0 5 
+Heuristic1
+Best path set has cost 0.19 and is:
+6 1 18 0 5 
+Source
+6
+Destination
+7
+Optimum
+208312 paths were generated between nodes 6 and 7:
+
+Best path set has cost 0.08 and is:
+6 1 7 
+Heuristic1
+Best path set has cost 0.08 and is:
+6 1 7 
+Source
+6
+Destination
+8
+Optimum
+358120 paths were generated between nodes 6 and 8:
+
+Best path set has cost 0.10 and is:
+6 1 7 8 
+Heuristic1
+Best path set has cost 0.10 and is:
+6 1 7 8 
+Source
+6
+Destination
+9
+Optimum
+299125 paths were generated between nodes 6 and 9:
+
+Best path set has cost 0.14 and is:
+6 16 11 9 
+Heuristic1
+Best path set has cost 0.14 and is:
+6 16 11 9 
+Source
+6
+Destination
+10
+Optimum
+328504 paths were generated between nodes 6 and 10:
+
+Best path set has cost 0.41 and is:
+6 16 11 4 10 
+Heuristic1
+Best path set has cost 0.41 and is:
+6 16 11 4 10 
+Source
+6
+Destination
+11
+Optimum
+166738 paths were generated between nodes 6 and 11:
+
+Best path set has cost 0.05 and is:
+6 16 11 
+Heuristic1
+Best path set has cost 0.05 and is:
+6 16 11 
+Source
+6
+Destination
+12
+Optimum
+364225 paths were generated between nodes 6 and 12:
+
+Best path set has cost 0.13 and is:
+6 16 11 4 12 
+Heuristic1
+Best path set has cost 0.13 and is:
+6 16 11 4 12 
+Source
+6
+Destination
+13
+Optimum
+404708 paths were generated between nodes 6 and 13:
+
+Best path set has cost 1.32 and is:
+6 18 0 5 13 
+Heuristic1
+Best path set has cost 1.32 and is:
+6 1 18 0 5 13 
+Source
+6
+Destination
+14
+Optimum
+321616 paths were generated between nodes 6 and 14:
+
+Best path set has cost 0.33 and is:
+6 1 18 14 
+Heuristic1
+Best path set has cost 0.33 and is:
+6 1 18 14 
+Source
+6
+Destination
+15
+Optimum
+435029 paths were generated between nodes 6 and 15:
+
+Best path set has cost 0.40 and is:
+6 1 18 14 15 
+Heuristic1
+Best path set has cost 0.40 and is:
+6 1 18 14 15 
+Source
+6
+Destination
+16
+Optimum
+205228 paths were generated between nodes 6 and 16:
+
+Best path set has cost 0.02 and is:
+6 16 
+Heuristic1
+Best path set has cost 0.02 and is:
+6 16 
+Source
+6
+Destination
+17
+Optimum
+287244 paths were generated between nodes 6 and 17:
+
+Best path set has cost 0.14 and is:
+6 1 18 17 
+Heuristic1
+Best path set has cost 0.14 and is:
+6 1 18 17 
+Source
+6
+Destination
+18
+Optimum
+233446 paths were generated between nodes 6 and 18:
+
+Best path set has cost 0.06 and is:
+6 1 18 
+Heuristic1
+Best path set has cost 0.06 and is:
+6 1 18 
+Source
+7
+Destination
+0
+Optimum
+122158 paths were generated between nodes 7 and 0:
+
+Best path set has cost 0.12 and is:
+7 0 
+Heuristic1
+Best path set has cost 0.12 and is:
+7 0 
+Source
+7
+Destination
+1
+Optimum
+198659 paths were generated between nodes 7 and 1:
+
+Best path set has cost 0.06 and is:
+7 1 
+Heuristic1
+Best path set has cost 0.06 and is:
+7 1 
+Source
+7
+Destination
+2
+Optimum
+280995 paths were generated between nodes 7 and 2:
+
+Best path set has cost 0.19 and is:
+7 1 6 16 11 2 
+Heuristic1
+Best path set has cost 0.19 and is:
+7 1 6 16 11 2 
+Source
+7
+Destination
+3
+Optimum
+328836 paths were generated between nodes 7 and 3:
+
+Best path set has cost 0.18 and is:
+7 1 18 17 3 
+Heuristic1
+Best path set has cost 0.18 and is:
+7 1 18 17 3 
+Source
+7
+Destination
+4
+Optimum
+129513 paths were generated between nodes 7 and 4:
+
+Best path set has cost 0.15 and is:
+7 1 6 16 11 4 
+Heuristic1
+Best path set has cost 0.15 and is:
+7 1 6 16 11 4 
+Source
+7
+Destination
+5
+Optimum
+252494 paths were generated between nodes 7 and 5:
+
+Best path set has cost 0.18 and is:
+7 0 5 
+Heuristic1
+Best path set has cost 0.18 and is:
+7 0 5 
+Source
+7
+Destination
+6
+Optimum
+208312 paths were generated between nodes 7 and 6:
+
+Best path set has cost 0.08 and is:
+7 1 6 
+Heuristic1
+Best path set has cost 0.08 and is:
+7 1 6 
+Source
+7
+Destination
+8
+Optimum
+258405 paths were generated between nodes 7 and 8:
+
+Best path set has cost 0.02 and is:
+7 8 
+Heuristic1
+Best path set has cost 0.02 and is:
+7 8 
+Source
+7
+Destination
+9
+Optimum
+252257 paths were generated between nodes 7 and 9:
+
+Best path set has cost 0.22 and is:
+7 1 6 16 11 9 
+Heuristic1
+Best path set has cost 0.22 and is:
+7 1 6 16 11 9 
+Source
+7
+Destination
+10
+Optimum
+282305 paths were generated between nodes 7 and 10:
+
+Best path set has cost 0.47 and is:
+7 0 18 1 6 16 11 4 10 
+Heuristic1
+Best path set has cost 0.49 and is:
+7 1 6 16 11 4 10 
+Source
+7
+Destination
+11
+Optimum
+141586 paths were generated between nodes 7 and 11:
+
+Best path set has cost 0.13 and is:
+7 1 6 16 11 
+Heuristic1
+Best path set has cost 0.13 and is:
+7 1 6 16 11 
+Source
+7
+Destination
+12
+Optimum
+313124 paths were generated between nodes 7 and 12:
+
+Best path set has cost 0.21 and is:
+7 1 6 16 11 4 12 
+Heuristic1
+Best path set has cost 0.21 and is:
+7 1 6 16 11 4 12 
+Source
+7
+Destination
+13
+Optimum
+303943 paths were generated between nodes 7 and 13:
+
+Best path set has cost 1.37 and is:
+7 0 5 13 
+Heuristic1
+Best path set has cost 1.37 and is:
+7 0 5 13 
+Source
+7
+Destination
+14
+Optimum
+281909 paths were generated between nodes 7 and 14:
+
+Best path set has cost 0.37 and is:
+7 1 18 14 
+Heuristic1
+Best path set has cost 0.37 and is:
+7 1 18 14 
+Source
+7
+Destination
+15
+Optimum
+382112 paths were generated between nodes 7 and 15:
+
+Best path set has cost 0.44 and is:
+7 1 18 14 15 
+Heuristic1
+Best path set has cost 0.44 and is:
+7 1 18 14 15 
+Source
+7
+Destination
+16
+Optimum
+175448 paths were generated between nodes 7 and 16:
+
+Best path set has cost 0.10 and is:
+7 1 6 16 
+Heuristic1
+Best path set has cost 0.10 and is:
+7 1 6 16 
+Source
+7
+Destination
+17
+Optimum
+251320 paths were generated between nodes 7 and 17:
+
+Best path set has cost 0.18 and is:
+7 1 18 17 
+Heuristic1
+Best path set has cost 0.18 and is:
+7 1 18 17 
+Source
+7
+Destination
+18
+Optimum
+195980 paths were generated between nodes 7 and 18:
+
+Best path set has cost 0.10 and is:
+7 1 18 
+Heuristic1
+Best path set has cost 0.10 and is:
+7 1 18 
+Source
+8
+Destination
+0
+Optimum
+200047 paths were generated between nodes 8 and 0:
+
+Best path set has cost 0.14 and is:
+8 7 0 
+Heuristic1
+Best path set has cost 0.14 and is:
+8 7 0 
+Source
+8
+Destination
+1
+Optimum
+341151 paths were generated between nodes 8 and 1:
+
+Best path set has cost 0.08 and is:
+8 7 1 
+Heuristic1
+Best path set has cost 0.08 and is:
+8 7 1 
+Source
+8
+Destination
+2
+Optimum
+470299 paths were generated between nodes 8 and 2:
+
+Best path set has cost 0.21 and is:
+8 7 1 6 16 11 2 
+Heuristic1
+Best path set has cost 0.21 and is:
+8 7 1 6 16 11 2 
+Source
+8
+Destination
+3
+Optimum
+555195 paths were generated between nodes 8 and 3:
+
+Best path set has cost 0.18 and is:
+8 7 1 18 17 3 
+Heuristic1
+Best path set has cost 0.18 and is:
+8 7 1 18 17 3 
+Source
+8
+Destination
+4
+Optimum
+218914 paths were generated between nodes 8 and 4:
+
+Best path set has cost 0.17 and is:
+8 7 1 6 16 11 4 
+Heuristic1
+Best path set has cost 0.17 and is:
+8 7 1 6 16 11 4 
+Source
+8
+Destination
+5
+Optimum
+313947 paths were generated between nodes 8 and 5:
+
+Best path set has cost 0.20 and is:
+8 7 0 5 
+Heuristic1
+Best path set has cost 0.20 and is:
+8 7 0 5 
+Source
+8
+Destination
+6
+Optimum
+358120 paths were generated between nodes 8 and 6:
+
+Best path set has cost 0.10 and is:
+8 7 1 6 
+Heuristic1
+Best path set has cost 0.10 and is:
+8 7 1 6 
+Source
+8
+Destination
+7
+Optimum
+258405 paths were generated between nodes 8 and 7:
+
+Best path set has cost 0.02 and is:
+8 7 
+Heuristic1
+Best path set has cost 0.02 and is:
+8 7 
+Source
+8
+Destination
+9
+Optimum
+422762 paths were generated between nodes 8 and 9:
+
+Best path set has cost 0.24 and is:
+8 7 1 6 16 11 9 
+Heuristic1
+Best path set has cost 0.24 and is:
+8 7 1 6 16 11 9 
+Source
+8
+Destination
+10
+Optimum
+492910 paths were generated between nodes 8 and 10:
+
+Best path set has cost 0.47 and is:
+8 7 0 18 1 6 16 11 4 10 
+Heuristic1
+Best path set has cost 0.49 and is:
+8 7 1 6 16 11 4 10 
+Source
+8
+Destination
+11
+Optimum
+238923 paths were generated between nodes 8 and 11:
+
+Best path set has cost 0.15 and is:
+8 7 1 6 16 11 
+Heuristic1
+Best path set has cost 0.15 and is:
+8 7 1 6 16 11 
+Source
+8
+Destination
+12
+Optimum
+541679 paths were generated between nodes 8 and 12:
+
+Best path set has cost 0.21 and is:
+8 7 1 6 16 11 4 12 
+Heuristic1
+Best path set has cost 0.21 and is:
+8 7 1 6 16 11 4 12 
+Source
+8
+Destination
+13
+Optimum
+422698 paths were generated between nodes 8 and 13:
+
+Best path set has cost 1.39 and is:
+8 7 0 5 13 
+Heuristic1
+Best path set has cost 1.39 and is:
+8 7 0 5 13 
+Source
+8
+Destination
+14
+Optimum
+492615 paths were generated between nodes 8 and 14:
+
+Best path set has cost 0.37 and is:
+8 7 1 18 14 
+Heuristic1
+Best path set has cost 0.37 and is:
+8 7 1 18 14 
+Source
+8
+Destination
+15
+Optimum
+659919 paths were generated between nodes 8 and 15:
+
+Best path set has cost 0.44 and is:
+8 7 1 18 14 15 
+Heuristic1
+Best path set has cost 0.44 and is:
+8 7 1 18 14 15 
+Source
+8
+Destination
+16
+Optimum
+312984 paths were generated between nodes 8 and 16:
+
+Best path set has cost 0.12 and is:
+8 7 1 6 16 
+Heuristic1
+Best path set has cost 0.12 and is:
+8 7 1 6 16 
+Source
+8
+Destination
+17
+Optimum
+425869 paths were generated between nodes 8 and 17:
+
+Best path set has cost 0.18 and is:
+8 7 1 18 17 
+Heuristic1
+Best path set has cost 0.18 and is:
+8 7 1 18 17 
+Source
+8
+Destination
+18
+Optimum
+342212 paths were generated between nodes 8 and 18:
+
+Best path set has cost 0.12 and is:
+8 7 1 18 
+Heuristic1
+Best path set has cost 0.12 and is:
+8 7 1 18 
+Source
+9
+Destination
+0
+Optimum
+170464 paths were generated between nodes 9 and 0:
+
+Best path set has cost 0.18 and is:
+9 11 16 6 1 18 0 
+Heuristic1
+Best path set has cost 0.18 and is:
+9 11 16 6 1 18 0 
+Source
+9
+Destination
+1
+Optimum
+282553 paths were generated between nodes 9 and 1:
+
+Best path set has cost 0.16 and is:
+9 11 16 6 1 
+Heuristic1
+Best path set has cost 0.16 and is:
+9 11 16 6 1 
+Source
+9
+Destination
+2
+Optimum
+360139 paths were generated between nodes 9 and 2:
+
+Best path set has cost 0.15 and is:
+9 11 2 
+Heuristic1
+Best path set has cost 0.15 and is:
+9 11 2 
+Source
+9
+Destination
+3
+Optimum
+426062 paths were generated between nodes 9 and 3:
+
+Best path set has cost 0.19 and is:
+9 11 16 6 1 18 17 3 
+Heuristic1
+Best path set has cost 0.19 and is:
+9 11 16 6 1 18 17 3 
+Source
+9
+Destination
+4
+Optimum
+100634 paths were generated between nodes 9 and 4:
+
+Best path set has cost 0.11 and is:
+9 11 4 
+Heuristic1
+Best path set has cost 0.11 and is:
+9 11 4 
+Source
+9
+Destination
+5
+Optimum
+394834 paths were generated between nodes 9 and 5:
+
+Best path set has cost 0.24 and is:
+9 11 16 6 1 18 0 5 
+Heuristic1
+Best path set has cost 0.24 and is:
+9 11 16 6 1 18 0 5 
+Source
+9
+Destination
+6
+Optimum
+299125 paths were generated between nodes 9 and 6:
+
+Best path set has cost 0.14 and is:
+9 11 16 6 
+Heuristic1
+Best path set has cost 0.14 and is:
+9 11 16 6 
+Source
+9
+Destination
+7
+Optimum
+252257 paths were generated between nodes 9 and 7:
+
+Best path set has cost 0.16 and is:
+9 11 16 6 1 7 
+Heuristic1
+Best path set has cost 0.16 and is:
+9 11 16 6 1 7 
+Source
+9
+Destination
+8
+Optimum
+422762 paths were generated between nodes 9 and 8:
+
+Best path set has cost 0.24 and is:
+9 11 16 18 1 7 8 
+Heuristic1
+Best path set has cost 0.24 and is:
+9 11 16 6 1 7 8 
+Source
+9
+Destination
+10
+Optimum
+321064 paths were generated between nodes 9 and 10:
+
+Best path set has cost 0.45 and is:
+9 11 4 10 
+Heuristic1
+Best path set has cost 0.45 and is:
+9 11 4 10 
+Source
+9
+Destination
+11
+Optimum
+100634 paths were generated between nodes 9 and 11:
+
+Best path set has cost 0.09 and is:
+9 11 
+Heuristic1
+Best path set has cost 0.09 and is:
+9 11 
+Source
+9
+Destination
+12
+Optimum
+400777 paths were generated between nodes 9 and 12:
+
+Best path set has cost 0.17 and is:
+9 11 4 12 
+Heuristic1
+Best path set has cost 0.17 and is:
+9 11 4 12 
+Source
+9
+Destination
+13
+Optimum
+466142 paths were generated between nodes 9 and 13:
+
+Best path set has cost 1.34 and is:
+9 11 4 16 18 0 5 13 
+Heuristic1
+Best path set has cost 1.35 and is:
+9 11 16 6 1 18 0 5 13 
+Source
+9
+Destination
+14
+Optimum
+390292 paths were generated between nodes 9 and 14:
+
+Best path set has cost 0.38 and is:
+9 11 16 6 1 18 14 
+Heuristic1
+Best path set has cost 0.38 and is:
+9 11 16 6 1 18 14 
+Source
+9
+Destination
+15
+Optimum
+530491 paths were generated between nodes 9 and 15:
+
+Best path set has cost 0.40 and is:
+9 11 16 6 1 18 14 15 
+Heuristic1
+Best path set has cost 0.40 and is:
+9 11 16 6 1 18 14 15 
+Source
+9
+Destination
+16
+Optimum
+241780 paths were generated between nodes 9 and 16:
+
+Best path set has cost 0.12 and is:
+9 11 16 
+Heuristic1
+Best path set has cost 0.12 and is:
+9 11 16 
+Source
+9
+Destination
+17
+Optimum
+366761 paths were generated between nodes 9 and 17:
+
+Best path set has cost 0.19 and is:
+9 11 16 6 1 18 17 
+Heuristic1
+Best path set has cost 0.19 and is:
+9 11 16 6 1 18 17 
+Source
+9
+Destination
+18
+Optimum
+272889 paths were generated between nodes 9 and 18:
+
+Best path set has cost 0.16 and is:
+9 11 16 6 1 18 
+Heuristic1
+Best path set has cost 0.16 and is:
+9 11 16 6 1 18 
+Source
+10
+Destination
+0
+Optimum
+202363 paths were generated between nodes 10 and 0:
+
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 0 
+Heuristic1
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 0 
+Source
+10
+Destination
+1
+Optimum
+312707 paths were generated between nodes 10 and 1:
+
+Best path set has cost 0.43 and is:
+10 4 11 16 6 1 
+Heuristic1
+Best path set has cost 0.43 and is:
+10 4 11 16 6 1 
+Source
+10
+Destination
+2
+Optimum
+374447 paths were generated between nodes 10 and 2:
+
+Best path set has cost 0.42 and is:
+10 4 11 2 
+Heuristic1
+Best path set has cost 0.42 and is:
+10 4 11 2 
+Source
+10
+Destination
+3
+Optimum
+480823 paths were generated between nodes 10 and 3:
+
+Best path set has cost 0.53 and is:
+10 4 11 16 6 1 7 0 17 3 
+Heuristic1
+Best path set has cost 0.57 and is:
+10 4 11 16 6 1 18 17 3 
+Source
+10
+Destination
+4
+Optimum
+120976 paths were generated between nodes 10 and 4:
+
+Best path set has cost 0.34 and is:
+10 4 
+Heuristic1
+Best path set has cost 0.34 and is:
+10 4 
+Source
+10
+Destination
+5
+Optimum
+454980 paths were generated between nodes 10 and 5:
+
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 0 5 
+Heuristic1
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 0 5 
+Source
+10
+Destination
+6
+Optimum
+328504 paths were generated between nodes 10 and 6:
+
+Best path set has cost 0.41 and is:
+10 4 11 16 6 
+Heuristic1
+Best path set has cost 0.41 and is:
+10 4 11 16 6 
+Source
+10
+Destination
+7
+Optimum
+282305 paths were generated between nodes 10 and 7:
+
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 0 7 
+Heuristic1
+Best path set has cost 0.49 and is:
+10 4 11 16 6 1 7 
+Source
+10
+Destination
+8
+Optimum
+492910 paths were generated between nodes 10 and 8:
+
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 0 7 8 
+Heuristic1
+Best path set has cost 0.49 and is:
+10 4 11 16 6 1 7 8 
+Source
+10
+Destination
+9
+Optimum
+321064 paths were generated between nodes 10 and 9:
+
+Best path set has cost 0.45 and is:
+10 4 11 9 
+Heuristic1
+Best path set has cost 0.45 and is:
+10 4 11 9 
+Source
+10
+Destination
+11
+Optimum
+216814 paths were generated between nodes 10 and 11:
+
+Best path set has cost 0.36 and is:
+10 4 11 
+Heuristic1
+Best path set has cost 0.36 and is:
+10 4 11 
+Source
+10
+Destination
+12
+Optimum
+410393 paths were generated between nodes 10 and 12:
+
+Best path set has cost 0.40 and is:
+10 4 12 
+Heuristic1
+Best path set has cost 0.40 and is:
+10 4 12 
+Source
+10
+Destination
+13
+Optimum
+547880 paths were generated between nodes 10 and 13:
+
+Best path set has cost 1.32 and is:
+10 4 12 16 18 0 5 13 
+Heuristic1
+Best path set has cost 1.45 and is:
+10 4 11 16 6 1 18 0 5 13 
+Source
+10
+Destination
+14
+Optimum
+434111 paths were generated between nodes 10 and 14:
+
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 14 
+Heuristic1
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 14 
+Source
+10
+Destination
+15
+Optimum
+588588 paths were generated between nodes 10 and 15:
+
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 14 15 
+Heuristic1
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 14 15 
+Source
+10
+Destination
+16
+Optimum
+120976 paths were generated between nodes 10 and 16:
+
+Best path set has cost 0.39 and is:
+10 4 11 16 
+Heuristic1
+Best path set has cost 0.39 and is:
+10 4 11 16 
+Source
+10
+Destination
+17
+Optimum
+410109 paths were generated between nodes 10 and 17:
+
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 17 
+Heuristic1
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 17 
+Source
+10
+Destination
+18
+Optimum
+310031 paths were generated between nodes 10 and 18:
+
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 
+Heuristic1
+Best path set has cost 0.47 and is:
+10 4 11 16 6 1 18 
+Source
+11
+Destination
+0
+Optimum
+95006 paths were generated between nodes 11 and 0:
+
+Best path set has cost 0.18 and is:
+11 16 6 1 18 0 
+Heuristic1
+Best path set has cost 0.18 and is:
+11 16 6 1 18 0 
+Source
+11
+Destination
+1
+Optimum
+156660 paths were generated between nodes 11 and 1:
+
+Best path set has cost 0.07 and is:
+11 16 6 1 
+Heuristic1
+Best path set has cost 0.07 and is:
+11 16 6 1 
+Source
+11
+Destination
+2
+Optimum
+201796 paths were generated between nodes 11 and 2:
+
+Best path set has cost 0.06 and is:
+11 2 
+Heuristic1
+Best path set has cost 0.06 and is:
+11 2 
+Source
+11
+Destination
+3
+Optimum
+247270 paths were generated between nodes 11 and 3:
+
+Best path set has cost 0.19 and is:
+11 16 6 1 18 17 3 
+Heuristic1
+Best path set has cost 0.19 and is:
+11 16 6 1 18 17 3 
+Source
+11
+Destination
+4
+Optimum
+100634 paths were generated between nodes 11 and 4:
+
+Best path set has cost 0.02 and is:
+11 4 
+Heuristic1
+Best path set has cost 0.02 and is:
+11 4 
+Source
+11
+Destination
+5
+Optimum
+227378 paths were generated between nodes 11 and 5:
+
+Best path set has cost 0.24 and is:
+11 16 6 1 18 0 5 
+Heuristic1
+Best path set has cost 0.24 and is:
+11 16 6 1 18 0 5 
+Source
+11
+Destination
+6
+Optimum
+166738 paths were generated between nodes 11 and 6:
+
+Best path set has cost 0.05 and is:
+11 16 6 
+Heuristic1
+Best path set has cost 0.05 and is:
+11 16 6 
+Source
+11
+Destination
+7
+Optimum
+141586 paths were generated between nodes 11 and 7:
+
+Best path set has cost 0.13 and is:
+11 16 6 1 7 
+Heuristic1
+Best path set has cost 0.13 and is:
+11 16 6 1 7 
+Source
+11
+Destination
+8
+Optimum
+238923 paths were generated between nodes 11 and 8:
+
+Best path set has cost 0.15 and is:
+11 16 6 1 7 8 
+Heuristic1
+Best path set has cost 0.15 and is:
+11 16 6 1 7 8 
+Source
+11
+Destination
+9
+Optimum
+100634 paths were generated between nodes 11 and 9:
+
+Best path set has cost 0.09 and is:
+11 9 
+Heuristic1
+Best path set has cost 0.09 and is:
+11 9 
+Source
+11
+Destination
+10
+Optimum
+216814 paths were generated between nodes 11 and 10:
+
+Best path set has cost 0.36 and is:
+11 4 10 
+Heuristic1
+Best path set has cost 0.36 and is:
+11 4 10 
+Source
+11
+Destination
+12
+Optimum
+225184 paths were generated between nodes 11 and 12:
+
+Best path set has cost 0.08 and is:
+11 4 12 
+Heuristic1
+Best path set has cost 0.08 and is:
+11 4 12 
+Source
+11
+Destination
+13
+Optimum
+261925 paths were generated between nodes 11 and 13:
+
+Best path set has cost 1.32 and is:
+11 4 16 18 0 5 13 
+Heuristic1
+Best path set has cost 1.43 and is:
+11 16 6 1 18 0 5 13 
+Source
+11
+Destination
+14
+Optimum
+220351 paths were generated between nodes 11 and 14:
+
+Best path set has cost 0.38 and is:
+11 16 6 1 18 14 
+Heuristic1
+Best path set has cost 0.38 and is:
+11 16 6 1 18 14 
+Source
+11
+Destination
+15
+Optimum
+295452 paths were generated between nodes 11 and 15:
+
+Best path set has cost 0.40 and is:
+11 16 6 1 18 14 15 
+Heuristic1
+Best path set has cost 0.40 and is:
+11 16 6 1 18 14 15 
+Source
+11
+Destination
+16
+Optimum
+137530 paths were generated between nodes 11 and 16:
+
+Best path set has cost 0.03 and is:
+11 16 
+Heuristic1
+Best path set has cost 0.03 and is:
+11 16 
+Source
+11
+Destination
+17
+Optimum
+187969 paths were generated between nodes 11 and 17:
+
+Best path set has cost 0.19 and is:
+11 16 6 1 18 17 
+Heuristic1
+Best path set has cost 0.19 and is:
+11 16 6 1 18 17 
+Source
+11
+Destination
+18
+Optimum
+154872 paths were generated between nodes 11 and 18:
+
+Best path set has cost 0.11 and is:
+11 16 6 1 18 
+Heuristic1
+Best path set has cost 0.11 and is:
+11 16 6 1 18 
+Source
+12
+Destination
+0
+Optimum
+223677 paths were generated between nodes 12 and 0:
+
+Best path set has cost 0.18 and is:
+12 11 16 6 1 18 0 
+Heuristic1
+Best path set has cost 0.18 and is:
+12 11 16 6 1 18 0 
+Source
+12
+Destination
+1
+Optimum
+348828 paths were generated between nodes 12 and 1:
+
+Best path set has cost 0.15 and is:
+12 4 11 16 6 1 
+Heuristic1
+Best path set has cost 0.15 and is:
+12 4 11 16 6 1 
+Source
+12
+Destination
+2
+Optimum
+299439 paths were generated between nodes 12 and 2:
+
+Best path set has cost 0.11 and is:
+12 2 
+Heuristic1
+Best path set has cost 0.11 and is:
+12 2 
+Source
+12
+Destination
+3
+Optimum
+564461 paths were generated between nodes 12 and 3:
+
+Best path set has cost 0.19 and is:
+12 11 16 6 1 18 17 3 
+Heuristic1
+Best path set has cost 0.19 and is:
+12 11 16 6 1 18 17 3 
+Source
+12
+Destination
+4
+Optimum
+203724 paths were generated between nodes 12 and 4:
+
+Best path set has cost 0.06 and is:
+12 4 
+Heuristic1
+Best path set has cost 0.06 and is:
+12 4 
+Source
+12
+Destination
+5
+Optimum
+501271 paths were generated between nodes 12 and 5:
+
+Best path set has cost 0.24 and is:
+12 11 16 6 1 18 0 5 
+Heuristic1
+Best path set has cost 0.24 and is:
+12 4 11 16 6 1 18 0 5 
+Source
+12
+Destination
+6
+Optimum
+364225 paths were generated between nodes 12 and 6:
+
+Best path set has cost 0.13 and is:
+12 4 11 16 6 
+Heuristic1
+Best path set has cost 0.13 and is:
+12 4 11 16 6 
+Source
+12
+Destination
+7
+Optimum
+313124 paths were generated between nodes 12 and 7:
+
+Best path set has cost 0.16 and is:
+12 11 16 6 1 7 
+Heuristic1
+Best path set has cost 0.16 and is:
+12 11 16 6 1 7 
+Source
+12
+Destination
+8
+Optimum
+541679 paths were generated between nodes 12 and 8:
+
+Best path set has cost 0.21 and is:
+12 4 11 16 6 1 7 8 
+Heuristic1
+Best path set has cost 0.21 and is:
+12 4 11 16 6 1 7 8 
+Source
+12
+Destination
+9
+Optimum
+400777 paths were generated between nodes 12 and 9:
+
+Best path set has cost 0.17 and is:
+12 4 11 9 
+Heuristic1
+Best path set has cost 0.17 and is:
+12 4 11 9 
+Source
+12
+Destination
+10
+Optimum
+410393 paths were generated between nodes 12 and 10:
+
+Best path set has cost 0.40 and is:
+12 4 10 
+Heuristic1
+Best path set has cost 0.40 and is:
+12 4 10 
+Source
+12
+Destination
+11
+Optimum
+225184 paths were generated between nodes 12 and 11:
+
+Best path set has cost 0.08 and is:
+12 4 11 
+Heuristic1
+Best path set has cost 0.08 and is:
+12 4 11 
+Source
+12
+Destination
+13
+Optimum
+602693 paths were generated between nodes 12 and 13:
+
+Best path set has cost 1.32 and is:
+12 16 18 0 5 13 
+Heuristic1
+Best path set has cost 1.35 and is:
+12 4 11 16 6 1 18 0 5 13 
+Source
+12
+Destination
+14
+Optimum
+498224 paths were generated between nodes 12 and 14:
+
+Best path set has cost 0.38 and is:
+12 11 16 6 1 18 14 
+Heuristic1
+Best path set has cost 0.38 and is:
+12 4 11 16 6 1 18 14 
+Source
+12
+Destination
+15
+Optimum
+669699 paths were generated between nodes 12 and 15:
+
+Best path set has cost 0.40 and is:
+12 11 16 6 1 18 14 15 
+Heuristic1
+Best path set has cost 0.40 and is:
+12 4 11 16 6 1 18 14 15 
+Source
+12
+Destination
+16
+Optimum
+247459 paths were generated between nodes 12 and 16:
+
+Best path set has cost 0.11 and is:
+12 4 11 16 
+Heuristic1
+Best path set has cost 0.11 and is:
+12 4 11 16 
+Source
+12
+Destination
+17
+Optimum
+445671 paths were generated between nodes 12 and 17:
+
+Best path set has cost 0.19 and is:
+12 11 16 6 1 18 17 
+Heuristic1
+Best path set has cost 0.19 and is:
+12 11 16 6 1 18 17 
+Source
+12
+Destination
+18
+Optimum
+350541 paths were generated between nodes 12 and 18:
+
+Best path set has cost 0.16 and is:
+12 11 16 6 1 18 
+Heuristic1
+Best path set has cost 0.16 and is:
+12 11 16 6 1 18 
+Source
+13
+Destination
+0
+Optimum
+188839 paths were generated between nodes 13 and 0:
+
+Best path set has cost 1.25 and is:
+13 5 0 
+Heuristic1
+Best path set has cost 1.25 and is:
+13 5 0 
+Source
+13
+Destination
+1
+Optimum
+384424 paths were generated between nodes 13 and 1:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 1 
+Heuristic1
+Best path set has cost 1.32 and is:
+13 5 0 18 1 
+Source
+13
+Destination
+2
+Optimum
+526300 paths were generated between nodes 13 and 2:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 16 12 2 
+Heuristic1
+Best path set has cost 1.45 and is:
+13 5 0 18 1 6 16 11 4 2 
+Source
+13
+Destination
+3
+Optimum
+626556 paths were generated between nodes 13 and 3:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 17 3 
+Heuristic1
+Best path set has cost 1.32 and is:
+13 5 0 18 17 3 
+Source
+13
+Destination
+4
+Optimum
+241143 paths were generated between nodes 13 and 4:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 16 4 
+Heuristic1
+Best path set has cost 1.45 and is:
+13 5 0 18 1 6 16 11 4 
+Source
+13
+Destination
+5
+Optimum
+188839 paths were generated between nodes 13 and 5:
+
+Best path set has cost 1.19 and is:
+13 5 
+Heuristic1
+Best path set has cost 1.19 and is:
+13 5 
+Source
+13
+Destination
+6
+Optimum
+404708 paths were generated between nodes 13 and 6:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 6 
+Heuristic1
+Best path set has cost 1.32 and is:
+13 5 0 18 1 6 
+Source
+13
+Destination
+7
+Optimum
+303943 paths were generated between nodes 13 and 7:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 16 12 4 6 1 7 
+Heuristic1
+Best path set has cost 1.32 and is:
+13 5 0 18 1 7 
+Source
+13
+Destination
+8
+Optimum
+422698 paths were generated between nodes 13 and 8:
+
+Best path set has cost 1.39 and is:
+13 5 0 7 8 
+Heuristic1
+Best path set has cost 1.39 and is:
+13 5 0 7 8 
+Source
+13
+Destination
+9
+Optimum
+466142 paths were generated between nodes 13 and 9:
+
+Best path set has cost 1.35 and is:
+13 5 0 18 6 16 4 12 11 9 
+Heuristic1
+Best path set has cost 1.52 and is:
+13 5 0 18 1 6 16 11 9 
+Source
+13
+Destination
+10
+Optimum
+547880 paths were generated between nodes 13 and 10:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 16 12 4 10 
+Heuristic1
+Best path set has cost 1.45 and is:
+13 5 0 18 1 6 16 11 4 10 
+Source
+13
+Destination
+11
+Optimum
+261925 paths were generated between nodes 13 and 11:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 16 11 
+Heuristic1
+Best path set has cost 1.32 and is:
+13 5 0 18 1 6 16 11 
+Source
+13
+Destination
+12
+Optimum
+602693 paths were generated between nodes 13 and 12:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 16 12 
+Heuristic1
+Best path set has cost 1.45 and is:
+13 5 0 18 1 6 16 11 4 12 
+Source
+13
+Destination
+14
+Optimum
+561420 paths were generated between nodes 13 and 14:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 14 
+Heuristic1
+Best path set has cost 1.32 and is:
+13 5 0 18 14 
+Source
+13
+Destination
+15
+Optimum
+743211 paths were generated between nodes 13 and 15:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 14 15 
+Heuristic1
+Best path set has cost 1.32 and is:
+13 5 0 18 14 15 
+Source
+13
+Destination
+16
+Optimum
+348744 paths were generated between nodes 13 and 16:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 16 
+Heuristic1
+Best path set has cost 1.32 and is:
+13 5 0 18 1 6 16 
+Source
+13
+Destination
+17
+Optimum
+486779 paths were generated between nodes 13 and 17:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 17 
+Heuristic1
+Best path set has cost 1.32 and is:
+13 5 0 18 17 
+Source
+13
+Destination
+18
+Optimum
+385397 paths were generated between nodes 13 and 18:
+
+Best path set has cost 1.32 and is:
+13 5 0 18 
+Heuristic1
+Best path set has cost 1.32 and is:
+13 5 0 18 
+Source
+14
+Destination
+0
+Optimum
+221599 paths were generated between nodes 14 and 0:
+
+Best path set has cost 0.34 and is:
+14 18 0 
+Heuristic1
+Best path set has cost 0.34 and is:
+14 18 0 
+Source
+14
+Destination
+1
+Optimum
+291169 paths were generated between nodes 14 and 1:
+
+Best path set has cost 0.31 and is:
+14 18 1 
+Heuristic1
+Best path set has cost 0.31 and is:
+14 18 1 
+Source
+14
+Destination
+2
+Optimum
+435601 paths were generated between nodes 14 and 2:
+
+Best path set has cost 0.38 and is:
+14 18 1 6 16 11 2 
+Heuristic1
+Best path set has cost 0.38 and is:
+14 18 1 6 16 11 2 
+Source
+14
+Destination
+3
+Optimum
+374215 paths were generated between nodes 14 and 3:
+
+Best path set has cost 0.37 and is:
+14 18 17 3 
+Heuristic1
+Best path set has cost 0.37 and is:
+14 18 17 3 
+Source
+14
+Destination
+4
+Optimum
+199228 paths were generated between nodes 14 and 4:
+
+Best path set has cost 0.38 and is:
+14 18 1 6 16 11 4 
+Heuristic1
+Best path set has cost 0.38 and is:
+14 18 1 6 16 11 4 
+Source
+14
+Destination
+5
+Optimum
+455910 paths were generated between nodes 14 and 5:
+
+Best path set has cost 0.40 and is:
+14 18 1 7 8 5 
+Heuristic1
+Best path set has cost 0.40 and is:
+14 18 0 5 
+Source
+14
+Destination
+6
+Optimum
+321616 paths were generated between nodes 14 and 6:
+
+Best path set has cost 0.33 and is:
+14 18 1 6 
+Heuristic1
+Best path set has cost 0.33 and is:
+14 18 1 6 
+Source
+14
+Destination
+7
+Optimum
+281909 paths were generated between nodes 14 and 7:
+
+Best path set has cost 0.37 and is:
+14 18 1 7 
+Heuristic1
+Best path set has cost 0.37 and is:
+14 18 1 7 
+Source
+14
+Destination
+8
+Optimum
+492615 paths were generated between nodes 14 and 8:
+
+Best path set has cost 0.37 and is:
+14 18 1 7 8 
+Heuristic1
+Best path set has cost 0.37 and is:
+14 18 1 7 8 
+Source
+14
+Destination
+9
+Optimum
+390292 paths were generated between nodes 14 and 9:
+
+Best path set has cost 0.38 and is:
+14 18 1 6 16 11 9 
+Heuristic1
+Best path set has cost 0.38 and is:
+14 18 1 6 16 11 9 
+Source
+14
+Destination
+10
+Optimum
+434111 paths were generated between nodes 14 and 10:
+
+Best path set has cost 0.47 and is:
+14 18 1 6 16 11 4 10 
+Heuristic1
+Best path set has cost 0.47 and is:
+14 18 1 6 16 11 4 10 
+Source
+14
+Destination
+11
+Optimum
+220351 paths were generated between nodes 14 and 11:
+
+Best path set has cost 0.38 and is:
+14 18 1 6 16 11 
+Heuristic1
+Best path set has cost 0.38 and is:
+14 18 1 6 16 11 
+Source
+14
+Destination
+12
+Optimum
+498224 paths were generated between nodes 14 and 12:
+
+Best path set has cost 0.38 and is:
+14 18 1 6 16 11 12 
+Heuristic1
+Best path set has cost 0.38 and is:
+14 18 1 6 16 11 4 12 
+Source
+14
+Destination
+13
+Optimum
+561420 paths were generated between nodes 14 and 13:
+
+Best path set has cost 1.32 and is:
+14 18 0 5 13 
+Heuristic1
+Best path set has cost 1.32 and is:
+14 18 0 5 13 
+Source
+14
+Destination
+15
+Optimum
+290984 paths were generated between nodes 14 and 15:
+
+Best path set has cost 0.07 and is:
+14 15 
+Heuristic1
+Best path set has cost 0.07 and is:
+14 15 
+Source
+14
+Destination
+16
+Optimum
+278336 paths were generated between nodes 14 and 16:
+
+Best path set has cost 0.35 and is:
+14 18 1 6 16 
+Heuristic1
+Best path set has cost 0.35 and is:
+14 18 1 6 16 
+Source
+14
+Destination
+17
+Optimum
+251843 paths were generated between nodes 14 and 17:
+
+Best path set has cost 0.35 and is:
+14 18 17 
+Heuristic1
+Best path set has cost 0.35 and is:
+14 18 17 
+Source
+14
+Destination
+18
+Optimum
+213972 paths were generated between nodes 14 and 18:
+
+Best path set has cost 0.27 and is:
+14 18 
+Heuristic1
+Best path set has cost 0.27 and is:
+14 18 
+Source
+15
+Destination
+0
+Optimum
+280140 paths were generated between nodes 15 and 0:
+
+Best path set has cost 0.41 and is:
+15 14 18 0 
+Heuristic1
+Best path set has cost 0.41 and is:
+15 14 18 0 
+Source
+15
+Destination
+1
+Optimum
+377648 paths were generated between nodes 15 and 1:
+
+Best path set has cost 0.38 and is:
+15 14 18 1 
+Heuristic1
+Best path set has cost 0.38 and is:
+15 14 18 1 
+Source
+15
+Destination
+2
+Optimum
+584466 paths were generated between nodes 15 and 2:
+
+Best path set has cost 0.40 and is:
+15 14 18 1 6 16 11 2 
+Heuristic1
+Best path set has cost 0.40 and is:
+15 14 18 1 6 16 11 2 
+Source
+15
+Destination
+3
+Optimum
+474798 paths were generated between nodes 15 and 3:
+
+Best path set has cost 0.44 and is:
+15 14 18 17 3 
+Heuristic1
+Best path set has cost 0.44 and is:
+15 14 18 17 3 
+Source
+15
+Destination
+4
+Optimum
+276180 paths were generated between nodes 15 and 4:
+
+Best path set has cost 0.40 and is:
+15 14 18 1 6 16 11 4 
+Heuristic1
+Best path set has cost 0.40 and is:
+15 14 18 1 6 16 11 4 
+Source
+15
+Destination
+5
+Optimum
+610349 paths were generated between nodes 15 and 5:
+
+Best path set has cost 0.44 and is:
+15 14 18 1 7 8 5 
+Heuristic1
+Best path set has cost 0.47 and is:
+15 14 18 0 5 
+Source
+15
+Destination
+6
+Optimum
+435029 paths were generated between nodes 15 and 6:
+
+Best path set has cost 0.40 and is:
+15 14 18 1 6 
+Heuristic1
+Best path set has cost 0.40 and is:
+15 14 18 1 6 
+Source
+15
+Destination
+7
+Optimum
+382112 paths were generated between nodes 15 and 7:
+
+Best path set has cost 0.44 and is:
+15 14 18 1 7 
+Heuristic1
+Best path set has cost 0.44 and is:
+15 14 18 1 7 
+Source
+15
+Destination
+8
+Optimum
+659919 paths were generated between nodes 15 and 8:
+
+Best path set has cost 0.44 and is:
+15 14 18 1 7 8 
+Heuristic1
+Best path set has cost 0.44 and is:
+15 14 18 1 7 8 
+Source
+15
+Destination
+9
+Optimum
+530491 paths were generated between nodes 15 and 9:
+
+Best path set has cost 0.40 and is:
+15 14 18 1 6 16 11 9 
+Heuristic1
+Best path set has cost 0.40 and is:
+15 14 18 1 6 16 11 9 
+Source
+15
+Destination
+10
+Optimum
+588588 paths were generated between nodes 15 and 10:
+
+Best path set has cost 0.47 and is:
+15 14 18 1 6 16 11 4 10 
+Heuristic1
+Best path set has cost 0.47 and is:
+15 14 18 1 6 16 11 4 10 
+Source
+15
+Destination
+11
+Optimum
+295452 paths were generated between nodes 15 and 11:
+
+Best path set has cost 0.40 and is:
+15 14 18 1 6 16 11 
+Heuristic1
+Best path set has cost 0.40 and is:
+15 14 18 1 6 16 11 
+Source
+15
+Destination
+12
+Optimum
+669699 paths were generated between nodes 15 and 12:
+
+Best path set has cost 0.40 and is:
+15 14 18 1 6 16 11 12 
+Heuristic1
+Best path set has cost 0.40 and is:
+15 14 18 1 6 16 11 4 12 
+Source
+15
+Destination
+13
+Optimum
+743211 paths were generated between nodes 15 and 13:
+
+Best path set has cost 1.32 and is:
+15 14 18 0 5 13 
+Heuristic1
+Best path set has cost 1.32 and is:
+15 14 18 0 5 13 
+Source
+15
+Destination
+14
+Optimum
+290984 paths were generated between nodes 15 and 14:
+
+Best path set has cost 0.07 and is:
+15 14 
+Heuristic1
+Best path set has cost 0.07 and is:
+15 14 
+Source
+15
+Destination
+16
+Optimum
+375440 paths were generated between nodes 15 and 16:
+
+Best path set has cost 0.40 and is:
+15 14 18 1 6 16 
+Heuristic1
+Best path set has cost 0.40 and is:
+15 14 18 1 6 16 
+Source
+15
+Destination
+17
+Optimum
+292436 paths were generated between nodes 15 and 17:
+
+Best path set has cost 0.42 and is:
+15 14 18 17 
+Heuristic1
+Best path set has cost 0.42 and is:
+15 14 18 17 
+Source
+15
+Destination
+18
+Optimum
+264241 paths were generated between nodes 15 and 18:
+
+Best path set has cost 0.34 and is:
+15 14 18 
+Heuristic1
+Best path set has cost 0.34 and is:
+15 14 18 
+Source
+16
+Destination
+0
+Optimum
+129652 paths were generated between nodes 16 and 0:
+
+Best path set has cost 0.15 and is:
+16 6 1 18 0 
+Heuristic1
+Best path set has cost 0.15 and is:
+16 6 1 18 0 
+Source
+16
+Destination
+1
+Optimum
+199222 paths were generated between nodes 16 and 1:
+
+Best path set has cost 0.04 and is:
+16 6 1 
+Heuristic1
+Best path set has cost 0.04 and is:
+16 6 1 
+Source
+16
+Destination
+2
+Optimum
+228656 paths were generated between nodes 16 and 2:
+
+Best path set has cost 0.09 and is:
+16 11 2 
+Heuristic1
+Best path set has cost 0.09 and is:
+16 11 2 
+Source
+16
+Destination
+3
+Optimum
+320283 paths were generated between nodes 16 and 3:
+
+Best path set has cost 0.16 and is:
+16 6 1 18 17 3 
+Heuristic1
+Best path set has cost 0.16 and is:
+16 6 1 18 17 3 
+Source
+16
+Destination
+4
+Optimum
+120976 paths were generated between nodes 16 and 4:
+
+Best path set has cost 0.05 and is:
+16 11 4 
+Heuristic1
+Best path set has cost 0.05 and is:
+16 11 4 
+Source
+16
+Destination
+5
+Optimum
+289405 paths were generated between nodes 16 and 5:
+
+Best path set has cost 0.21 and is:
+16 6 1 18 0 5 
+Heuristic1
+Best path set has cost 0.21 and is:
+16 6 1 18 0 5 
+Source
+16
+Destination
+6
+Optimum
+205228 paths were generated between nodes 16 and 6:
+
+Best path set has cost 0.02 and is:
+16 6 
+Heuristic1
+Best path set has cost 0.02 and is:
+16 6 
+Source
+16
+Destination
+7
+Optimum
+175448 paths were generated between nodes 16 and 7:
+
+Best path set has cost 0.10 and is:
+16 6 1 7 
+Heuristic1
+Best path set has cost 0.10 and is:
+16 6 1 7 
+Source
+16
+Destination
+8
+Optimum
+312984 paths were generated between nodes 16 and 8:
+
+Best path set has cost 0.12 and is:
+16 6 1 7 8 
+Heuristic1
+Best path set has cost 0.12 and is:
+16 6 1 7 8 
+Source
+16
+Destination
+9
+Optimum
+241780 paths were generated between nodes 16 and 9:
+
+Best path set has cost 0.12 and is:
+16 11 9 
+Heuristic1
+Best path set has cost 0.12 and is:
+16 11 9 
+Source
+16
+Destination
+10
+Optimum
+120976 paths were generated between nodes 16 and 10:
+
+Best path set has cost 0.39 and is:
+16 11 4 10 
+Heuristic1
+Best path set has cost 0.39 and is:
+16 11 4 10 
+Source
+16
+Destination
+11
+Optimum
+137530 paths were generated between nodes 16 and 11:
+
+Best path set has cost 0.03 and is:
+16 11 
+Heuristic1
+Best path set has cost 0.03 and is:
+16 11 
+Source
+16
+Destination
+12
+Optimum
+247459 paths were generated between nodes 16 and 12:
+
+Best path set has cost 0.11 and is:
+16 11 4 12 
+Heuristic1
+Best path set has cost 0.11 and is:
+16 11 4 12 
+Source
+16
+Destination
+13
+Optimum
+348744 paths were generated between nodes 16 and 13:
+
+Best path set has cost 1.32 and is:
+16 18 0 5 13 
+Heuristic1
+Best path set has cost 1.32 and is:
+16 6 1 18 0 5 13 
+Source
+16
+Destination
+14
+Optimum
+278336 paths were generated between nodes 16 and 14:
+
+Best path set has cost 0.35 and is:
+16 6 1 18 14 
+Heuristic1
+Best path set has cost 0.35 and is:
+16 6 1 18 14 
+Source
+16
+Destination
+15
+Optimum
+375440 paths were generated between nodes 16 and 15:
+
+Best path set has cost 0.40 and is:
+16 6 1 18 14 15 
+Heuristic1
+Best path set has cost 0.40 and is:
+16 6 1 18 14 15 
+Source
+16
+Destination
+17
+Optimum
+249569 paths were generated between nodes 16 and 17:
+
+Best path set has cost 0.16 and is:
+16 6 1 18 17 
+Heuristic1
+Best path set has cost 0.16 and is:
+16 6 1 18 17 
+Source
+16
+Destination
+18
+Optimum
+206115 paths were generated between nodes 16 and 18:
+
+Best path set has cost 0.08 and is:
+16 6 1 18 
+Heuristic1
+Best path set has cost 0.08 and is:
+16 6 1 18 
+Source
+17
+Destination
+0
+Optimum
+195906 paths were generated between nodes 17 and 0:
+
+Best path set has cost 0.15 and is:
+17 18 0 
+Heuristic1
+Best path set has cost 0.15 and is:
+17 18 0 
+Source
+17
+Destination
+1
+Optimum
+248428 paths were generated between nodes 17 and 1:
+
+Best path set has cost 0.12 and is:
+17 18 1 
+Heuristic1
+Best path set has cost 0.12 and is:
+17 18 1 
+Source
+17
+Destination
+2
+Optimum
+386072 paths were generated between nodes 17 and 2:
+
+Best path set has cost 0.19 and is:
+17 18 1 6 16 11 2 
+Heuristic1
+Best path set has cost 0.19 and is:
+17 18 1 6 16 11 2 
+Source
+17
+Destination
+3
+Optimum
+211890 paths were generated between nodes 17 and 3:
+
+Best path set has cost 0.02 and is:
+17 3 
+Heuristic1
+Best path set has cost 0.02 and is:
+17 3 
+Source
+17
+Destination
+4
+Optimum
+211890 paths were generated between nodes 17 and 4:
+
+Best path set has cost 0.21 and is:
+17 18 6 16 11 12 4 
+Heuristic1
+Best path set has cost 0.21 and is:
+17 18 1 6 16 11 4 
+Source
+17
+Destination
+5
+Optimum
+393031 paths were generated between nodes 17 and 5:
+
+Best path set has cost 0.21 and is:
+17 18 0 5 
+Heuristic1
+Best path set has cost 0.21 and is:
+17 18 0 5 
+Source
+17
+Destination
+6
+Optimum
+287244 paths were generated between nodes 17 and 6:
+
+Best path set has cost 0.14 and is:
+17 18 1 6 
+Heuristic1
+Best path set has cost 0.14 and is:
+17 18 1 6 
+Source
+17
+Destination
+7
+Optimum
+251320 paths were generated between nodes 17 and 7:
+
+Best path set has cost 0.18 and is:
+17 18 1 7 
+Heuristic1
+Best path set has cost 0.18 and is:
+17 18 1 7 
+Source
+17
+Destination
+8
+Optimum
+425869 paths were generated between nodes 17 and 8:
+
+Best path set has cost 0.18 and is:
+17 18 1 7 8 
+Heuristic1
+Best path set has cost 0.18 and is:
+17 18 1 7 8 
+Source
+17
+Destination
+9
+Optimum
+366761 paths were generated between nodes 17 and 9:
+
+Best path set has cost 0.19 and is:
+17 18 1 6 16 11 9 
+Heuristic1
+Best path set has cost 0.19 and is:
+17 18 1 6 16 11 9 
+Source
+17
+Destination
+10
+Optimum
+410109 paths were generated between nodes 17 and 10:
+
+Best path set has cost 0.55 and is:
+17 18 6 16 11 12 4 10 
+Heuristic1
+Best path set has cost 0.55 and is:
+17 18 1 6 16 11 4 10 
+Source
+17
+Destination
+11
+Optimum
+187969 paths were generated between nodes 17 and 11:
+
+Best path set has cost 0.19 and is:
+17 18 1 6 16 11 
+Heuristic1
+Best path set has cost 0.19 and is:
+17 18 1 6 16 11 
+Source
+17
+Destination
+12
+Optimum
+445671 paths were generated between nodes 17 and 12:
+
+Best path set has cost 0.19 and is:
+17 18 1 6 16 11 12 
+Heuristic1
+Best path set has cost 0.19 and is:
+17 18 1 6 16 11 12 
+Source
+17
+Destination
+13
+Optimum
+486779 paths were generated between nodes 17 and 13:
+
+Best path set has cost 1.32 and is:
+17 18 0 5 13 
+Heuristic1
+Best path set has cost 1.32 and is:
+17 18 0 5 13 
+Source
+17
+Destination
+14
+Optimum
+251843 paths were generated between nodes 17 and 14:
+
+Best path set has cost 0.35 and is:
+17 18 14 
+Heuristic1
+Best path set has cost 0.35 and is:
+17 18 14 
+Source
+17
+Destination
+15
+Optimum
+292436 paths were generated between nodes 17 and 15:
+
+Best path set has cost 0.42 and is:
+17 18 14 15 
+Heuristic1
+Best path set has cost 0.42 and is:
+17 18 14 15 
+Source
+17
+Destination
+16
+Optimum
+249569 paths were generated between nodes 17 and 16:
+
+Best path set has cost 0.16 and is:
+17 18 1 6 16 
+Heuristic1
+Best path set has cost 0.16 and is:
+17 18 1 6 16 
+Source
+17
+Destination
+18
+Optimum
+197079 paths were generated between nodes 17 and 18:
+
+Best path set has cost 0.08 and is:
+17 18 
+Heuristic1
+Best path set has cost 0.08 and is:
+17 18 
+Source
+18
+Destination
+0
+Optimum
+146434 paths were generated between nodes 18 and 0:
+
+Best path set has cost 0.07 and is:
+18 0 
+Heuristic1
+Best path set has cost 0.07 and is:
+18 0 
+Source
+18
+Destination
+1
+Optimum
+202010 paths were generated between nodes 18 and 1:
+
+Best path set has cost 0.04 and is:
+18 1 
+Heuristic1
+Best path set has cost 0.04 and is:
+18 1 
+Source
+18
+Destination
+2
+Optimum
+305667 paths were generated between nodes 18 and 2:
+
+Best path set has cost 0.13 and is:
+18 1 6 16 11 2 
+Heuristic1
+Best path set has cost 0.13 and is:
+18 1 6 16 11 2 
+Source
+18
+Destination
+3
+Optimum
+277835 paths were generated between nodes 18 and 3:
+
+Best path set has cost 0.10 and is:
+18 17 3 
+Heuristic1
+Best path set has cost 0.10 and is:
+18 17 3 
+Source
+18
+Destination
+4
+Optimum
+137138 paths were generated between nodes 18 and 4:
+
+Best path set has cost 0.11 and is:
+18 1 6 16 11 4 
+Heuristic1
+Best path set has cost 0.11 and is:
+18 1 6 16 11 4 
+Source
+18
+Destination
+5
+Optimum
+316129 paths were generated between nodes 18 and 5:
+
+Best path set has cost 0.13 and is:
+18 0 5 
+Heuristic1
+Best path set has cost 0.13 and is:
+18 0 5 
+Source
+18
+Destination
+6
+Optimum
+233446 paths were generated between nodes 18 and 6:
+
+Best path set has cost 0.06 and is:
+18 1 6 
+Heuristic1
+Best path set has cost 0.06 and is:
+18 1 6 
+Source
+18
+Destination
+7
+Optimum
+195980 paths were generated between nodes 18 and 7:
+
+Best path set has cost 0.10 and is:
+18 1 7 
+Heuristic1
+Best path set has cost 0.10 and is:
+18 1 7 
+Source
+18
+Destination
+8
+Optimum
+342212 paths were generated between nodes 18 and 8:
+
+Best path set has cost 0.12 and is:
+18 1 7 8 
+Heuristic1
+Best path set has cost 0.12 and is:
+18 1 7 8 
+Source
+18
+Destination
+9
+Optimum
+272889 paths were generated between nodes 18 and 9:
+
+Best path set has cost 0.16 and is:
+18 1 6 16 11 9 
+Heuristic1
+Best path set has cost 0.16 and is:
+18 1 6 16 11 9 
+Source
+18
+Destination
+10
+Optimum
+310031 paths were generated between nodes 18 and 10:
+
+Best path set has cost 0.47 and is:
+18 1 6 16 11 4 10 
+Heuristic1
+Best path set has cost 0.47 and is:
+18 1 6 16 11 4 10 
+Source
+18
+Destination
+11
+Optimum
+154872 paths were generated between nodes 18 and 11:
+
+Best path set has cost 0.11 and is:
+18 1 6 16 11 
+Heuristic1
+Best path set has cost 0.11 and is:
+18 1 6 16 11 
+Source
+18
+Destination
+12
+Optimum
+350541 paths were generated between nodes 18 and 12:
+
+Best path set has cost 0.16 and is:
+18 1 6 16 11 12 
+Heuristic1
+Best path set has cost 0.16 and is:
+18 1 6 16 11 12 
+Source
+18
+Destination
+13
+Optimum
+385397 paths were generated between nodes 18 and 13:
+
+Best path set has cost 1.32 and is:
+18 0 5 13 
+Heuristic1
+Best path set has cost 1.32 and is:
+18 0 5 13 
+Source
+18
+Destination
+14
+Optimum
+213972 paths were generated between nodes 18 and 14:
+
+Best path set has cost 0.27 and is:
+18 14 
+Heuristic1
+Best path set has cost 0.27 and is:
+18 14 
+Source
+18
+Destination
+15
+Optimum
+264241 paths were generated between nodes 18 and 15:
+
+Best path set has cost 0.34 and is:
+18 14 15 
+Heuristic1
+Best path set has cost 0.34 and is:
+18 14 15 
+Source
+18
+Destination
+16
+Optimum
+206115 paths were generated between nodes 18 and 16:
+
+Best path set has cost 0.08 and is:
+18 1 6 16 
+Heuristic1
+Best path set has cost 0.08 and is:
+18 1 6 16 
+Source
+18
+Destination
+17
+Optimum
+197079 paths were generated between nodes 18 and 17:
+
+Best path set has cost 0.08 and is:
+18 17 
+Heuristic1
+Best path set has cost 0.08 and is:
+18 17 
