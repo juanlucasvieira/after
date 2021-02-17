@@ -28,8 +28,6 @@ typedef struct {
 	int lastIteration;
 } t_packet;
 
-
-
 int simulationConflictNodeIndex(int * linkIndexBase, int pathIndex, int linkIndex) {
 
 	return(linkIndexBase[pathIndex] + linkIndex);
