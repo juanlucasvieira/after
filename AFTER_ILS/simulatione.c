@@ -769,7 +769,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 * Node is stored as node + 1 to avoid NULL values.
 			 */
 			node--;
-//printf("Node %d\n", node);
+//			printf("Node %d\n", node);
 			/* 
 			 * Always take the first packet of the node's buffer.
 			 */
@@ -865,6 +865,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			/* Schedule (time MMC)*/
 			
 			if (packet->currentHop == 0 && packet->flow == 0 && time>= mmcFlowTime*countSave){ 
+			//if (packet->currentHop == 0 && packet->flow == 0){ 
+			//if (packet->currentHop == 0){ 
 				//printf("needsave\n");
 				haveToSaveState = 1;
 				countSave++;
@@ -880,7 +882,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			packet->currentHop = -(packet->currentHop + 1);
 
 			stateAddTransmission(state, simulationConflictNodeIndex(linkIndexBase, packet->flow, -packet->currentHop - 1), packet->ETA);
-//printf("time %.2f: transmiting packet between %d and %d\n", time, (long) arrayGet(path, packet->currentHop), (long) arrayGet(path, packet->currentHop + 1));
+			//printf("time %.2f: transmiting packet between %d and %d\n", time, (long) arrayGet(path, -packet->currentHop - 1), (long) arrayGet(path, -packet->currentHop ));
+			printf(">>> transmiting packet between %d and %d\n", (long) arrayGet(path, -packet->currentHop - 1), (long) arrayGet(path, -packet->currentHop ));
 			/*
 			 * Move the packet to 
 			 * the onTransmission list.
@@ -992,8 +995,9 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 //}
 //printf("At " WEIGHT_FORMAT ":", time);
 //statePrint(state);
+			printf("Saving state %d. Time:%d\n", state->hash, state->currentTime);
 			oldState = stateLookupAndStore(state, stateStorage);
-
+			
 			if (oldState != NULL) {
 printf("Found perfect solution\n");
 				correctionFactor = 0;
@@ -1017,7 +1021,7 @@ printf("Found perfect solution\n");
 						
 						//printf("lossPacketsFlowsBetweenStates = %d ,  deliveredPacketsFlowsBetweenStates = %f\n", lossPacketsFlowsBetweenStates, deliveredPacketsFlowsBetweenStates);
 //if (deliveredPacketsFlowsBetweenStates<0) printf("deliveredPacketsFlowsBetweenStates = %f\n", deliveredPacketsFlowsBetweenStates);
-					
+						printf("Flow %d, deliveredPacketsFlowsBetweenStates = %f\n", f, deliveredPacketsFlowsBetweenStates);
 						if (deliveredPacketsFlowsBetweenStates != 0){
 							r->meanIntervalFlow[f] = ((float) (stateGetCurrentTime(state) - stateGetCurrentTime(oldState))) / deliveredPacketsFlowsBetweenStates;
 							r->packetsLossFlows[f] = 100* packetsLossFlows;
@@ -1083,22 +1087,23 @@ printf("Found perfect solution\n");
 
 		/*
 		 * Check if our time constraint has been reached.
+		 * (Checks if each flow has delivered at least one packet)
 		 */
 		for (i = 0; i < numberOfFlows; i++) {
-
+			printf("Flow %d: %d pkts delivered\n",i,(unsigned long) arrayGet(deliveredPacketsFlows, i));
 			if ((unsigned long) arrayGet(deliveredPacketsFlows, i) < 1) break ;
 		}
 
 		/*Schedule (MMC Time)*/
 		if (i == numberOfFlows && time>= mmcFlowTime*countSave) {
+		//if (i == numberOfFlows) {	
 			
-			
-				
+			// Reset 
 			for (i = 0; i < numberOfFlows; i++) arraySet(deliveredPacketsFlows, i, 0);
 			
 			
 			
-//printf("Closing cicle %d at time %d with %d delivered packets\n", lookAhead, time, deliveredPackets);
+			printf("Closing cicle %d at time %d with %d delivered packets\n", lookAhead, time, deliveredPackets);
 			if (lookAhead > 1) {
 
 				meanTime = meanTime * (1 - alfa) + (time - oldTime) * alfa;
@@ -1142,7 +1147,7 @@ printf("Found perfect solution\n");
 			
 			lookAhead++;
 
-			if (lookAhead > 3) {
+			if (lookAhead > 30) {
 
 				if (lookAhead > maxDeliveredPerFlow || (oldMeanInterval / meanInterval > 0.99 && oldMeanInterval / meanInterval < 1.01)) {
 //printf("Search for cycle timed-out\n");

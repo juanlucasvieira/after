@@ -24,7 +24,7 @@ int main(int argc, char ** argv) {
 	int i, j, c, numberOfPairs, numberOfNodes;
 	
 	int numberOfDescriptors = 4; //quantidade de descritores
-	int numberOfPathsPerFlow = 100; // S = conjunto de soluções para cada fluxo
+	int numberOfPathsPerFlow = 1; // S = conjunto de soluções para cada fluxo
    
 	t_graph * graph;
 	t_list * pathList;
@@ -196,6 +196,12 @@ int main(int argc, char ** argv) {
     rf=r; // melhor fluxo retornado
     printf("S0 Cost = %.2f\n", bestCost);
     return(0);
+
+
+
+
+
+	
     /*
     for (i = 0; i < arrayLength(rf->flow); i++) {
 		printf("Fluxo %d: %d %d %d \n", i, (int) arrayGet(rf->flow,i), (int) arrayGet(rf->time,i), (int) arrayGet(rf->delivery,i));
