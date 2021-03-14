@@ -433,7 +433,7 @@ t_graph * parserParse(char * filename, t_list ** src, t_list ** dst, t_list ** f
 					* flowTime = atoi(secToken);
 					listAdd(* flt, flowTime);
 
-					if (n_nodes <= * flowTime) n_nodes = * flowTime + 1;
+					//if (n_nodes <= * flowTime) n_nodes = * flowTime + 1;
 
 					state = 6;
 					break ;
