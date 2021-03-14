@@ -125,7 +125,7 @@ t_state * stateLookupAndStore(t_state * state, t_stateStorage * stateStorage) {
 	t_list * hashEntry;
 	t_state * pState;
 
-//statePrint(state);
+	statePrint(state);
 	hash = state->hash % stateStorage->hashSize;
 	hashEntry = arrayGet(stateStorage->hashTable, hash);
 	if (hashEntry) {

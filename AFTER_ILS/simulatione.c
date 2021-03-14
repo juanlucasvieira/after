@@ -864,8 +864,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			
 			/* Schedule (time MMC)*/
 			
-			if (packet->currentHop == 0 && packet->flow == 0 && time>= mmcFlowTime*countSave){ 
-			//if (packet->currentHop == 0 && packet->flow == 0){ 
+			//if (packet->currentHop == 0 && packet->flow == 0 && time>= mmcFlowTime*countSave){ 
+			if (packet->currentHop == 0 && packet->flow == 0){ 
 			//if (packet->currentHop == 0){ 
 				//printf("needsave\n");
 				haveToSaveState = 1;
@@ -883,7 +883,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 			stateAddTransmission(state, simulationConflictNodeIndex(linkIndexBase, packet->flow, -packet->currentHop - 1), packet->ETA);
 			//printf("time %.2f: transmiting packet between %d and %d\n", time, (long) arrayGet(path, -packet->currentHop - 1), (long) arrayGet(path, -packet->currentHop ));
-			printf(">>> transmiting packet between %d and %d\n", (long) arrayGet(path, -packet->currentHop - 1), (long) arrayGet(path, -packet->currentHop ));
+			printf(">>> flow %d - transmitting packet between %d and %d\n", packet->flow, (long) arrayGet(path, -packet->currentHop - 1), (long) arrayGet(path, -packet->currentHop ));
 			/*
 			 * Move the packet to 
 			 * the onTransmission list.
@@ -1069,7 +1069,8 @@ printf("Found perfect solution\n");
 			else {
 
 				numberOfStates++;
-#define MAX_NUMBER_OF_STATES	1000
+				printf("Number of States: %d\n",numberOfStates);
+#define MAX_NUMBER_OF_STATES	40000
 				if (numberOfStates >= MAX_NUMBER_OF_STATES) {
 				
 					meanInterval = (float) time / (float) deliveredPackets;
@@ -1095,8 +1096,8 @@ printf("Found perfect solution\n");
 		}
 
 		/*Schedule (MMC Time)*/
-		if (i == numberOfFlows && time>= mmcFlowTime*countSave) {
-		//if (i == numberOfFlows) {	
+		//if (i == numberOfFlows && time>= mmcFlowTime*countSave) {
+		if (i == numberOfFlows) {	
 			
 			// Reset 
 			for (i = 0; i < numberOfFlows; i++) arraySet(deliveredPacketsFlows, i, 0);
@@ -1146,8 +1147,8 @@ printf("Found perfect solution\n");
 			}
 			
 			lookAhead++;
-
-			if (lookAhead > 30) {
+			printf("Lookahead: %d\n",lookAhead);
+			if (lookAhead > 50000) {
 
 				if (lookAhead > maxDeliveredPerFlow || (oldMeanInterval / meanInterval > 0.99 && oldMeanInterval / meanInterval < 1.01)) {
 //printf("Search for cycle timed-out\n");
