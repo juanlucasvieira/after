@@ -123,7 +123,7 @@ void queuesAddPacket(t_queues * queues, t_packet * packet, int node) {
 			}
 		}
 
-//		listDelLastWithData(queues->packets[node]);
+		listDelLastWithData(queues->packets[node]);
 	}
 
 	listAdd(queues->packets[node], packet);
