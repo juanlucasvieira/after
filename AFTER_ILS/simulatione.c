@@ -31,7 +31,11 @@ typedef struct {
 } t_packet;
 
 int simulationConflictNodeIndex(int * linkIndexBase, int pathIndex, int linkIndex) {
-
+	//printf("Flow: %d, Hop: %d, linkIndexBase: %d [",pathIndex,linkIndex,linkIndexBase[pathIndex]);
+	for (int i = 0; i < arrayLength(linkIndexBase); i++) {
+		//	printf("%d,",linkIndexBase[i]);
+	}
+	//printf("] %d\n",linkIndexBase[pathIndex] + linkIndex);
 	return(linkIndexBase[pathIndex] + linkIndex);
 }
 
@@ -123,7 +127,7 @@ void queuesAddPacket(t_queues * queues, t_packet * packet, int node) {
 			}
 		}
 
-//		listDelLastWithData(queues->packets[node]);
+		listDelLastWithData(queues->packets[node]);
 	}
 
 	listAdd(queues->packets[node], packet);
@@ -201,6 +205,7 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 		path1 = arrayGet(paths, i);
 		linkIndexBase[i] = numberOfLinks;
 		numberOfLinks += (arrayLength(path1) - 1);
+		printf("linkIndexBase[%d]:%d\n",i,linkIndexBase[i]);
 	}
 
 	conflict = graphNew(numberOfLinks);
@@ -208,18 +213,20 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 	for (i = 0; i < arrayLength(paths); i++) {
 
 		path1 = arrayGet(paths, i);
+		//printf("Path1 %d: [", i);
 		for (j = 0; j < arrayLength(path1) - 1; j++) {
 
 			head1 = (long) arrayGet(path1, j);
 			tail1 = (long) arrayGet(path1, j+1);
+			//printf("%d<->%d,",head1,tail1);
 			for (k = i; k < arrayLength(paths); k++) {
-
+				//printf("Path2 %d: [", i);
 				path2 = arrayGet(paths, k);
 				for (l = (k == i) ? j : 0; l < arrayLength(path2) - 1; l++) {
 
 					head2 = (long) arrayGet(path2, l);
 					tail2 = (long) arrayGet(path2, l+1);
-
+					//printf("%d<->%d,",head2,tail2);
 					if (graphGetCost(graph, head1, head2) < GRAPH_INFINITY) {
 
 						graphAddLink(conflict, 
@@ -266,8 +273,10 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 							1);
 					}
 				}
+				//printf("]\n");
 			}
 		}
+		//printf("]\n");
 	}
 
 //printf("Conflict graph:\n\n");
@@ -399,7 +408,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	 */
 	MALLOC(linkIndexBase, sizeof(int) * numberOfFlows);
 	conflict = simulationConflictGraph(graph, paths, linkIndexBase);
-//graphPrint(conflict);
+	graphPrint(conflict);
 	/*
 	 * Allocate queueing information.
 	 */
@@ -477,7 +486,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 		 * Is the necessary link blocked?
 		 */
 		if (arrayGet(blockedLinks, simulationConflictNodeIndex(linkIndexBase, i, 0))) {
-
+			printf("Link Blocked: %d - Flow %d - Hop %d\n", simulationConflictNodeIndex(linkIndexBase, i, 0), i, 0); 
+				
 			/*
 			 * Yes, packet stays in hop 0.
 			 */
@@ -779,7 +789,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 * Is the necessary link blocked?
 			 */
 			if (arrayGet(blockedLinks, simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop))) {
-
+				printf("Waiting Node Link Blocked: %d - Flow %d - Hop %d\n", simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop), packet->flow, packet->currentHop); 
 				/*
 				 * Place a block on the priorityBlock.
 				 */
@@ -795,6 +805,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				 */
 
 				nodeQueue = queuesNodeQueue(queues, node);
+				printf("Node %d has %d packets in its queue\n", node, listLength(nodeQueue));
 				for (packet = listBegin(nodeQueue); packet; packet = listNext(nodeQueue)) 
 					stateAddBuffer(state, simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop));
 //printf("Here at line %d: ", __LINE__);
@@ -808,7 +819,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 * is the link priority blocked?
 			 */
 			if (arrayGet(priorityBlockedLinks, simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop))) {
-
+				printf("Priority Link Blocked: %d - Flow %d - Hop %d\n", simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop), packet->flow, packet->currentHop); 
 				/*
 				 * Place a block on the priorityBlock.
 				 */
@@ -995,7 +1006,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 //}
 //printf("At " WEIGHT_FORMAT ":", time);
 //statePrint(state);
-			printf("Saving state %d. Time:%d\n", state->hash, state->currentTime);
+			printf("Saving state Hash:%d. Time:%d\n", state->hash, state->currentTime);
 			oldState = stateLookupAndStore(state, stateStorage);
 			
 			if (oldState != NULL) {
@@ -1070,7 +1081,7 @@ printf("Found perfect solution\n");
 
 				numberOfStates++;
 				printf("Number of States: %d\n",numberOfStates);
-#define MAX_NUMBER_OF_STATES	40000
+#define MAX_NUMBER_OF_STATES	1000
 				if (numberOfStates >= MAX_NUMBER_OF_STATES) {
 				
 					meanInterval = (float) time / (float) deliveredPackets;
@@ -1081,7 +1092,8 @@ printf("Found perfect solution\n");
 			
 		}
 		else {
-
+			printf("State not saved: ");
+			statePrint(state);
 			stateFree(state);
 			free(state);
 		}

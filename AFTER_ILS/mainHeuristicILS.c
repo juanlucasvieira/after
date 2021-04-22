@@ -60,7 +60,7 @@ int main(int argc, char ** argv) {
 	}
 
 	graph = parserParse(argv[1], & src, & dst, &flt);
-    //graphPrint(graph);
+    graphPrint(graph);
 	/*
 	 * Compute paths and place them in an array.
 	 * Each array entry corresponds to a pair of
@@ -71,7 +71,7 @@ int main(int argc, char ** argv) {
 	flowTime = arrayNew(listLength(src)); // Vetor que armazenar todos intevalos de tempo de cada fluxo
 	
 	numberOfNodes = graphSize(graph); //Quantidade de nós
-	
+	printf("Number of Nodes:%d\n",numberOfNodes);
 	i = 0;
 	listBegin(src);
 	listBegin(dst);

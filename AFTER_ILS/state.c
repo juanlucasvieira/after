@@ -60,7 +60,7 @@ void stateAddTransmission(t_state * state, unsigned long index, t_weight time) {
 }
 
 void stateAddBuffer(t_state * state, unsigned long index) {
-
+	printf("Adding %d to buffer\n",index);
 	listAdd(state->bufferList, (void *) index + 1);
 
 	state->hash += (index * listLength(state->bufferList));
@@ -124,8 +124,9 @@ t_state * stateLookupAndStore(t_state * state, t_stateStorage * stateStorage) {
 	unsigned long hash, element1, element2;
 	t_list * hashEntry;
 	t_state * pState;
-
+	printf("stateLookupAndStore: ");
 	statePrint(state);
+	printf("\n");
 	hash = state->hash % stateStorage->hashSize;
 	hashEntry = arrayGet(stateStorage->hashTable, hash);
 	if (hashEntry) {
