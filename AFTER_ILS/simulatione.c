@@ -1037,10 +1037,13 @@ printf("Found perfect solution\n");
 							r->meanIntervalFlow[f] = ((float) (stateGetCurrentTime(state) - stateGetCurrentTime(oldState))) / deliveredPacketsFlowsBetweenStates;
 							r->packetsLossFlows[f] = 100* packetsLossFlows;
 							r->delayFlows[f]=(long) (arrayGet(stateGetDelayFlows(state),f) - arrayGet(stateGetDelayFlows(oldState),f))/deliveredPacketsFlowsBetweenStates;
-							
-							printf("sendedPacketsFlowsBetweenStates = %ld (%ld-%ld)\n", sendedPacketsFlowsBetweenStates, (long) arrayGet(stateGetSendedPacketsFlows(state),f),(long)arrayGet(stateGetSendedPacketsFlows(oldState),f));
-							printf("deliveredPacketsFlowsBetweenStates = %f (%ld-%ld)\n", deliveredPacketsFlowsBetweenStates, (long) arrayGet(stateGetDeliveredPacketsFlows(state),f),(long)arrayGet(stateGetDeliveredPacketsFlows(oldState),f));
-							printf("TimeBetweenStates = %ld (%ld-%ld)\n", ((float) (stateGetCurrentTime(state) - stateGetCurrentTime(oldState))), (long) stateGetCurrentTime(state),(long)stateGetCurrentTime(oldState));
+
+							//printf("Current STATE Time: %f\n", (float) stateGetCurrentTime(state));
+							//printf("Last saved STATE Time: %f\n", (float) stateGetCurrentTime(oldState));
+
+							printf("sendedPacketsFlowsBetweenStates = %ld (%ld-%ld)\n", sendedPacketsFlowsBetweenStates, (long) arrayGet(stateGetSendedPacketsFlows(state),f), (long)arrayGet(stateGetSendedPacketsFlows(oldState),f));
+							printf("deliveredPacketsFlowsBetweenStates = %f (%ld-%ld)\n", deliveredPacketsFlowsBetweenStates, (long) arrayGet(stateGetDeliveredPacketsFlows(state),f), (long)arrayGet(stateGetDeliveredPacketsFlows(oldState),f));
+							printf("TimeBetweenStates = %.1f (%.1f - %.1f)\n", ((float) (stateGetCurrentTime(state) - stateGetCurrentTime(oldState))), (float) stateGetCurrentTime(state), (float)stateGetCurrentTime(oldState));
 
 							
 							//printf("delay %ld %ld\n", (long)arrayGet(stateGetDelayFlows(state),f), (long)arrayGet(stateGetDelayFlows(oldState),f));
