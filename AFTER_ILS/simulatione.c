@@ -389,10 +389,10 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 //printf("%ld ", (long) arrayGet(arrayGet(paths, i), j));
 			lastNode = (long) arrayGet(arrayGet(paths, i), j - 1);
 			node = (long) arrayGet(arrayGet(paths, i), j);
-			tmp = 1 - 100.0/graphGetCost(graph, lastNode, node);
+			tmp = 1 - 100.0/graphGetCost(graph, lastNode, node); // (1 - d_a->b) (i.e., 1 minus delivery prob. of link a->b)
 			if (tmp > 0)
 				correctionFactors[i] *= (1 - exp(4 * log(tmp)));
-
+			printf("COST: %f,TMP?: %f, Correction Factor: %f\n", (float) graphGetCost(graph, lastNode, node), (float) tmp, correctionFactors[i]);
 			arrayInc(flowsPerNode, node);
 			if ((long) arrayGet(flowsPerNode, node) > maxFlowsPerNode) maxFlowsPerNode = (long) arrayGet(flowsPerNode, node);
 		}
@@ -535,7 +535,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 
 			/* Schedule*/
-			if(delta> arrayGet(scheduleFlowTime,i)){
+			if(delta > arrayGet(scheduleFlowTime,i)){
 				delta = arrayGet(scheduleFlowTime,i);
 			}
 			
