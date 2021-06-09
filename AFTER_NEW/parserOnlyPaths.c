@@ -174,7 +174,7 @@ t_token parserNextToken(FILE * in, char ** secToken) {
 	}
 }
 
-t_graph * parserParse(char * filename, t_list ** paths) {
+t_graph * parserParse(char * filename, t_list ** paths, t_list ** flt, t_list ** ftx) {
 
 	int state;
 	char * secToken = NULL;
@@ -192,8 +192,12 @@ t_graph * parserParse(char * filename, t_list ** paths) {
 	t_list * links;
 	t_graph * graph;
 	t_list * newPath;
+	int * flowTime;
+	int * txTime;
 
 	* paths = listNew();
+	* flt = listNew();
+	* ftx = listNew();
 
 	if ((in = fopen(filename, "r")) == 0) {
 		
@@ -285,7 +289,7 @@ t_graph * parserParse(char * filename, t_list ** paths) {
 
 				if (t == TOKEN_END_PATH) {
 
-					state = 3;
+					state = 6;
 					break ;
 				}
 
@@ -369,6 +373,36 @@ t_graph * parserParse(char * filename, t_list ** paths) {
 				fclose(in);
 				fprintf(stderr, "Error at line %d: expected link weight.\n", currLine);
 				exit(-7);
+
+			case 6: //FlowTimes
+				if (t == TOKEN_INTEGER) {
+
+					MALLOC(flowTime, sizeof(int));
+					* flowTime = atoi(secToken);
+					listAdd(* flt, flowTime);
+
+					state = 7;
+					break ;
+				}
+
+				fclose(in);
+				fprintf(stderr, "Error at line %d: expected flow time.\n", currLine);
+				exit(-8);
+
+			case 7: //TxTime
+				if (t == TOKEN_INTEGER) {
+
+					MALLOC(txTime, sizeof(int));
+					* txTime = (int) atof(secToken);
+					listAdd(* ftx, txTime);
+
+					state = 3;
+					break ;
+				}
+
+				fclose(in);
+				fprintf(stderr, "Error at line %d: expected packet TX duration.\n", currLine);
+				exit(-9);
 		}
 	}
 

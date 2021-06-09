@@ -18,6 +18,9 @@ typedef struct {
 	unsigned long * retries;
 	t_weight currentTime;
 	double deliveredPackets;
+	t_array * deliveredPacketsFlows;
+	t_array * sentPacketsFlows;
+	t_array * delayFlows;
 } t_state;
 
 typedef struct {
@@ -27,7 +30,7 @@ typedef struct {
 	int hashSize;
 } t_stateStorage;
 
-t_state * stateNew(unsigned int slots);
+t_state * stateNew(unsigned int slots, int numberOfFlows);
 void stateAddTransmission(t_state * state, unsigned long index, t_weight time, unsigned char backoff, unsigned char retries, t_weight waitingSince);
 void stateAddBuffer(t_state * state, unsigned long index);
 void stateSetCurrentTime(t_state * state, t_weight currentTime);
@@ -39,6 +42,11 @@ t_stateStorage * stateStorageNew(int hashSize);
 void statePrint(t_state * state);
 void stateFree(t_state * state);
 void stateStorageFreeWithData(t_stateStorage * stateStorage);
+void stateSetDeliveredPacketsFlows(t_state * state, t_array * deliveredPacketsFlows);
+t_array * stateGetDeliveredPacketsFlows(t_state * state);
+void stateSetSentPacketsFlows(t_state * state, t_array * sentPacketsFlows);
+t_array * stateGetSentPacketsFlows(t_state * state);
+void stateSetDelayFlows(t_state * state, t_array * delayFlows);
 
 #endif
 

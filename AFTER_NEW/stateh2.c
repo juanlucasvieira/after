@@ -7,7 +7,7 @@
 #include <string.h>
 #include <strings.h>
 
-t_state * stateNew(unsigned int slots) {
+t_state * stateNew(unsigned int slots, int numberOfFlows) {
 
 	t_state * state;
 	unsigned long entriesNeeded, bytesNeeded;
@@ -34,6 +34,15 @@ t_state * stateNew(unsigned int slots) {
 	state->currentTime = 0.0;
 	state->entries = entriesNeeded;
 	state->slots = slots;
+
+	state->deliveredPacketsFlows = arrayNew(numberOfFlows);
+	for (int i = 0; i < numberOfFlows; i++) arraySet(state->deliveredPacketsFlows, i, 0);
+	
+	state->sentPacketsFlows = arrayNew(numberOfFlows);
+	for (int i = 0; i < numberOfFlows; i++) arraySet(state->sentPacketsFlows, i, 0);
+	
+	state->delayFlows = arrayNew(numberOfFlows);
+	for (int i = 0; i < numberOfFlows; i++) arraySet(state->delayFlows, i, 0);
 
 	return(state);
 }
@@ -77,6 +86,39 @@ void stateSetDeliveredPackets(t_state * state, double deliveredPackets) {
 double stateGetDeliveredPackets(t_state * state) {
 
 	return(state->deliveredPackets);
+}
+
+void stateSetDeliveredPacketsFlows(t_state * state, t_array * deliveredPacketsFlows) {
+
+	for (int i = 0; i < arrayLength(deliveredPacketsFlows); i++)
+		arraySet(state->deliveredPacketsFlows, i, arrayGet(deliveredPacketsFlows,i));
+}
+
+t_array * stateGetDeliveredPacketsFlows(t_state * state) {
+
+	return(state->deliveredPacketsFlows);
+}
+
+void stateSetSentPacketsFlows(t_state * state, t_array * sentPacketsFlows) {
+
+	for (int i = 0; i < arrayLength(sentPacketsFlows); i++) 
+		arraySet(state->sentPacketsFlows, i, arrayGet(sentPacketsFlows,i));
+}
+
+t_array * stateGetSentPacketsFlows(t_state * state) {
+
+	return(state->sentPacketsFlows);
+}
+
+void stateSetDelayFlows(t_state * state, t_array * delayFlows) {
+
+	for (int i = 0; i < arrayLength(delayFlows); i++) 
+		arraySet(state->delayFlows, i, arrayGet(delayFlows,i));
+}
+
+t_array * stateGetDelayFlows(t_state * state) {
+
+	return(state->delayFlows);
 }
 
 t_weight stateGetCurrentTime(t_state * state) {

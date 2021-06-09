@@ -13,13 +13,13 @@
 #include "prefixTree.h"
 #include "list.h"
 #include "array.h"
-#include "simulation.h"
+#include "simulationh2.h"
 
 #include "heuristics.h"
 #include "dijkstra.h"
 
-#include "evaluateSimulationAux.h"
-#include "evaluateSimulationAuxB.h"
+//#include "evaluateSimulationAux.h"
+//#include "evaluateSimulationAuxB.h"
 
 int main(int argc, char ** argv) {
 
@@ -32,6 +32,13 @@ int main(int argc, char ** argv) {
 	t_list * parsedPath;
 	t_array * newPath;
 	struct rusage usage;
+	t_list * flt;
+	t_array * flowTimes;
+	int * currentFlt;
+
+	t_list * ftx;
+	t_array * txDurations;
+	int * currentTxTime;
 
 	if (argc != 2) {
 
@@ -39,11 +46,25 @@ int main(int argc, char ** argv) {
 		exit(1);
 	}
 
-	graph = parserParse(argv[1], & parsedPathList);
+	graph = parserParse(argv[1], & parsedPathList, & flt, & ftx);
+
 	currentPaths = arrayNew(listLength(parsedPathList));
+
+	flowTimes = arrayNew(listLength(flt));
+	listBegin(flt);
+
+	txDurations = arrayNew(listLength(ftx));
+	listBegin(ftx);
 
 	i = 0;
 	for (parsedPath = listBegin(parsedPathList); parsedPath; parsedPath = listNext(parsedPathList)) {
+
+		currentFlt = listCurrent(flt);
+		arraySet(flowTimes, i, (void *) ((unsigned long) (* currentFlt))); // atribui o intevalo do fluxo
+
+		currentTxTime = listCurrent(ftx);
+		//printf(">>>> %.9f", currentTxTime);
+		arraySet(txDurations, i, (void *) ((unsigned long) (* currentTxTime))); // atribui o tempo de transmissao de um frame
 
 		j = 0;
 		newPath = arrayNew(listLength(parsedPath));
@@ -72,7 +93,9 @@ int main(int argc, char ** argv) {
 fflush(stdout);
 #endif
 
-	currentCost = simulationSimulate(graph, currentPaths);
+	printf("Starting Simulation...\n");
+
+	currentCost = simulationSimulate(graph, currentPaths, flowTimes, txDurations);
 
 	getrusage(RUSAGE_SELF, & usage);
 	printf("Done in %.6f\n", usage.ru_utime.tv_sec + usage.ru_utime.tv_usec / 1.0e6);
