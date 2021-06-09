@@ -75,6 +75,8 @@ int main(int argc, char ** argv) {
 
 		listFreeWithData(parsedPath);
 		arraySet(currentPaths, i++, newPath);
+		listNext(flt);
+		listNext(ftx);
 	}
 	listFreeWithData(parsedPathList);
 	free(parsedPathList);
