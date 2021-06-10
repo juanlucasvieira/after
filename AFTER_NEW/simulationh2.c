@@ -628,24 +628,26 @@ printf("Airtime = %lu, numberOfRetries = %hhu, backoffUnit = %f, tmp = %f\n", ai
 			 */
 			listAdd(onTransmissionPackets, newPacket);
 
-			/*
-			 * We'll generate another packet for this flow. 
-			 */
-
-			MALLOC(newPacket, sizeof(t_packet));
-			arrayInc(idPacketFlows, i);
-			newPacket->id = arrayGet(idPacketFlows, i);
-			newPacket->initialTime = time;
-			newPacket->currentHop = 0;
-			newPacket->flow = i;
-			newPacket->deliveryProbability = 1.0;
-
-			/*
-			 * Place it on the ordinary buffer.
-			 */
-
-			queuesAddPacket(queues, newPacket, (long) arrayGet(arrayGet(paths, newPacket->flow), 0));
-			stateAddBuffer(state, simulationConflictNodeIndex(linkIndexBase, newPacket->flow, newPacket->currentHop));
+			//Cannot generate another packet imediatelly, since the next packet will arrive only at the next Flow Time.
+			///*
+			// * We'll generate another packet for this flow. 
+			// */
+			//
+			//MALLOC(newPacket, sizeof(t_packet));
+			//arrayInc(idPacketFlows, i);
+			//newPacket->id = arrayGet(idPacketFlows, i);
+			//newPacket->initialTime = time;
+			//newPacket->currentHop = 0;
+			//newPacket->flow = i;
+			//newPacket->deliveryProbability = 1.0;
+			//
+			///*
+			// * Place it on the ordinary buffer.
+			// */
+//
+			//queuesAddPacket(queues, newPacket, (long) arrayGet(arrayGet(paths, newPacket->flow), 0));
+			//stateAddBuffer(state, simulationConflictNodeIndex(linkIndexBase, newPacket->flow, newPacket->currentHop));
+			
 		}
 	}
 
