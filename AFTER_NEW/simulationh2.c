@@ -824,10 +824,10 @@ printf("At time %ld, Packet just arrived at hop %d for flow %d with probability 
 						 * free the packet.
 						 */
 						arrayInc(permanentDeliveredPacketsFlows, packet->flow);
-						printf("Packet Flow: %d delivered./ Total Delivered:%d\n",packet->flow, arrayGet(permanentDeliveredPacketsFlows, packet->flow));
+						printf("Packet of Flow %d delivered. (Total Delivered:%d)\n",packet->flow, arrayGet(permanentDeliveredPacketsFlows, packet->flow));
 
 						arraySet(permanentSentPacketsFlows, packet->flow, packet->id);
-						printf("Packet Flow: %d sent./ Total Sent:%d\n",packet->flow, arrayGet(permanentSentPacketsFlows, packet->flow));
+						printf("Packet of Flow %d sent. (Total Sent:%d)\n",packet->flow, arrayGet(permanentSentPacketsFlows, packet->flow));
 						arraySet(delayFlows, packet->flow, (long) arrayGet(delayFlows,packet->flow) + (time - packet->initialTime));
 
 						arrayInc(deliveredPacketsFlows, packet->flow);
@@ -1398,8 +1398,8 @@ printf("Found perfect solution. Cicle between %lu and %lu\n", stateGetCurrentTim
 							//printf("Current STATE Time: %f\n", (float) stateGetCurrentTime(state));
 							//printf("Last saved STATE Time: %f\n", (float) stateGetCurrentTime(oldState));
 
-							printf(">>>> SentPacketsFlowsBetweenStates = %ld (%ld-%ld)\n", sentPacketsFlowsBetweenStates, (long) arrayGet(permanentDeliveredPacketsFlows,f), (long) arrayGet(stateGetSentPacketsFlows(oldState),f));
-							printf(">>>> DeliveredPacketsFlowsBetweenStates = %f (%ld-%ld)\n", deliveredPacketsFlowsBetweenStates, (long) arrayGet(permanentSentPacketsFlows,f), (long) arrayGet(stateGetDeliveredPacketsFlows(oldState),f));
+							printf(">>>> SentPacketsFlowsBetweenStates = %ld (%ld-%ld)\n", sentPacketsFlowsBetweenStates, (long) arrayGet(permanentSentPacketsFlows,f), (long) arrayGet(stateGetSentPacketsFlows(oldState),f));
+							printf(">>>> DeliveredPacketsFlowsBetweenStates = %f (%ld-%ld)\n", deliveredPacketsFlowsBetweenStates, (long) arrayGet(permanentDeliveredPacketsFlows,f), (long) arrayGet(stateGetDeliveredPacketsFlows(oldState),f));
 							printf(">>>> TimeBetweenStates = %.1f (%.1f - %.1f)\n", ((float) (time - stateGetCurrentTime(oldState))), (float) time, (float) stateGetCurrentTime(oldState));
 
 						}
