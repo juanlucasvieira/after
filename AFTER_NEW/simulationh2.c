@@ -130,7 +130,7 @@ void queuesAddPacket(t_queues * queues, t_packet * packet, int node) {
 
 	t_packet * last;
 
-	printf("Queue Size: %ld\n",(unsigned long) arrayGet(queues->localQueue[node].individualFlowCounts, packet->flow));
+	//printf("Queue Size: %ld\n",(unsigned long) arrayGet(queues->localQueue[node].individualFlowCounts, packet->flow));
 
 //#ifdef OLD
 	if ((unsigned long) arrayGet(queues->localQueue[node].individualFlowCounts, packet->flow) == queues->queueLimit) {
@@ -686,7 +686,7 @@ printf("Airtime = %lu, numberOfRetries = %hhu, backoffUnit = %f, tmp = %f\n", ai
 		time += delta;
 		oldDelta = delta;
 		delta = GRAPH_INFINITY;
-		printf("Simulation time: %ld\n",time);
+		// printf("Simulation time: %ld\n",time);
 		/*
 		 * Update backoffs.
 		 */
@@ -713,6 +713,8 @@ printf("Airtime = %lu, numberOfRetries = %hhu, backoffUnit = %f, tmp = %f\n", ai
 
 				node2 = (long) arrayGet(arrayGet(paths, otherPacket->flow), -otherPacket->currentHop - 1);
 
+				// printf(">> GRAPH COST: %d, CONFLICT LIMIAR: %d", graphGetCost(graph, node, node2), CONFLICT_LIMIAR);
+				
 				if (graphGetCost(graph, node, node2) < CONFLICT_LIMIAR) break ;
 			}
 
@@ -743,7 +745,7 @@ printf("Airtime = %lu, numberOfRetries = %hhu, backoffUnit = %f, tmp = %f\n", ai
 				 */
 				packet->currentHop *= -1;
 
-printf("At time %ld, Packet just arrived at hop %d for flow %d with probability %f\n", time, packet->currentHop, packet->flow, packet->deliveryProbability);
+// printf("At time %ld, Packet just arrived at hop %d for flow %d with probability %f\n", time, packet->currentHop, packet->flow, packet->deliveryProbability);
 				/*
 				 * Unblock (or at least decrease its
 				 * contribution) the links previous
@@ -824,15 +826,16 @@ printf("At time %ld, Packet just arrived at hop %d for flow %d with probability 
 						 * free the packet.
 						 */
 						arrayInc(permanentDeliveredPacketsFlows, packet->flow);
-						printf("Packet of Flow %d delivered. (Total Delivered:%d)\n",packet->flow, arrayGet(permanentDeliveredPacketsFlows, packet->flow));
+						// printf("Packet of Flow %d delivered. (Total Delivered:%d)\n",packet->flow, arrayGet(permanentDeliveredPacketsFlows, packet->flow));
 
 						arraySet(permanentSentPacketsFlows, packet->flow, packet->id);
-						printf("Packet of Flow %d sent. (Total Sent:%d)\n",packet->flow, arrayGet(permanentSentPacketsFlows, packet->flow));
+						// printf("Packet of Flow %d sent. (Total Sent:%d)\n",packet->flow, arrayGet(permanentSentPacketsFlows, packet->flow));
 						arraySet(delayFlows, packet->flow, (long) arrayGet(delayFlows,packet->flow) + (time - packet->initialTime));
 
 						arrayInc(deliveredPacketsFlows, packet->flow);
 						deliveredPackets += packet->deliveryProbability;
-printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->deliveryProbability, deliveredPackets);
+
+// printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->deliveryProbability, deliveredPackets);
 						free(packet);
 					}
 					else {
@@ -880,35 +883,6 @@ printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->d
 			}
 		}
 
-		/* Schedule */	
-		// printf("Time %ld, OldDelta %ld\n", time, oldDelta);
-		//for (i = 0; i < numberOfFlows; i++) {
-		//	scheduleTime = arrayGet(scheduleFlowTime,i) - oldDelta;
-		//	if(scheduleTime <= 0){
-		//		arrayInc(idPacketFlows, i); 
-		//
-		//		MALLOC(newPacket, sizeof(t_packet));
-		//		newPacket->id = arrayGet(idPacketFlows, i); 
-		//		newPacket->initialTime = time;
-		//		newPacket->currentHop = 0;
-		//		newPacket->flow = i;
-		//		newPacket->deliveryProbability = 1.0;
-		//		newPacket->ETA = graphGetCost(graph, (long) arrayGet(arrayGet(paths, newPacket->flow), 0), (long) arrayGet(arrayGet(paths, newPacket->flow), 1)); //DOES THAT MAKE SENSE?
-		//		printf("New Packet Created - Time: %lu Flow: %d ETA:%d\n", time, newPacket->flow, newPacket->ETA );
-		//		queuesAddPacket(queues, newPacket, (long) arrayGet(arrayGet(paths, newPacket->flow), 0));
-		//		if (queuesSize(queues, (long) arrayGet(arrayGet(paths, newPacket->flow), 0)) == 1)
-		//			listAdd(waitingNodes, (void *) (((long) arrayGet(arrayGet(paths, newPacket->flow), 0)) + 1));
-		//		arraySet(scheduleFlowTime,i,arrayGet(flowTimes, i));	
-		//	} else {
-		//		arraySet(scheduleFlowTime,i, scheduleTime);
-		//	}
-		//	
-		//	if(delta > arrayGet(scheduleFlowTime,i)){
-		//		delta = arrayGet(scheduleFlowTime,i);
-		//		//printf("2.delta %d\n", delta);
-		//	}	
-		//	
-		//}
 
 
 		/* Schedule */	
@@ -925,7 +899,7 @@ printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->d
 				newPacket->flow = i;
 				newPacket->deliveryProbability = 1.0;
 				//newPacket->ETA = graphGetCost(graph, (long) arrayGet(arrayGet(paths, newPacket->flow), 0), (long) arrayGet(arrayGet(paths, newPacket->flow), 1)); //DOES THAT MAKE SENSE?
-				printf("New Packet Created - Time: %lu Flow: %d\n", time, newPacket->flow);
+				// printf("New Packet Created - Time: %lu Flow: %d\n", time, newPacket->flow);
 				queuesAddPacket(queues, newPacket, (long) arrayGet(arrayGet(paths, newPacket->flow), 0));
 				if (!arrayGet(backoff, (long) arrayGet(arrayGet(paths, newPacket->flow), 0))) {
 					otherPacket = queuesFirst(queues, (long) arrayGet(arrayGet(paths, newPacket->flow), 0));
@@ -1087,11 +1061,12 @@ printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->d
 			 * See if there is a coding partner.
 			 */
 			path = arrayGet(paths, packet->flow);
+			/*
 			codedPacket = queuesFindCodingPartner(graph, queues, packet, paths,
 					(unsigned long) arrayGet(path, packet->currentHop),
 					blockedLinks, priorityBlockedLinks, linkIndexBase,
 					& successProb1, & successProb2);
-
+			*/
 			/*
 			 * Block links.
 			 */
@@ -1107,6 +1082,7 @@ printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->d
 			 * of the first flow, in which case, we have to save this state.
 			 */
 			if (packet->currentHop == 0 && packet->flow == 0 && packet->retries == 0) haveToSaveState = 1;
+			// printf("CURRENT HOP: %d FLOW: %d RETRIES: %d\n",packet->currentHop, packet->flow, packet->retries);
 
 			/*
 			 * Update hop and ETA.
@@ -1114,7 +1090,7 @@ printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->d
 //printf("Acessing pos %d with value %lu\n", simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop), airTime[simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop)]);
 			packet->ETA = airTime[simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop)];
 			packet->currentHop = -(packet->currentHop + 1);
-
+			// printf("FLOW: %d, NEXT PACKET IN: %d\n", packet->flow, (int) arrayGet(scheduleFlowTime, packet->flow));
 			stateAddTransmission(state, simulationConflictNodeIndex(linkIndexBase, packet->flow, -packet->currentHop - 1), packet->ETA, 0, packet->retries, time - packet->waitingSince);
 //printf("time %.2f: transmiting packet between %d and %d\n", time, (long) arrayGet(path, packet->currentHop), (long) arrayGet(path, packet->currentHop + 1));
 			/*
@@ -1217,49 +1193,6 @@ printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->d
 			
 		}
 
-			/* Schedule */	
-			// printf("Time %ld, OldDelta %ld\n", time, oldDelta);
-		//	for (i = 0; i < numberOfFlows; i++) {
-		//		scheduleTime = (int) arrayGet(scheduleFlowTime,i) - (int) oldDelta;
-		//		if(scheduleTime <= 0){
-		//			arrayInc(idPacketFlows, i); 
-		//	
-		//			MALLOC(newPacket, sizeof(t_packet));
-		//			newPacket->id = arrayGet(idPacketFlows, i); 
-		//			newPacket->initialTime = time;
-		//			newPacket->currentHop = 0;
-		//			newPacket->flow = i;
-		//			newPacket->deliveryProbability = 1.0;
-		//			//newPacket->ETA = graphGetCost(graph, (long) arrayGet(arrayGet(paths, newPacket->flow), 0), (long) arrayGet(arrayGet(paths, newPacket->flow), 1)); //DOES THAT MAKE SENSE?
-		//			printf("New Packet Created - Time: %lu Flow: %d\n", time, newPacket->flow);
-		//			queuesAddPacket(queues, newPacket, (long) arrayGet(arrayGet(paths, newPacket->flow), 0));
-		//			if (!arrayGet(backoff, (long) arrayGet(arrayGet(paths, newPacket->flow), 0))) {
-		//				otherPacket = queuesFirst(queues, (long) arrayGet(arrayGet(paths, newPacket->flow), 0));
-		//				queuesDelPacket(queues, otherPacket, (long) arrayGet(arrayGet(paths, newPacket->flow), 0));
-		//				arraySet(backoff, (long) arrayGet(arrayGet(paths, newPacket->flow), 0), otherPacket);
-//
-		//			    // Fill data regarding backoff. ??
-		//				otherPacket->ETA = (backoffUnit[simulationConflictNodeIndex(linkIndexBase, newPacket->flow, newPacket->currentHop)] 
-		//						* slotTime / 0.012) * GRAPH_MULTIPLIER; // First backoff.
-		//				otherPacket->waitingSince = time;
-		//				otherPacket->retries = 0;
-		//				otherPacket->maxRetries = numberOfRetries[simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop)];
-//
-		//				listAdd(waitingNodes, (void *) (((long) arrayGet(arrayGet(paths, newPacket->flow), newPacket->currentHop)) + 1));
-		//				stateAddTransmission(state, simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop), otherPacket->ETA, 1, otherPacket->retries, time - otherPacket->waitingSince);
-		//			}
-		//			arraySet(scheduleFlowTime,i,arrayGet(flowTimes, i));	
-		//		} else {
-		//			arraySet(scheduleFlowTime,i, scheduleTime);
-		//		}
-		//		
-		//		if(delta > arrayGet(scheduleFlowTime,i)){
-		//			delta = arrayGet(scheduleFlowTime,i);
-		//			//printf("2.delta %d\n", delta);
-		//		}	
-		//	}
-
-//haveToSaveState = 1;
 
 		if (haveToSaveState) {
 
@@ -1288,13 +1221,13 @@ printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->d
 		if (targetTime == GRAPH_INFINITY) {
 
 			if (haveToSaveState) {
-				printf("State saved!\n");
 				stateSetCurrentTime(state, time);
 				stateSetDeliveredPackets(state, deliveredPackets);
 
 				stateSetDeliveredPacketsFlows(state, permanentDeliveredPacketsFlows);
 				stateSetSentPacketsFlows(state, permanentSentPacketsFlows);
 				stateSetDelayFlows(state, delayFlows);
+			//	printf("State saved! Time: %d\n", state->currentTime);
 //if (time > 10000){
 //printf(WEIGHT_FORMAT "(%d) ", time, deliveredPackets);		
 //fflush(stdout);
@@ -1305,6 +1238,10 @@ printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->d
 				oldState = stateLookupAndStore(state, stateStorage);
 
 				if (oldState != NULL) {
+					for (i = 0; i < numberOfFlows; i++) {
+					//	printf("Flow %d: %d pkts delivered\n",i,(unsigned long) arrayGet(deliveredPacketsFlows, i));
+						if ((unsigned long) arrayGet(deliveredPacketsFlows, i) < 1) break ;
+					}
 					targetTime = time + stateGetCurrentTime(state) - stateGetCurrentTime(oldState);
 					oldState = state;
 printf("setting targetTime to %lu\n", targetTime);
@@ -1324,7 +1261,7 @@ printf("setting targetTime to %lu\n", targetTime);
 #endif				
 			}
 			else {
-				printf("State not saved\n");
+				// printf("State was not saved\n");
 				stateFree(state);
 				free(state);
 			}
@@ -1334,7 +1271,7 @@ printf("setting targetTime to %lu\n", targetTime);
 			 */
 			
 			for (i = 0; i < numberOfFlows; i++) {
-
+			//	printf(">>>> Flow %d: %d pkts delivered\n",i,(unsigned long) arrayGet(deliveredPacketsFlows, i));
 				if ((unsigned long) arrayGet(deliveredPacketsFlows, i) < 1) break ;
 			}
 
@@ -1414,37 +1351,6 @@ printf("Found perfect solution. Cicle between %lu and %lu\n", stateGetCurrentTim
 			
 					}
 
-					//for (int f = 0; f < numberOfFlows; f++){ 
-					//	double deliveredPacketsFlowsBetweenStates = ((float) (arrayGet(stateGetDeliveredPacketsFlows(state),f) - arrayGet(stateGetDeliveredPacketsFlows(oldState),f)));
-					//	long sentPacketsFlowsBetweenStates = (long) (arrayGet(stateGetSentPacketsFlows(state),f) - arrayGet(stateGetSentPacketsFlows(oldState),f));
-					//	
-					//	double packetsLossFlows = 1 - deliveredPacketsFlowsBetweenStates / sentPacketsFlowsBetweenStates;
-					//	
-					//	//printf("lossPacketsFlowsBetweenStates = %d ,  deliveredPacketsFlowsBetweenStates = %f\n", lossPacketsFlowsBetweenStates, deliveredPacketsFlowsBetweenStates);
-					//	printf("Flow %d, deliveredPacketsFlowsBetweenStates = %f\n", f, deliveredPacketsFlowsBetweenStates);
-					//	if (deliveredPacketsFlowsBetweenStates != 0){
-					//		//r->meanIntervalFlow[f] = ((float) (stateGetCurrentTime(state) - stateGetCurrentTime(oldState))) / deliveredPacketsFlowsBetweenStates;
-					//		//r->packetsLossFlows[f] = 100 * packetsLossFlows;
-					//		//r->delayFlows[f]= (long) (arrayGet(stateGetDelayFlows(state),f) - arrayGet(stateGetDelayFlows(oldState),f))/deliveredPacketsFlowsBetweenStates;
-//
-					//		//printf("Current STATE Time: %f\n", (float) stateGetCurrentTime(state));
-					//		//printf("Last saved STATE Time: %f\n", (float) stateGetCurrentTime(oldState));
-//
-					//		printf("SentPacketsFlowsBetweenStates = %ld (%ld-%ld)\n", sentPacketsFlowsBetweenStates, (long) arrayGet(stateGetSentPacketsFlows(state),f), (long) arrayGet(stateGetSentPacketsFlows(oldState),f));
-					//		printf("DeliveredPacketsFlowsBetweenStates = %f (%ld-%ld)\n", deliveredPacketsFlowsBetweenStates, (long) arrayGet(stateGetDeliveredPacketsFlows(state),f), (long) arrayGet(stateGetDeliveredPacketsFlows(oldState),f));
-					//		printf("TimeBetweenStates = %.1f (%.1f - %.1f)\n", ((float) (stateGetCurrentTime(state) - stateGetCurrentTime(oldState))), (float) stateGetCurrentTime(state), (float) stateGetCurrentTime(oldState));
-//
-					//	}
-					//	// else {
-					//	//	r->meanIntervalFlow[f] = GRAPH_INFINITY;
-					//	//	r->packetsLossFlows[f] = 100;
-					//	//	r->delayFlows[f]=0;
-					//	// }
-					//	
-//printf("meanIntervalFlow = %f\n", r->meanIntervalFlow[f]);
-//printf("meanIntervalFlowPermanent = %f\n",(float) (time/correctionFactors[f]/(long)arrayGet(permanentDeliveredPacketsFlows, f)));
-			//
-					//}
 
 					printf("DeliveredPackets: new = %f old = %f\n", deliveredPackets, stateGetDeliveredPackets(oldState));
 					double deliveredPacketsBetweenStates = ((float) (deliveredPackets - stateGetDeliveredPackets(oldState)));
