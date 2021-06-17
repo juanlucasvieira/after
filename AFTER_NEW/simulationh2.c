@@ -344,7 +344,7 @@ void printPaths(t_array * paths) {
 	}
 }
 
-float simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTimes, t_array * frameTxDurations) {
+t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTimes, t_array * frameTxDurations) {
 
 	int * linkIndexBase;
 	t_graph * conflict;
@@ -390,6 +390,12 @@ float simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTimes, 
 	int scheduleTime;
 	t_array * idPacketFlows, * delayFlows;
 	t_array * permanentDeliveredPacketsFlows, * permanentSentPacketsFlows;
+	
+	t_return * r;
+
+	float * deliveredPacketsPerFlow, * oldDeliveredPacketsPerFlow, * meanDeliveryPerFlow, 
+		  * meanIntervalPerFlow, * oldMeanIntervalPerFlow, * meanSentPerFlow, * oldSentPacketsPerFlow, * meanDelayFlows, * oldDelayFlows;
+
 
 	numberOfFlows = arrayLength(paths);
 
@@ -409,6 +415,30 @@ float simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTimes, 
 	
 	permanentSentPacketsFlows = arrayNew(numberOfFlows);
 	for (i = 0; i < numberOfFlows; i++) arraySet(permanentSentPacketsFlows, i, 0);
+
+	MALLOC(deliveredPacketsPerFlow, sizeof(float) * numberOfFlows);
+	MALLOC(oldDeliveredPacketsPerFlow, sizeof(float) * numberOfFlows);
+	MALLOC(meanDeliveryPerFlow, sizeof(float) * numberOfFlows);
+	//MALLOC(meanIntervalPerFlow, sizeof(float) * numberOfFlows);
+	MALLOC(oldMeanIntervalPerFlow, sizeof(float) * numberOfFlows);
+	
+	MALLOC(meanSentPerFlow, sizeof(float) * numberOfFlows);
+	MALLOC(oldSentPacketsPerFlow, sizeof(float) * numberOfFlows);
+	
+	MALLOC(meanDelayFlows, sizeof(float) * numberOfFlows);
+	MALLOC(oldDelayFlows, sizeof(float) * numberOfFlows);
+
+	for (i = 0; i < numberOfFlows; i++){
+		deliveredPacketsPerFlow[i] = 0.0f;
+		oldDeliveredPacketsPerFlow[i] = 0.0f;
+		meanDeliveryPerFlow[i] = 0.0f;
+		//meanIntervalPerFlow[j] = 0.0f;
+		oldMeanIntervalPerFlow[i] = 0.0f;
+		meanSentPerFlow[i] = 0.0f;
+		oldSentPacketsPerFlow[i] = 0.0f;
+		meanDelayFlows[i] = 0.0f;
+		oldDelayFlows[i] = 0.0f;
+	}
 
 	flowsPerNode = arrayNew(graphSize(graph));
 	arrayClear(flowsPerNode);
@@ -510,6 +540,16 @@ printf("Airtime = %lu, numberOfRetries = %hhu, backoffUnit = %f, tmp = %f\n", ai
 	 */
 	state = stateNew(slots, numberOfFlows);
 
+	/* Return */
+	MALLOC(r, sizeof(t_return));
+	MALLOC(r->meanIntervalPerFlow, sizeof(float) * numberOfFlows);
+	MALLOC(r->packetsLossPerFlow, sizeof(float) * numberOfFlows);
+	MALLOC(r->delayFlows, sizeof(float) * numberOfFlows);
+
+	MALLOC(r->optimal, sizeof(t_optimal_cycle));
+	MALLOC(r->optimal->packetDeliveredBetweenStates, sizeof(float) * numberOfFlows);
+	MALLOC(r->optimal->packetSentBetweenStates, sizeof(float) * numberOfFlows);
+	MALLOC(r->optimal->timeBetweenStates, sizeof(float) * numberOfFlows);
 	/*
 	 * Initialization: iterate through all flows and put
 	 * their first packets either on transmission, on backoff
@@ -830,12 +870,18 @@ printf("Airtime = %lu, numberOfRetries = %hhu, backoffUnit = %f, tmp = %f\n", ai
 
 						arraySet(permanentSentPacketsFlows, packet->flow, packet->id);
 						// printf("Packet of Flow %d sent. (Total Sent:%d)\n",packet->flow, arrayGet(permanentSentPacketsFlows, packet->flow));
-						arraySet(delayFlows, packet->flow, (long) arrayGet(delayFlows,packet->flow) + (time - packet->initialTime));
+						//printf("DELAY FLOW %d: %ld",packet->flow, (long) arrayGet(delayFlows, packet->flow));
+
+						//arraySet(delayFlows, packet->flow, (long) arrayGet(delayFlows, packet->flow) + (time - packet->initialTime));
+						
+						//printf("DELAY FLOW AFTER %d:  %ld",packet->flow, (long) arrayGet(delayFlows, packet->flow));
 
 						arrayInc(deliveredPacketsFlows, packet->flow);
 						deliveredPackets += packet->deliveryProbability;
 
+						deliveredPacketsPerFlow[packet->flow] = packet->deliveryProbability + deliveredPacketsPerFlow[packet->flow];
 // printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->deliveryProbability, deliveredPackets);
+				//		printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->deliveryProbability, deliveredPacketsPerFlow[packet->flow]);
 						free(packet);
 					}
 					else {
@@ -1278,80 +1324,133 @@ printf("setting targetTime to %lu\n", targetTime);
 			if (i == numberOfFlows) {
 
 				for (i = 0; i < numberOfFlows; i++) arraySet(deliveredPacketsFlows, i, 0);
-printf("Closing cicle %d at time %ld with %f delivered packets\n", lookAhead, time, deliveredPackets);
+//printf("Closing cicle %d at time %ld with %f delivered packets\n", lookAhead, time, deliveredPackets);
 				if (lookAhead > 1) {
 
 					meanTime = meanTime * (1 - alfa) + (time - oldTime) * alfa;
-					meanDelivery = meanDelivery * (1 - alfa) + (deliveredPackets - oldDeliveredPackets) * alfa;
-printf("Diff cicle: time %ld | delivered packets %f\n", time - oldTime, deliveredPackets - oldDeliveredPackets);
-printf("Mean cicle: time %f | delivered packets %f\n", meanTime, meanDelivery);
+					//meanDelivery = meanDelivery * (1 - alfa) + (deliveredPackets - oldDeliveredPackets) * alfa;
+//printf("Diff cicle: time %ld | delivered packets %f\n", time - oldTime, deliveredPackets - oldDeliveredPackets);
+//printf("Mean cicle: time %f | delivered packets %f\n", meanTime, meanDelivery);
+
+					//printf("Cicle - Mean time %.2f (Diff: %ld)\n", meanTime, time - oldTime);
+					for (int j = 0; j < numberOfFlows; j++){
+						float meanDPF = meanDeliveryPerFlow[j] * (1 - alfa) + (deliveredPacketsPerFlow[j] - oldDeliveredPacketsPerFlow[j]) * alfa;
+						//printf("FLOW %d - Mean delivered: %f (Diff: %f)\n", j, meanDPF, (deliveredPacketsPerFlow[j] - oldDeliveredPacketsPerFlow[j]));
+						//printf("Flow: %d - Mean Delivery: %ld - DPF: %ld - OLD DPF: %ld\n", j, (long) arrayGet(meanDeliveryPerFlow, j), (long) arrayGet(deliveredPacketsPerFlow, j), (long) arrayGet(oldDeliveredPacketsPerFlow, j));
+						meanDeliveryPerFlow[j] = meanDPF;
+						meanSentPerFlow[j] = meanSentPerFlow[j] * (1 - alfa) + ((long) arrayGet(permanentSentPacketsFlows,j) - oldSentPacketsPerFlow[j]) * alfa;
+						meanDelayFlows[j] = meanDelayFlows[j] + ((long) arrayGet(delayFlows,j) - oldDelayFlows[j]);
+					}
 				}
 				else {
 
 					meanTime = time;
-					meanDelivery = deliveredPackets;
+					//meanDelivery = deliveredPackets;
+					for (int j = 0; j < numberOfFlows; j++) {
+						meanDeliveryPerFlow[j] = deliveredPacketsPerFlow[j];
+						meanSentPerFlow[j] = (long) arrayGet(permanentSentPacketsFlows,j);
+						meanDelayFlows[j] = (long) arrayGet(delayFlows,j);
+					}
 				}
 				oldTime = time;
-				oldDeliveredPackets = deliveredPackets;
-				meanInterval = meanTime / meanDelivery; 
+				//oldDeliveredPackets = deliveredPackets;
+				//meanInterval = meanTime / meanDelivery; 
+				for (int j = 0; j < numberOfFlows; j++) {
+					oldDeliveredPacketsPerFlow[j] = deliveredPacketsPerFlow[j];
+					oldSentPacketsPerFlow[j] = (long) arrayGet(permanentSentPacketsFlows,j);	
+					oldDelayFlows[j] = (long) arrayGet(delayFlows,j);
+					r->meanIntervalPerFlow[j] = meanTime / meanDeliveryPerFlow[j];
+					//printf("FLOW: %d MEANDPF: %ld MEANIPF: %ld\n", j, arrayGet(meanDeliveryPerFlow, j), arrayGet(meanIntervalPerFlow,j));
+				}
 
 				lookAhead++;
 
-				if (lookAhead > 3) {
+				if (lookAhead > 30000) {
 
+					int intervalsSmallDiff = 1;
+					for (int j = 0; j < numberOfFlows; j++){
+						float meanIntervalRatio = oldMeanIntervalPerFlow[j] / r->meanIntervalPerFlow[j];
+						if(meanIntervalRatio < 0.99 && meanIntervalRatio > 1.01){
+							intervalsSmallDiff = 0;
+						}
+					} 
+
+					if (lookAhead > maxDeliveredPerFlow || intervalsSmallDiff) {
+printf("Search for cycle timed-out\n");
+						for (int j = 0; j < numberOfFlows; j++){
+
+							for (int f = 0; f < numberOfFlows; f++) {
+								//r->meanIntervalPerFlow[f] /= correctionFactors[f];
+								// r->packetsLossPerFlow[f] = 100 * (1 - (correctionFactors[f] * meanDeliveryPerFlow[f]) / meanSentPerFlow[f]);
+								r->packetsLossPerFlow[f] = 100 * (1 - (meanDeliveryPerFlow[f] / meanSentPerFlow[f]));	
+								r->delayFlows[f] = meanDelayFlows[f] / meanDeliveryPerFlow[f];	
+							}
+
+							printf("Flow: %d - Mean Delivery: %f - Mean Interval: %f\n", j, meanDeliveryPerFlow[j], r->meanIntervalPerFlow[j]);
+							//printf("Flow: %d - Mean Delivery: %ld - Mean Interval: %ld\n", j, (long) arrayGet(meanDeliveryPerFlow, j), (long) arrayGet(meanIntervalPerFlow, j));
+						}
+						break ;
+					}
+
+					/*
 					if (lookAhead > maxDeliveredPerFlow || (oldMeanInterval / meanInterval > 0.99 && oldMeanInterval / meanInterval < 1.01)) {
 printf("Search for cycle timed-out\n");
 printf("meanInterval = %f\n", meanInterval);
 						break ;
 					}
-
+					*/
 				}
 
-				oldMeanInterval = meanInterval;
+				//oldMeanInterval = meanInterval;
+				for (int j = 0; j < numberOfFlows; j++) oldMeanIntervalPerFlow[j] = r->meanIntervalPerFlow[j];
 
 			}
 //#endif
-		}
-		else {
+		} else {
 
 			if (targetTime <= time) {
-
-printf("Found perfect solution. Cicle between %lu and %lu\n", stateGetCurrentTime(oldState), time);
+				printf("Found perfect solution. Cicle between %lu and %lu\n", stateGetCurrentTime(oldState), time);
 				if (deliveredPackets) {
 
 					for (int f = 0; f < numberOfFlows; f++){ 
 						double deliveredPacketsFlowsBetweenStates = ((float) (arrayGet(permanentDeliveredPacketsFlows,f) - arrayGet(stateGetDeliveredPacketsFlows(oldState),f)));
 						long sentPacketsFlowsBetweenStates = (long) (arrayGet(permanentSentPacketsFlows,f) - arrayGet(stateGetSentPacketsFlows(oldState),f));
-						
-						double packetsLossFlows = 1 - deliveredPacketsFlowsBetweenStates / sentPacketsFlowsBetweenStates;
-						
+
 						//printf("lossPacketsFlowsBetweenStates = %d ,  deliveredPacketsFlowsBetweenStates = %f\n", lossPacketsFlowsBetweenStates, deliveredPacketsFlowsBetweenStates);
-						printf("Flow %d, deliveredPacketsFlowsBetweenStates = %f\n", f, deliveredPacketsFlowsBetweenStates);
+						printf("Flow %d, deliveredPacketsFlowsBetweenStates = %.0f\n", f, deliveredPacketsFlowsBetweenStates);
 						if (deliveredPacketsFlowsBetweenStates != 0){
-							//r->meanIntervalFlow[f] = ((float) (stateGetCurrentTime(state) - stateGetCurrentTime(oldState))) / deliveredPacketsFlowsBetweenStates;
-							//r->packetsLossFlows[f] = 100 * packetsLossFlows;
-							//r->delayFlows[f]= (long) (arrayGet(stateGetDelayFlows(state),f) - arrayGet(stateGetDelayFlows(oldState),f))/deliveredPacketsFlowsBetweenStates;
+
+							float timeBetweenStates = ((float) (time - stateGetCurrentTime(oldState)));
+
+							r->meanIntervalPerFlow[f] = timeBetweenStates / deliveredPacketsFlowsBetweenStates;
+							r->packetsLossPerFlow[f] = 100 * (1 - deliveredPacketsFlowsBetweenStates / sentPacketsFlowsBetweenStates);
+							r->delayFlows[f] = ((long) delayFlows - ((long) arrayGet(stateGetDelayFlows(oldState),f))) / deliveredPacketsFlowsBetweenStates;
+							//long d = ((long) delayFlows - ((long) arrayGet(stateGetDelayFlows(oldState),f))) / deliveredPacketsFlowsBetweenStates;
 
 							//printf("Current STATE Time: %f\n", (float) stateGetCurrentTime(state));
 							//printf("Last saved STATE Time: %f\n", (float) stateGetCurrentTime(oldState));
 
-							printf(">>>> SentPacketsFlowsBetweenStates = %ld (%ld-%ld)\n", sentPacketsFlowsBetweenStates, (long) arrayGet(permanentSentPacketsFlows,f), (long) arrayGet(stateGetSentPacketsFlows(oldState),f));
-							printf(">>>> DeliveredPacketsFlowsBetweenStates = %f (%ld-%ld)\n", deliveredPacketsFlowsBetweenStates, (long) arrayGet(permanentDeliveredPacketsFlows,f), (long) arrayGet(stateGetDeliveredPacketsFlows(oldState),f));
-							printf(">>>> TimeBetweenStates = %.1f (%.1f - %.1f)\n", ((float) (time - stateGetCurrentTime(oldState))), (float) time, (float) stateGetCurrentTime(oldState));
+							r->optimal->packetSentBetweenStates[f] = sentPacketsFlowsBetweenStates;
+							r->optimal->packetDeliveredBetweenStates[f] = deliveredPacketsFlowsBetweenStates;
+							r->optimal->timeBetweenStates[f] = timeBetweenStates;
 
+							printf(">>>> MeanIntervalPerFlow = %f\n", r->meanIntervalPerFlow[f]);
+
+							printf(">>>> SentPacketsFlowsBetweenStates = %ld (%ld-%ld)\n", sentPacketsFlowsBetweenStates, (long) arrayGet(permanentSentPacketsFlows,f), (long) arrayGet(stateGetSentPacketsFlows(oldState),f));
+							printf(">>>> DeliveredPacketsFlowsBetweenStates = %.0f (%ld-%ld)\n", deliveredPacketsFlowsBetweenStates, (long) arrayGet(permanentDeliveredPacketsFlows,f), (long) arrayGet(stateGetDeliveredPacketsFlows(oldState),f));
+							printf(">>>> TimeBetweenStates = %.0f (%.0f - %.0f)\n", timeBetweenStates, (float) time, (float) stateGetCurrentTime(oldState));
+						} else {
+						    r->meanIntervalPerFlow[f] = GRAPH_INFINITY;
+							r->packetsLossPerFlow[f] = 100; // None delivered, All packets lost.
+							r->delayFlows[f] = 0;
 						}
-						// else {
-						//	r->meanIntervalFlow[f] = GRAPH_INFINITY;
-						//	r->packetsLossFlows[f] = 100;
-						//	r->delayFlows[f]=0;
-						// }
 						
 //printf("meanIntervalFlow = %f\n", r->meanIntervalFlow[f]);
 //printf("meanIntervalFlowPermanent = %f\n",(float) (time/correctionFactors[f]/(long)arrayGet(permanentDeliveredPacketsFlows, f)));
 			
 					}
 
-
+					/*
 					printf("DeliveredPackets: new = %f old = %f\n", deliveredPackets, stateGetDeliveredPackets(oldState));
 					double deliveredPacketsBetweenStates = ((float) (deliveredPackets - stateGetDeliveredPackets(oldState)));
 					if (deliveredPacketsBetweenStates != 0)
@@ -1360,6 +1459,7 @@ printf("Found perfect solution. Cicle between %lu and %lu\n", stateGetCurrentTim
 
 							meanInterval = GRAPH_INFINITY;
 					}
+					*/
 //printf("DeliveredPackets = %f, deliveredPacketsBetweenStates = %f\n", deliveredPackets, deliveredPacketsBetweenStates);
 				}
 				else 
@@ -1368,8 +1468,9 @@ printf("Found perfect solution. Cicle between %lu and %lu\n", stateGetCurrentTim
 				free(state);
 				stateFree(oldState);
 				free(oldState);
-printf("DeliveredPackets = %f\n", deliveredPackets);
-printf("meanInterval = %f\n", meanInterval);
+
+//printf("DeliveredPackets = %f\n", deliveredPackets);
+//printf("meanInterval = %f\n", meanInterval);
 
 				break ;
 			}
@@ -1419,7 +1520,7 @@ printf("meanInterval = %f\n", meanInterval);
 	/*
 	 * Return the average interval.
 	 */
-	return(meanInterval);
+	return(r);
 }
 		
 

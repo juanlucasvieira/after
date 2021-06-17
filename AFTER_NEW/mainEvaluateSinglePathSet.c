@@ -14,6 +14,7 @@
 #include "list.h"
 #include "array.h"
 #include "simulationh2.h"
+#include "memory.h"
 
 #include "heuristics.h"
 #include "dijkstra.h"
@@ -28,7 +29,7 @@ int main(int argc, char ** argv) {
 	t_graph * graph;
 	t_list * parsedPathList;
 	t_array * currentPaths;
-	float currentCost;
+	t_return * r;
 	t_list * parsedPath;
 	t_array * newPath;
 	struct rusage usage;
@@ -45,6 +46,8 @@ int main(int argc, char ** argv) {
 		fprintf(stderr, "Use: %s <input>\n", argv[0]);
 		exit(1);
 	}
+
+	MALLOC(r, sizeof(t_return));
 
 	graph = parserParse(argv[1], & parsedPathList, & flt, & ftx);
 
@@ -95,13 +98,17 @@ int main(int argc, char ** argv) {
 fflush(stdout);
 #endif
 
+
 	printf("Starting Simulation...\n");
 
-	currentCost = simulationSimulate(graph, currentPaths, flowTimes, txDurations);
+	r = simulationSimulate(graph, currentPaths, flowTimes, txDurations);
 
 	getrusage(RUSAGE_SELF, & usage);
 	printf("Done in %.6f\n", usage.ru_utime.tv_sec + usage.ru_utime.tv_usec / 1.0e6);
-	printf("%.2f\n", currentCost / GRAPH_MULTIPLIER);
+	for (j = 0; j < i; j++) {
+		printf("Flow %d cost: %.2f\n", j, r->meanIntervalPerFlow[j]);
+	}
+	//printf("%.2f\n", currentCost / GRAPH_MULTIPLIER);
 	return(0);
 }
 

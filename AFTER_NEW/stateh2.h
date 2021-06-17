@@ -47,6 +47,7 @@ t_array * stateGetDeliveredPacketsFlows(t_state * state);
 void stateSetSentPacketsFlows(t_state * state, t_array * sentPacketsFlows);
 t_array * stateGetSentPacketsFlows(t_state * state);
 void stateSetDelayFlows(t_state * state, t_array * delayFlows);
+t_array * stateGetDelayFlows(t_state * state);
 
 #endif
 
