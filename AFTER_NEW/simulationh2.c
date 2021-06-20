@@ -865,8 +865,9 @@ printf("Airtime = %lu, numberOfRetries = %hhu, backoffUnit = %f, tmp = %f\n", ai
 						 * Yes. Update the number of delivered packets and
 						 * free the packet.
 						 */
-						arrayInc(permanentDeliveredPacketsFlows, packet->flow);
-						// printf("Packet of Flow %d delivered. (Total Delivered:%d)\n",packet->flow, arrayGet(permanentDeliveredPacketsFlows, packet->flow));
+						//arrayInc(permanentDeliveredPacketsFlows, packet->flow);
+						arraySet(permanentDeliveredPacketsFlows, packet->flow, ((long) (packet->deliveryProbability * GRAPH_MULTIPLIER)) + ((long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
+						printf("Packet of Flow %d delivered with probability %f. (Total Delivered:%f)\n", packet->flow, packet->deliveryProbability, ((long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)) / GRAPH_MULTIPLIER);
 
 						arraySet(permanentSentPacketsFlows, packet->flow, packet->id);
 						// printf("Packet of Flow %d sent. (Total Sent:%d)\n",packet->flow, arrayGet(permanentSentPacketsFlows, packet->flow));
@@ -1413,11 +1414,12 @@ printf("meanInterval = %f\n", meanInterval);
 				if (deliveredPackets) {
 
 					for (int f = 0; f < numberOfFlows; f++){ 
-						double deliveredPacketsFlowsBetweenStates = ((float) (arrayGet(permanentDeliveredPacketsFlows,f) - arrayGet(stateGetDeliveredPacketsFlows(oldState),f)));
+						double deliveredPacketsFlowsBetweenStates = (((long) arrayGet(permanentDeliveredPacketsFlows,f)) / (float) GRAPH_MULTIPLIER) - (((long) arrayGet(stateGetDeliveredPacketsFlows(oldState),f)) / (float) GRAPH_MULTIPLIER);
 						long sentPacketsFlowsBetweenStates = (long) (arrayGet(permanentSentPacketsFlows,f) - arrayGet(stateGetSentPacketsFlows(oldState),f));
 
 						//printf("lossPacketsFlowsBetweenStates = %d ,  deliveredPacketsFlowsBetweenStates = %f\n", lossPacketsFlowsBetweenStates, deliveredPacketsFlowsBetweenStates);
-						printf("Flow %d, deliveredPacketsFlowsBetweenStates = %.0f\n", f, deliveredPacketsFlowsBetweenStates);
+						//printf("Flow %d, deliveredPacketsFlowsBetweenStates = %.0f\n", f, deliveredPacketsFlowsBetweenStates);
+						printf("Flow %d:\n", f);
 						if (deliveredPacketsFlowsBetweenStates != 0){
 
 							float timeBetweenStates = ((float) (time - stateGetCurrentTime(oldState)));
@@ -1437,7 +1439,7 @@ printf("meanInterval = %f\n", meanInterval);
 							printf(">>>> MeanIntervalPerFlow = %f\n", r->meanIntervalPerFlow[f]);
 
 							printf(">>>> SentPacketsFlowsBetweenStates = %ld (%ld-%ld)\n", sentPacketsFlowsBetweenStates, (long) arrayGet(permanentSentPacketsFlows,f), (long) arrayGet(stateGetSentPacketsFlows(oldState),f));
-							printf(">>>> DeliveredPacketsFlowsBetweenStates = %.0f (%ld-%ld)\n", deliveredPacketsFlowsBetweenStates, (long) arrayGet(permanentDeliveredPacketsFlows,f), (long) arrayGet(stateGetDeliveredPacketsFlows(oldState),f));
+							printf(">>>> DeliveredPacketsFlowsBetweenStates = %.4f (%.4f-%.4f)\n", deliveredPacketsFlowsBetweenStates, (((long) arrayGet(permanentDeliveredPacketsFlows,f)) / (float) GRAPH_MULTIPLIER) , (((long) arrayGet(stateGetDeliveredPacketsFlows(oldState),f)) / (float) GRAPH_MULTIPLIER));
 							printf(">>>> TimeBetweenStates = %.0f (%.0f - %.0f)\n", timeBetweenStates, (float) time, (float) stateGetCurrentTime(oldState));
 						} else {
 						    r->meanIntervalPerFlow[f] = GRAPH_INFINITY;
