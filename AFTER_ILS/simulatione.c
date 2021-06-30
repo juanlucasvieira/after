@@ -31,7 +31,11 @@ typedef struct {
 } t_packet;
 
 int simulationConflictNodeIndex(int * linkIndexBase, int pathIndex, int linkIndex) {
-
+	//printf("Flow: %d, Hop: %d, linkIndexBase: %d [",pathIndex,linkIndex,linkIndexBase[pathIndex]);
+	for (int i = 0; i < arrayLength(linkIndexBase); i++) {
+		//	printf("%d,",linkIndexBase[i]);
+	}
+	//printf("] %d\n",linkIndexBase[pathIndex] + linkIndex);
 	return(linkIndexBase[pathIndex] + linkIndex);
 }
 
@@ -123,7 +127,7 @@ void queuesAddPacket(t_queues * queues, t_packet * packet, int node) {
 			}
 		}
 
-//		listDelLastWithData(queues->packets[node]);
+		listDelLastWithData(queues->packets[node]);
 	}
 
 	listAdd(queues->packets[node], packet);
@@ -201,6 +205,7 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 		path1 = arrayGet(paths, i);
 		linkIndexBase[i] = numberOfLinks;
 		numberOfLinks += (arrayLength(path1) - 1);
+		printf("linkIndexBase[%d]:%d\n",i,linkIndexBase[i]);
 	}
 
 	conflict = graphNew(numberOfLinks);
@@ -208,18 +213,20 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 	for (i = 0; i < arrayLength(paths); i++) {
 
 		path1 = arrayGet(paths, i);
+		//printf("Path1 %d: [", i);
 		for (j = 0; j < arrayLength(path1) - 1; j++) {
 
 			head1 = (long) arrayGet(path1, j);
 			tail1 = (long) arrayGet(path1, j+1);
+			//printf("%d<->%d,",head1,tail1);
 			for (k = i; k < arrayLength(paths); k++) {
-
+				//printf("Path2 %d: [", i);
 				path2 = arrayGet(paths, k);
 				for (l = (k == i) ? j : 0; l < arrayLength(path2) - 1; l++) {
 
 					head2 = (long) arrayGet(path2, l);
 					tail2 = (long) arrayGet(path2, l+1);
-
+					//printf("%d<->%d,",head2,tail2);
 					if (graphGetCost(graph, head1, head2) < GRAPH_INFINITY) {
 
 						graphAddLink(conflict, 
@@ -266,8 +273,10 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 							1);
 					}
 				}
+				//printf("]\n");
 			}
 		}
+		//printf("]\n");
 	}
 
 //printf("Conflict graph:\n\n");
@@ -380,10 +389,10 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 //printf("%ld ", (long) arrayGet(arrayGet(paths, i), j));
 			lastNode = (long) arrayGet(arrayGet(paths, i), j - 1);
 			node = (long) arrayGet(arrayGet(paths, i), j);
-			tmp = 1 - 100.0/graphGetCost(graph, lastNode, node);
+			tmp = 1 - 100.0/graphGetCost(graph, lastNode, node); // (1 - d_a->b) (i.e., 1 minus delivery prob. of link a->b)
 			if (tmp > 0)
 				correctionFactors[i] *= (1 - exp(4 * log(tmp)));
-
+			printf("COST: %f,TMP?: %f, Correction Factor: %f\n", (float) graphGetCost(graph, lastNode, node), (float) tmp, correctionFactors[i]);
 			arrayInc(flowsPerNode, node);
 			if ((long) arrayGet(flowsPerNode, node) > maxFlowsPerNode) maxFlowsPerNode = (long) arrayGet(flowsPerNode, node);
 		}
@@ -399,7 +408,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	 */
 	MALLOC(linkIndexBase, sizeof(int) * numberOfFlows);
 	conflict = simulationConflictGraph(graph, paths, linkIndexBase);
-//graphPrint(conflict);
+	graphPrint(conflict);
 	/*
 	 * Allocate queueing information.
 	 */
@@ -477,7 +486,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 		 * Is the necessary link blocked?
 		 */
 		if (arrayGet(blockedLinks, simulationConflictNodeIndex(linkIndexBase, i, 0))) {
-
+			printf("Link Blocked: %d - Flow %d - Hop %d\n", simulationConflictNodeIndex(linkIndexBase, i, 0), i, 0); 
+				
 			/*
 			 * Yes, packet stays in hop 0.
 			 */
@@ -525,7 +535,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 
 			/* Schedule*/
-			if(delta> arrayGet(scheduleFlowTime,i)){
+			if(delta > arrayGet(scheduleFlowTime,i)){
 				delta = arrayGet(scheduleFlowTime,i);
 			}
 			
@@ -769,7 +779,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 * Node is stored as node + 1 to avoid NULL values.
 			 */
 			node--;
-//printf("Node %d\n", node);
+//			printf("Node %d\n", node);
 			/* 
 			 * Always take the first packet of the node's buffer.
 			 */
@@ -779,7 +789,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 * Is the necessary link blocked?
 			 */
 			if (arrayGet(blockedLinks, simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop))) {
-
+				printf("Waiting Node Link Blocked: %d - Flow %d - Hop %d\n", simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop), packet->flow, packet->currentHop); 
 				/*
 				 * Place a block on the priorityBlock.
 				 */
@@ -795,6 +805,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				 */
 
 				nodeQueue = queuesNodeQueue(queues, node);
+				printf("Node %d has %d packets in its queue\n", node, listLength(nodeQueue));
 				for (packet = listBegin(nodeQueue); packet; packet = listNext(nodeQueue)) 
 					stateAddBuffer(state, simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop));
 //printf("Here at line %d: ", __LINE__);
@@ -808,7 +819,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 * is the link priority blocked?
 			 */
 			if (arrayGet(priorityBlockedLinks, simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop))) {
-
+				printf("Priority Link Blocked: %d - Flow %d - Hop %d\n", simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop), packet->flow, packet->currentHop); 
 				/*
 				 * Place a block on the priorityBlock.
 				 */
@@ -864,7 +875,9 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			
 			/* Schedule (time MMC)*/
 			
-			if (packet->currentHop == 0 && packet->flow == 0 && time>= mmcFlowTime*countSave){ 
+			//if (packet->currentHop == 0 && packet->flow == 0 && time>= mmcFlowTime*countSave){ 
+			if (packet->currentHop == 0 && packet->flow == 0){ 
+			//if (packet->currentHop == 0){ 
 				//printf("needsave\n");
 				haveToSaveState = 1;
 				countSave++;
@@ -880,7 +893,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			packet->currentHop = -(packet->currentHop + 1);
 
 			stateAddTransmission(state, simulationConflictNodeIndex(linkIndexBase, packet->flow, -packet->currentHop - 1), packet->ETA);
-//printf("time %.2f: transmiting packet between %d and %d\n", time, (long) arrayGet(path, packet->currentHop), (long) arrayGet(path, packet->currentHop + 1));
+			//printf("time %.2f: transmiting packet between %d and %d\n", time, (long) arrayGet(path, -packet->currentHop - 1), (long) arrayGet(path, -packet->currentHop ));
+			printf(">>> flow %d - transmitting packet between %d and %d\n", packet->flow, (long) arrayGet(path, -packet->currentHop - 1), (long) arrayGet(path, -packet->currentHop ));
 			/*
 			 * Move the packet to 
 			 * the onTransmission list.
@@ -992,8 +1006,9 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 //}
 //printf("At " WEIGHT_FORMAT ":", time);
 //statePrint(state);
+			printf("Saving state Hash:%d. Time:%d\n", state->hash, state->currentTime);
 			oldState = stateLookupAndStore(state, stateStorage);
-
+			
 			if (oldState != NULL) {
 printf("Found perfect solution\n");
 				correctionFactor = 0;
@@ -1017,15 +1032,18 @@ printf("Found perfect solution\n");
 						
 						//printf("lossPacketsFlowsBetweenStates = %d ,  deliveredPacketsFlowsBetweenStates = %f\n", lossPacketsFlowsBetweenStates, deliveredPacketsFlowsBetweenStates);
 //if (deliveredPacketsFlowsBetweenStates<0) printf("deliveredPacketsFlowsBetweenStates = %f\n", deliveredPacketsFlowsBetweenStates);
-					
+						printf("Flow %d, deliveredPacketsFlowsBetweenStates = %f\n", f, deliveredPacketsFlowsBetweenStates);
 						if (deliveredPacketsFlowsBetweenStates != 0){
 							r->meanIntervalFlow[f] = ((float) (stateGetCurrentTime(state) - stateGetCurrentTime(oldState))) / deliveredPacketsFlowsBetweenStates;
 							r->packetsLossFlows[f] = 100* packetsLossFlows;
 							r->delayFlows[f]=(long) (arrayGet(stateGetDelayFlows(state),f) - arrayGet(stateGetDelayFlows(oldState),f))/deliveredPacketsFlowsBetweenStates;
-							
-							printf("sendedPacketsFlowsBetweenStates = %ld (%ld-%ld)\n", sendedPacketsFlowsBetweenStates, (long) arrayGet(stateGetSendedPacketsFlows(state),f),(long)arrayGet(stateGetSendedPacketsFlows(oldState),f));
-							printf("deliveredPacketsFlowsBetweenStates = %f (%ld-%ld)\n", deliveredPacketsFlowsBetweenStates, (long) arrayGet(stateGetDeliveredPacketsFlows(state),f),(long)arrayGet(stateGetDeliveredPacketsFlows(oldState),f));
-							printf("TimeBetweenStates = %ld (%ld-%ld)\n", ((float) (stateGetCurrentTime(state) - stateGetCurrentTime(oldState))), (long) stateGetCurrentTime(state),(long)stateGetCurrentTime(oldState));
+
+							//printf("Current STATE Time: %f\n", (float) stateGetCurrentTime(state));
+							//printf("Last saved STATE Time: %f\n", (float) stateGetCurrentTime(oldState));
+
+							printf("sendedPacketsFlowsBetweenStates = %ld (%ld-%ld)\n", sendedPacketsFlowsBetweenStates, (long) arrayGet(stateGetSendedPacketsFlows(state),f), (long)arrayGet(stateGetSendedPacketsFlows(oldState),f));
+							printf("deliveredPacketsFlowsBetweenStates = %f (%ld-%ld)\n", deliveredPacketsFlowsBetweenStates, (long) arrayGet(stateGetDeliveredPacketsFlows(state),f), (long)arrayGet(stateGetDeliveredPacketsFlows(oldState),f));
+							printf("TimeBetweenStates = %.1f (%.1f - %.1f)\n", ((float) (stateGetCurrentTime(state) - stateGetCurrentTime(oldState))), (float) stateGetCurrentTime(state), (float)stateGetCurrentTime(oldState));
 
 							
 							//printf("delay %ld %ld\n", (long)arrayGet(stateGetDelayFlows(state),f), (long)arrayGet(stateGetDelayFlows(oldState),f));
@@ -1065,6 +1083,7 @@ printf("Found perfect solution\n");
 			else {
 
 				numberOfStates++;
+				printf("Number of States: %d\n",numberOfStates);
 #define MAX_NUMBER_OF_STATES	1000
 				if (numberOfStates >= MAX_NUMBER_OF_STATES) {
 				
@@ -1076,29 +1095,31 @@ printf("Found perfect solution\n");
 			
 		}
 		else {
-
+			printf("State not saved: ");
+			statePrint(state);
 			stateFree(state);
 			free(state);
 		}
 
 		/*
 		 * Check if our time constraint has been reached.
+		 * (Checks if each flow has delivered at least one packet)
 		 */
 		for (i = 0; i < numberOfFlows; i++) {
-
+			printf("Flow %d: %d pkts delivered\n",i,(unsigned long) arrayGet(deliveredPacketsFlows, i));
 			if ((unsigned long) arrayGet(deliveredPacketsFlows, i) < 1) break ;
 		}
 
 		/*Schedule (MMC Time)*/
-		if (i == numberOfFlows && time>= mmcFlowTime*countSave) {
+		//if (i == numberOfFlows && time>= mmcFlowTime*countSave) {
+		if (i == numberOfFlows) {	
 			
-			
-				
+			// Reset 
 			for (i = 0; i < numberOfFlows; i++) arraySet(deliveredPacketsFlows, i, 0);
 			
 			
 			
-//printf("Closing cicle %d at time %d with %d delivered packets\n", lookAhead, time, deliveredPackets);
+			printf("Closing cicle %d at time %d with %d delivered packets\n", lookAhead, time, deliveredPackets);
 			if (lookAhead > 1) {
 
 				meanTime = meanTime * (1 - alfa) + (time - oldTime) * alfa;
@@ -1141,8 +1162,8 @@ printf("Found perfect solution\n");
 			}
 			
 			lookAhead++;
-
-			if (lookAhead > 3) {
+			printf("Lookahead: %d\n",lookAhead);
+			if (lookAhead > 50000) {
 
 				if (lookAhead > maxDeliveredPerFlow || (oldMeanInterval / meanInterval > 0.99 && oldMeanInterval / meanInterval < 1.01)) {
 //printf("Search for cycle timed-out\n");
