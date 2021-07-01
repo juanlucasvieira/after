@@ -350,6 +350,12 @@ void stateFree(t_state * state) {
 	free(state->bufferList);
 	free(state->times);
 	free(state->waitingSince);
+	arrayFree(state->deliveredPacketsFlows);
+	free(state->deliveredPacketsFlows);
+	arrayFree(state->sentPacketsFlows);
+	free(state->sentPacketsFlows);
+	arrayFree(state->delayFlows);
+	free(state->delayFlows);
 }
 
 void stateStorageFreeWithData(t_stateStorage * stateStorage) {

@@ -1492,6 +1492,26 @@ printf("meanInterval = %f\n", meanInterval);
 		free(packet);
 	}
 
+	free(deliveredPacketsPerFlow);
+	free(oldDeliveredPacketsPerFlow);
+	free(meanDeliveryPerFlow);
+	free(oldMeanIntervalPerFlow);
+	free(meanSentPerFlow);
+	free(oldSentPacketsPerFlow);
+	free(meanDelayFlows);
+	free(oldDelayFlows);
+
+	arrayFree(permanentDeliveredPacketsFlows);
+	free(permanentDeliveredPacketsFlows);
+	arrayFree(permanentSentPacketsFlows);
+	free(permanentSentPacketsFlows);
+
+	arrayFree(delayFlows);
+	free(delayFlows);
+	arrayFree(idPacketFlows);
+	free(idPacketFlows);
+
+
 	free(backoffUnit);
 	free(numberOfRetries);
 	arrayFree(backoff);
