@@ -1159,8 +1159,8 @@ printf("Airtime = %lu, numberOfRetries = %hhu, backoffUnit = %f, tmp = %f\n", ai
 			/*
 			 * If there is a coding partner, do the same with it.
 			 */
-			if (codedPacket) {
-
+			//if (codedPacket) {
+			if (0) {
 				tmp = sqrt((double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, (long) arrayGet(path, -packet->currentHop - 1),
 				                                        (long) arrayGet(path, -packet->currentHop)));
 				packet->deliveryProbability *= tmp * successProb1;

@@ -10,7 +10,7 @@
             "type": "cppdbg",
             "request": "launch",
             "program": "/home/juan/after/AFTER_NEW/evaluateSinglePathSetH2",
-            "args": ["teste.top"],
+            "args": ["teste_new.top"],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
             "environment": [],

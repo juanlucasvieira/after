@@ -10,9 +10,10 @@
 #include "array.h"
 
 typedef enum {
-
+	TOKEN_STATIONS_KEYWORD,
+	TOKEN_APS_KEYWORD,
 	TOKEN_LINKS_KEYWORD,
-	TOKEN_PATHS_KEYWORD,
+	TOKEN_FLOWS_KEYWORD,
 	TOKEN_END_PATH,
 	TOKEN_INTEGER,
 	TOKEN_REAL,
@@ -137,7 +138,9 @@ t_token parserNextToken(FILE * in, char ** secToken) {
 					ungetc(ch, in);
 					if (IS_LINEBREAK(ch)) currLine--;
 					if (!strcmp(usefullString, "Links")) return(TOKEN_LINKS_KEYWORD);
-					if (!strcmp(usefullString, "Paths")) return(TOKEN_PATHS_KEYWORD);
+					if (!strcmp(usefullString, "Flows")) return(TOKEN_FLOWS_KEYWORD);
+					if (!strcmp(usefullString, "Stations")) return(TOKEN_STATIONS_KEYWORD);
+					if (!strcmp(usefullString, "APs")) return(TOKEN_APS_KEYWORD);
 
 					return(TOKEN_ERROR);
 				}
@@ -174,7 +177,7 @@ t_token parserNextToken(FILE * in, char ** secToken) {
 	}
 }
 
-t_graph * parserParse(char * filename, t_list ** paths, t_list ** flt, t_list ** ftx) {
+t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** paths, t_list ** flt, t_list ** ftx) {
 
 	int state;
 	char * secToken = NULL;
@@ -183,6 +186,7 @@ t_graph * parserParse(char * filename, t_list ** paths, t_list ** flt, t_list **
 	int end = 0;
 	int n_nodes = 0;
 	int * destNode;
+	int * staNode, * apNode;
 	struct {
 
 		int linkHead;
@@ -194,6 +198,9 @@ t_graph * parserParse(char * filename, t_list ** paths, t_list ** flt, t_list **
 	t_list * newPath;
 	int * flowTime;
 	int * txTime;
+
+	* stas = listNew();
+	* aps = listNew();
 
 	* paths = listNew();
 	* flt = listNew();
@@ -222,12 +229,25 @@ t_graph * parserParse(char * filename, t_list ** paths, t_list ** flt, t_list **
 					break ;
 				}
 
-				if (t == TOKEN_PATHS_KEYWORD) {
+				if (t == TOKEN_FLOWS_KEYWORD) {
 
 					newPath = listNew();
 					listAdd(* paths, newPath);
 
 					state = 2;
+					break ;
+				}
+
+				if (t == TOKEN_STATIONS_KEYWORD) {
+
+					state = 8;
+					break ;
+
+				}
+
+				if (t == TOKEN_APS_KEYWORD) {
+
+					state = 9;
 					break ;
 				}
 
@@ -253,7 +273,14 @@ t_graph * parserParse(char * filename, t_list ** paths, t_list ** flt, t_list **
 					break ;
 				}
 
-				if (t == TOKEN_PATHS_KEYWORD) {
+				if (t == TOKEN_STATIONS_KEYWORD) {
+
+					state = 8;
+					break ;
+
+				}
+
+				if (t == TOKEN_FLOWS_KEYWORD) {
 
 					newPath = listNew();
 					listAdd(* paths, newPath);
@@ -402,6 +429,107 @@ t_graph * parserParse(char * filename, t_list ** paths, t_list ** flt, t_list **
 
 				fclose(in);
 				fprintf(stderr, "Error at line %d: expected packet TX duration.\n", currLine);
+				exit(-9);
+			
+			case 8:
+
+				if (t == TOKEN_INTEGER) {
+
+					MALLOC(staNode, sizeof(int));
+					* staNode = atoi(secToken);
+					listAdd(* stas, staNode);
+
+					state = 8;
+					break ;
+				}
+
+				if (t == TOKEN_LINKS_KEYWORD) {
+
+					state = 1;
+					break ;
+
+				}
+
+				if (t == TOKEN_APS_KEYWORD) {
+
+					state = 9;
+					break ;
+
+				}
+
+				if (t == TOKEN_STATIONS_KEYWORD) {
+
+					state = 8;
+					break ;
+				}
+
+				if (t == TOKEN_FLOWS_KEYWORD) {
+
+					newPath = listNew();
+					listAdd(* paths, newPath);
+
+					state = 2;
+					break ;
+				}
+
+				if (t == TOKEN_EOF) {
+
+					end = 1;
+					break ;
+				}
+
+				fclose(in);
+				fprintf(stderr, "Error at line %d: expected node identifier, keyword or EOF.\n", currLine);
+				exit(-8);
+
+			case 9:
+
+				if (t == TOKEN_INTEGER) {
+
+					MALLOC(apNode, sizeof(int));
+					* apNode = atoi(secToken);
+					listAdd(* aps, apNode);
+
+					state = 9;
+					break ;
+				}
+
+				if (t == TOKEN_LINKS_KEYWORD) {
+
+					state = 1;
+					break ;
+				}
+
+				if (t == TOKEN_APS_KEYWORD) {
+
+					state = 9;
+					break ;
+
+				}
+
+				if (t == TOKEN_STATIONS_KEYWORD) {
+
+					state = 8;
+					break ;
+				}
+
+				if (t == TOKEN_EOF) {
+
+					end = 1;
+					break ;
+				}
+
+				if (t == TOKEN_FLOWS_KEYWORD) {
+
+					newPath = listNew();
+					listAdd(* paths, newPath);
+
+					state = 2;
+					break ;
+				}
+
+				fclose(in);
+				fprintf(stderr, "Error at line %d: expected node identifier, keyword or EOF.\n", currLine);
 				exit(-9);
 		}
 	}
