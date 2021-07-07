@@ -61,6 +61,8 @@ int graphSize(t_graph * graph) {
 
 t_weight graphGetCost(t_graph * graph, int src, int dst) {
 
+	if(graphIsDisabled(graph,src,dst)) return GRAPH_INFINITY;
+
 	return(graph->adj[src][dst]);
 }
 
@@ -85,7 +87,16 @@ void graphFree(t_graph * graph) {
 
 void graphDisableLink(t_graph * graph, int src, int dst) {
 
-	setAdd(graph->neighborDisabled[src], dst);
+	int * neighbor;
+	for (neighbor = listBegin(graph->neighborhood[src]); neighbor; neighbor = listNext(graph->neighborhood[src])) {
+		
+		if (dst == (int) * neighbor){
+			//printf("Removing neighbor %d from node %d\n", (int) * neighbor, src);
+			listDel(graph->neighborhood[src], neighbor); //Remove disabled link from neighborhood
+			setAdd(graph->neighborDisabled[src], dst);
+		}
+	}
+	
 }
 
 void graphDisableNode(t_graph * graph, int node) {
@@ -103,9 +114,16 @@ void graphDisableNode(t_graph * graph, int node) {
 void graphReenableAll(t_graph * graph) {
 
 	int i;
-
 	for (i = 0; i < graph->numberOfNodes; i++) {
-	
+		t_list * disabledElements = setGetElements(graph->neighborDisabled[i]);
+		for (int disabledNeighbor = listBegin(disabledElements); disabledNeighbor; disabledNeighbor = listNext(disabledElements)) {
+			//printf("Adding neighbor %d on node %d\n", disabledNeighbor - 1, i);
+			int * node;
+			MALLOC(node, sizeof(int));
+			* node = disabledNeighbor - 1;
+			listAdd(graph->neighborhood[i], node);
+		}
+		listFree(disabledElements);
 		setClear(graph->neighborDisabled[i]);
 	}
 }
@@ -124,10 +142,10 @@ void graphPrint(t_graph * graph) {
 	for (i = 0; i < graph->numberOfNodes; i++) {
 		for (j = 0; j < graph->numberOfNodes; j++) {
 
-			if (graph->adj[i][j] == GRAPH_INFINITY)
+			if (graphGetCost(graph,i,j) == GRAPH_INFINITY)
 				printf("inf ");
 			else
-				printf(WEIGHT_FORMAT " ", graph->adj[i][j]);
+				printf(WEIGHT_FORMAT " ", graphGetCost(graph,i,j));
 		}
 		printf("\n");
 	}
@@ -136,7 +154,7 @@ void graphPrint(t_graph * graph) {
 	printf("Neighborhood:\n\n");
 	for (i = 0; i < graph->numberOfNodes; i++) {
 		printf("%d : ", i);
-		for (neighbor = listBegin(graph->neighborhood[i]); neighbor; neighbor = listNext(graph->neighborhood[i])) {
+		for (neighbor = listBegin(graphGetNeighbors(graph, i)); neighbor; neighbor = listNext(graphGetNeighbors(graph, i))) {
 
 			printf(" %d,", * neighbor);
 		}

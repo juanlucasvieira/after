@@ -206,6 +206,9 @@ t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** 
 	* flt = listNew();
 	* ftx = listNew();
 
+	t_array * ap_tuple = arrayNew(2);
+	int expect_channel = 1;
+
 	if ((in = fopen(filename, "r")) == 0) {
 		
 		fprintf(stderr, "Failed to open file '%s' for reading.\n", filename);
@@ -434,7 +437,7 @@ t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** 
 			case 8:
 
 				if (t == TOKEN_INTEGER) {
-
+					
 					MALLOC(staNode, sizeof(int));
 					* staNode = atoi(secToken);
 					listAdd(* stas, staNode);
@@ -482,13 +485,26 @@ t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** 
 				fprintf(stderr, "Error at line %d: expected node identifier, keyword or EOF.\n", currLine);
 				exit(-8);
 
-			case 9:
+			case 9: //AP
 
 				if (t == TOKEN_INTEGER) {
 
+					if(expect_channel){
+						expect_channel = 0;
+						arraySet(ap_tuple, 0, atoi(secToken));
+					} else {
+						expect_channel = 1;
+						arraySet(ap_tuple, 1, atoi(secToken));
+						t_array * ap_channel = arrayNew(arrayLength(ap_tuple));
+						arrayCopy(ap_channel, ap_tuple);
+						listAdd(* aps, ap_channel);
+					}
+
+					/*
 					MALLOC(apNode, sizeof(int));
 					* apNode = atoi(secToken);
 					listAdd(* aps, apNode);
+					*/
 
 					state = 9;
 					break ;
