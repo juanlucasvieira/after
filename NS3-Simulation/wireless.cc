@@ -27,6 +27,7 @@
 #include "ns3/wifi-mac-header.h"
 #include "ns3/wifi-net-device.h"
 #include "ns3/wifi-phy.h"
+#include "ns3/regular-wifi-mac.h"
 
 using namespace ns3;
 
@@ -74,6 +75,46 @@ CourseChange (std::string context, Ptr<const MobilityModel> model)
 
 std::map<std::string, LinkStats> linksStats;
 
+void MonitorPacketTxLoss(Ptr<const Packet> packet){
+  NS_LOG_UNCOND ("Packet Loss During Transmission!!");
+  std::cout << "Packet Loss During Transmission!!" << std::endl;
+} 
+
+ uint32_t
+ ContextToNodeId (std::string context)
+ {
+   std::string sub = context.substr (10);
+   uint32_t pos = sub.find ("/Device");
+   return atoi (sub.substr (0, pos).c_str ());
+ }
+
+ void
+ CwTrace (std::string context, uint32_t oldVal, uint32_t newVal)
+ {
+   std::cout << "CW time=" << Simulator::Now () << " node=" << ContextToNodeId (context) << " val=" << newVal << std::endl;
+ }
+ 
+  double boff_samples = 0.0;
+  double boff_Avg = 0.0;
+ void
+ BackoffTrace (std::string context, uint32_t newVal)
+ {
+   std::cout << "Backoff time=" << Simulator::Now () << " node=" << ContextToNodeId (context) << " val=" << newVal << std::endl;
+   boff_samples++;
+   boff_Avg += ((newVal - boff_Avg) / boff_samples);
+ }
+ void
+ PhyTxTrace (std::string context, Ptr<const Packet> p, double txPowerW)
+ {
+   std::cout << "PHY-TX-START time=" << Simulator::Now () << " node=" << ContextToNodeId (context) << " size=" << p->GetSize () << " " << txPowerW << std::endl;
+ }
+ 
+ void
+ PhyTxDoneTrace (std::string context, Ptr<const Packet> p)
+ {
+   std::cout << "PHY-TX-END time=" << Simulator::Now () << " node=" << ContextToNodeId (context) << " " << p->GetSize () << std::endl;
+ }
+
 void MonitorSniffRx (Ptr<const Packet> packet,
                      uint16_t channelFreqMhz,
                      WifiTxVector txVector,
@@ -83,7 +124,7 @@ void MonitorSniffRx (Ptr<const Packet> packet,
 
 {
   //packet->Print(std::cout);
-
+  //std::cout << "" << std::endl; 
   //staId = 0;
   //g_samples[staId]++;
   //g_signalDbmAvg[staId] += ((signalNoise.signal - g_signalDbmAvg[staId]) / g_samples[staId]);
@@ -125,17 +166,19 @@ main (int argc, char *argv[])
   bool verbose = true;
   uint32_t nWifi = 3;
   bool tracing = false;
-  uint32_t packetSize = 500; // bytes
+  uint32_t packetSize = 1000; // bytes
   uint32_t port = 9;
   double numberOfPairs = 3;
   double simulationTime = 10; //simulation time in seconds
   double distance = 5;
+  bool adhocMode = false;
   std::__cxx11::string interval = "1.000";
 
   CommandLine cmd (__FILE__);
   cmd.AddValue ("nWifi", "Number of wifi STA devices", nWifi);
   cmd.AddValue ("verbose", "Tell echo applications to log if true", verbose);
   cmd.AddValue ("tracing", "Enable pcap tracing", tracing);
+  cmd.AddValue ("adhoc", "Use ad-hoc mode", adhocMode);
   cmd.AddValue ("distance", "Distance between nodes", distance);
   cmd.AddValue ("packetSize", "size of application packet sent", packetSize);
   cmd.AddValue ("interval", "interval between packets (s)", interval);
@@ -175,56 +218,87 @@ main (int argc, char *argv[])
      CreateObjectWithAttributes<RateErrorModel> ("ErrorRate", DoubleValue(0.49), "ErrorUnit", StringValue ("ERROR_UNIT_PACKET"));
 
   WifiHelper wifi;
+  //wifi.EnableLogComponents ();
   if (verbose)
     {
       //wifi.EnableLogComponents ();  // Turn on all Wifi logging
     }
   //wifi.SetRemoteStationManager ("ns3::AarfWifiManager");
   //wifi.SetStandard (WIFI_STANDARD_80211b);
-  wifi.SetStandard (WIFI_STANDARD_80211n_2_4GHZ);
+  wifi.SetStandard (WIFI_STANDARD_80211g);
+  //wifi.SetStandard (WIFI_STANDARD_80211n_2_4GHZ);
   // HtMcs7 - DataRate: 65 Mbps
-  wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
-                                 "DataMode", StringValue ("HtMcs7"),
-                                 "ControlMode", StringValue ("HtMcs0"));
+
+   wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
+                                 "DataMode", StringValue ("ErpOfdmRate54Mbps"),
+                                 "ControlMode", StringValue ("ErpOfdmRate6Mbps"));
+  //wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
+  //                               "DataMode", StringValue ("HtMcs7"),
+  //                               "ControlMode", StringValue ("HtMcs0"));
   //wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
   //                               "DataMode", StringValue ("DsssRate11Mbps"),
   //                               "ControlMode", StringValue ("DsssRate11Mbps"));
 
-  NetDeviceContainer staDevices;
-  for (int i = 0; i < numberOfPairs; i++) {
-    WifiMacHelper mac;
-    std::string ssidName = "ns-3-ssid-";
-    ssidName.append(std::to_string(i));
-    Ssid ssid = Ssid (ssidName);
-    mac.SetType ("ns3::StaWifiMac",
-                "Ssid", SsidValue (ssid),
-                "ActiveProbing", BooleanValue (true));
-    
-    staDevices.Add(wifi.Install (phy, mac, wifiStaNodes.Get(i)));
 
-    if (i > 0){
-      Ptr<NetDevice> device = wifiStaNodes.Get(i)->GetDevice(0);
-      Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
-      Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
-      wifiPhy->SetOffMode();
-      Simulator::Schedule(Seconds(i), &WifiPhy::ResumeFromOff, wifiPhy);
+  NetDeviceContainer staDevices;
+  NetDeviceContainer apDevices;
+
+  if(adhocMode){
+    WifiMacHelper mac;
+    mac.SetType ("ns3::AdhocWifiMac");
+    staDevices = wifi.Install (phy, mac, wifiStaNodes);
+    apDevices = wifi.Install (phy, mac, wifiApNodes);
+  } else {
+    //NetDeviceContainer staDevices;
+    for (int i = 0; i < numberOfPairs; i++) {
+      WifiMacHelper mac;
+      std::string ssidName = "ns-3-ssid-";
+      ssidName.append(std::to_string(i));
+      Ssid ssid = Ssid (ssidName);
+      mac.SetType ("ns3::StaWifiMac",
+                  "Ssid", SsidValue (ssid),
+                  "ActiveProbing", BooleanValue (true));
+      
+      staDevices.Add(wifi.Install (phy, mac, wifiStaNodes.Get(i)));
+
+      if (i > 0){
+        Ptr<NetDevice> device = wifiStaNodes.Get(i)->GetDevice(0);
+        Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
+        Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
+        wifiPhy->SetOffMode();
+        Simulator::Schedule(Seconds(i), &WifiPhy::ResumeFromOff, wifiPhy);
+      }
+    }
+
+    // NetDeviceContainer apDevices;
+    for (int i = 0; i < numberOfPairs; i++) {
+      WifiMacHelper mac;
+      std::string ssidName = "ns-3-ssid-";
+      ssidName.append(std::to_string(i));
+      Ssid ssid = Ssid (ssidName);
+      mac.SetType ("ns3::ApWifiMac",
+                  "Ssid", SsidValue (ssid), "BeaconGeneration", BooleanValue(false));
+
+      apDevices.Add(wifi.Install (phy, mac, wifiApNodes.Get(i)));
     }
   }
-
-  NetDeviceContainer apDevices;
-  for (int i = 0; i < numberOfPairs; i++) {
-    WifiMacHelper mac;
-    std::string ssidName = "ns-3-ssid-";
-    ssidName.append(std::to_string(i));
-    Ssid ssid = Ssid (ssidName);
-    mac.SetType ("ns3::ApWifiMac",
-                "Ssid", SsidValue (ssid), "BeaconGeneration", BooleanValue(false));
-
-    apDevices.Add(wifi.Install (phy, mac, wifiApNodes.Get(i)));
-  }
-
   //Config::Set ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Phy/PostReceptionErrorModel", PointerValue (em));
   
+  //for (u_int32_t i = 0; i < wifiStaNodes.GetN(); i++) {
+  //  Ptr<NetDevice> device = wifiStaNodes.Get(i)->GetDevice(0);
+  //  Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
+  //  Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
+  //  Ptr<ns3::WifiMac> wifiMac = wifiDevice->GetMac();
+  //  Ptr<RegularWifiMac> rmac = DynamicCast<RegularWifiMac> (wifiMac);
+  //  rmac->SetShortSlotTimeSupported(false);
+  //  std::cout << rmac->GetShortSlotTimeSupported() << std::endl;
+  //  wifiPhy->SetSlot(MicroSeconds(20));
+  //  wifiPhy->SetSifs(MicroSeconds(10));
+  //  wifiPhy->SetPifs(MicroSeconds(30));
+  //  std::cout << "Slot: " << wifiPhy->GetSlot() << " SIFS: " << wifiPhy->GetSifs() << " Pifs: " << wifiPhy->GetPifs() << " AckTx" << wifiPhy->GetAckTxTime () << std::endl; 
+  //}
+
+
   MobilityHelper mobility;
 
   mobility.SetPositionAllocator ("ns3::GridPositionAllocator",
@@ -274,9 +348,20 @@ main (int argc, char *argv[])
 
   Config::ConnectWithoutContext ("/NodeList/*/DeviceList/*/Phy/MonitorSnifferRx", MakeCallback (&MonitorSniffRx));
 
+  Config::ConnectWithoutContext ("/NodeList/*/DeviceList/*/Phy/PhyTxDrop",MakeCallback(&MonitorPacketTxLoss));
+
+  // Trace CW evolution
+  //Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/$ns3::RegularWifiMac/Txop/CwTrace", MakeCallback (&CwTrace));
+  // Trace backoff evolution
+ //Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/$ns3::RegularWifiMac/Txop/BackoffTrace", MakeCallback (&BackoffTrace));
+  // Trace PHY Tx start events
+  //Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Phy/$ns3::WifiPhy/PhyTxBegin", MakeCallback (&PhyTxTrace));
+  // Trace PHY Tx end events
+  //Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Phy/$ns3::WifiPhy/MonitorSnifferRx", MakeCallback (&PhyTxDoneTrace));
+
   Ipv4GlobalRoutingHelper::PopulateRoutingTables ();
 
-  Simulator::Stop (Seconds (simulationTime + 1.0));
+  Simulator::Stop (Seconds (simulationTime + 1.0 + numberOfPairs));
 
   if (tracing == true)
     {
@@ -310,6 +395,8 @@ main (int argc, char *argv[])
     double throughput = totalPacketsThrough * packetSize * 8 / (simulationTime * 1000000.0); //Mbit/s
     std::cout << "Throughput: " << throughput << " Mbit/s (" << totalPacketsThrough << " Pckts Delivered / " << totalPacketsLosts << " Lost)" << std::endl;
   }
+
+  //std::cout << "Backoff AvG:" << boff_Avg << std::endl;
 
   //std::cout << "Signal: " << g_signalDbmAvg[0] << " Noise: " << g_noiseDbmAvg[0] <<
   //          " SNR: " << (g_signalDbmAvg[0] - g_noiseDbmAvg[0]) << std::endl;
