@@ -27,6 +27,7 @@
 #include "ns3/wifi-mac-header.h"
 #include "ns3/wifi-net-device.h"
 #include "ns3/wifi-phy.h"
+#include "ns3/regular-wifi-mac.h"
 
 using namespace ns3;
 
@@ -108,6 +109,9 @@ void MonitorSniffRx (Ptr<const Packet> packet,
     return;
   }
 
+  std::cout << "PREAMBLE: " << txVector.GetPreambleType () << " | TX MODE:" << WifiPhy::GetPhyHeaderMode(txVector) << " | PHY+Header Duration:" << WifiPhy::CalculatePhyPreambleAndHeaderDuration(txVector) << " | PHY Preamble Duration:" << WifiPhy::GetPhyPreambleDuration(txVector) << " | PHY HEADER Duration:" << WifiPhy::GetPhyHeaderDuration(txVector) << std::endl;
+  //WifiPhy::CalculateTxDuration(packet->GetSize, txVector,
+
   //pCopy->Print(std::cout); //Print packet
   //std::cout << std::endl;
   
@@ -178,7 +182,7 @@ main (int argc, char *argv[])
   //Packet::EnableChecking ();
   bool verbose = true;
   bool tracing = false;
-  packetSize = 500; // bytes
+  packetSize = 1000; // bytes
   //uint32_t port = 9;
   double numberOfNodes = 3;
   double distance = 5;
@@ -223,12 +227,22 @@ main (int argc, char *argv[])
 
   WifiHelper wifi;
   //wifi.SetRemoteStationManager ("ns3::AarfWifiManager");
-  //wifi.SetStandard (WIFI_STANDARD_80211b);
-  wifi.SetStandard (WIFI_STANDARD_80211n_2_4GHZ);
+  wifi.SetStandard (WIFI_STANDARD_80211g);
+  // DataRate: 54 Mbps
+  dataTxMode = "ErpOfdmRate54Mbps";
+  //std::string controlTxMode = "ErpOfdmRate54Mbps";
+  std::string controlTxMode = "ErpOfdmRate6Mbps";
+
+
+  //wifi.SetStandard (WIFI_STANDARD_80211n_2_4GHZ);
   // HtMcs7 - DataRate: 65 Mbps
+  //std::string controlTxMode = "HtMcs0";
+  
+
+
   wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
                                  "DataMode", StringValue (dataTxMode),
-                                 "ControlMode", StringValue ("HtMcs0"));
+                                 "ControlMode", StringValue (controlTxMode));
   //wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
   //                               "DataMode", StringValue ("DsssRate11Mbps"),
   //                               "ControlMode", StringValue ("DsssRate11Mbps"));
@@ -239,6 +253,15 @@ main (int argc, char *argv[])
   netDevices = wifi.Install (phy, mac, wifiNodes);
 
   //Config::Set ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Phy/PostReceptionErrorModel", PointerValue (em));
+
+   for (u_int32_t i = 0; i < wifiNodes.GetN(); i++) {
+      Ptr<NetDevice> device = wifiNodes.Get(i)->GetDevice(0);
+      Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
+      Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
+      Ptr<ns3::WifiMac> wifiMac = wifiDevice->GetMac();
+      Ptr<RegularWifiMac> rmac = DynamicCast<RegularWifiMac> (wifiMac);
+      wifiPhy->SetSlot(MicroSeconds(9));
+   }
   
   MobilityHelper mobility;
 
@@ -252,6 +275,10 @@ main (int argc, char *argv[])
 
   mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
   mobility.Install (wifiNodes);  
+
+
+  //Ptr<WifiNetDevice> wifiNetDevice = DynamicCast<WifiNetDevice>(netDevices.Get(0));
+  //wifiNetDevice->GetPhy()
 
   // iterate our nodes and print their position.
   for (NodeContainer::Iterator j = wifiNodes.Begin (); j != wifiNodes.End (); ++j) {
@@ -410,7 +437,7 @@ main (int argc, char *argv[])
   Simulator::Stop (Seconds (end + 100 + simulationTime));
 
   Simulator::Run();
-
+  
     for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++) {
       //serverApps2phase.GEt
       Ptr<Node> serverNode = wifiNodes.Get(fit->destIndex);
@@ -432,8 +459,8 @@ main (int argc, char *argv[])
       //udpServer->GetReceived();
       //uint64_t totalPacketsThrough = wifiNodes.Get(fit->destIndex)->GetObject<UdpServer> ()->GetReceived();
       //uint32_t totalPacketsLosts = wifiNodes.Get(fit->destIndex)->GetObject<UdpServer> ()->GetLost ();
-     // double throughput = totalPacketsThrough * packetSize * 8 / (simulationTime * 1000000.0); //Mbit/s
-     // std::cout << "Throughput: " << throughput << " Mbit/s (" << totalPacketsThrough << " Pckts Delivered / " << totalPacketsLosts << " Lost)" << std::endl;
+      // double throughput = totalPacketsThrough * packetSize * 8 / (simulationTime * 1000000.0); //Mbit/s
+       // std::cout << "Throughput: " << throughput << " Mbit/s (" << totalPacketsThrough << " Pckts Delivered / " << totalPacketsLosts << " Lost)" << std::endl;
     }
 
   //for (uint32_t i = 0; i < serverApps2phase.GetN() ; i++) {
