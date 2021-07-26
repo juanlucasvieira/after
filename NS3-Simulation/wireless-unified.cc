@@ -106,6 +106,7 @@ std::list<Station> stas_list;
 std::list<AccessPnt> aps_list;
 std::list<Flow> flows_list;
 
+
 void MonitorSniffRx (Ptr<const Packet> packet,
                      uint16_t channelFreqMhz,
                      WifiTxVector txVector,
@@ -330,48 +331,44 @@ void printNodePositions(NodeContainer wifiNodes){
   }
 }
 
-int 
-main (int argc, char *argv[])
-{
-  //Packet::EnablePrinting ();
-  //Packet::EnableChecking ();
-  bool verbose = true;
-  bool tracing = false;
-  packetSize = 1000; // bytes
-  //uint32_t port = 9;
-  //double numberOfNodes = 3;
-  double distance = 5;
-  std::__cxx11::string interval = "1.000";
-  double simulationTime = 10;
-  std::string filename;
-  WifiStandard standardMode = WIFI_STANDARD_80211g;
-  dataTxMode = "ErpOfdmRate54Mbps"; //DataRate: 54 Mbps
-  //std::string controlTxMode = "ErpOfdmRate54Mbps";
-  std::string controlTxMode = "ErpOfdmRate6Mbps";
-
-  CommandLine cmd (__FILE__);
-  cmd.AddValue ("verbose", "Tell echo applications to log if true", verbose);
-  cmd.AddValue ("tracing", "Enable pcap tracing", tracing);
-  cmd.AddValue ("distance", "Distance between nodes", distance);
-  //cmd.AddValue ("packetSize", "size of application packet sent", packetSize);
-  cmd.AddValue ("dataTxMode", "Data TX mode", dataTxMode);  
-  cmd.AddValue ("flowFile", "Flow description file name", filename);  
-
-  cmd.Parse (argc, argv);
-
-  // The underlying restriction of 18 is due to the grid position
-  // allocator's configuration; the grid layout will exceed the
-  // bounding box if more than 18 nodes are provided.
-  if (verbose)
-    {
-      LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
-      LogComponentEnable ("UdpEchoServerApplication", LOG_LEVEL_INFO);
+std::list<std::list<Flow>> buildCombinations(int sta_index, std::list<Flow> assoc_list){
+  
+  std::list<std::list<Flow>> combinations;
+  for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
+    int i = 0;
+    for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
+      if(i == sta_index){
+        //std::cout << fit->originIndex << " -> " << ap_it->id <<  std::endl;
+        Flow f (fit->originIndex, ap_it->id, fit->packetSize, fit->interval);
+        assoc_list.push_back(f);
+        break;
+      }
+      i++;
     }
+    if(sta_index + 1 < (int) stas_list.size()){
+      std::list<std::list<Flow>> comb_aux = buildCombinations(sta_index + 1, assoc_list);
+      std::copy(comb_aux.begin(), comb_aux.end(), std::back_insert_iterator<std::list<std::list<Flow>>>(combinations));
+      assoc_list.pop_back();
+    } else {
+      //std::cout << "" << std::endl;
+      std::list<Flow> cmb;
+      std::copy(assoc_list.begin(), assoc_list.end(), std::back_insert_iterator<std::list<Flow>>(cmb));
+      //for (std::list<Flow>::iterator link_it = cmb.begin(); link_it != cmb.end(); link_it++) {
+      //  std::cout << link_it->originIndex << " -> " << link_it->destIndex << " - " << link_it->interval << std::endl;
+      //}
+      assoc_list.pop_back();
+      combinations.push_back(cmb);
+    }
+  }
+  return combinations;
+}
 
-  int nodeNumber = ParseTopologyFile(filename);
+std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double distance, WifiStandard standardMode, std::string controlTxMode, bool tracing, bool verbose, double simulationTime) {
+
+  std::list<double> results;
+  std::__cxx11::string interval = "1.000";
 
   NodeContainer wifiNodes;
-
   wifiNodes.Create(nodeNumber);
 
   MobilityHelper mobility;
@@ -449,7 +446,7 @@ main (int argc, char *argv[])
   }
 
   // #### STA CONFIG ####
-  for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
+  for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++){
     WifiMacHelper sta_mac;
     std::string ssidName = "ssid-ap-";
     ssidName.append(std::to_string(fit->destIndex));
@@ -537,7 +534,7 @@ main (int argc, char *argv[])
 
   std::cout << "### SECOND PHASE ###" << std::endl;
 
-  for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++)
+  for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++)
   {
     UdpServerHelper server2phase (fit->originIndex+1);
     serverApps2phase.Add(server2phase.Install (wifiNodes.Get(fit->destIndex)));
@@ -568,9 +565,9 @@ main (int argc, char *argv[])
     // it->first    // key
     it->second.print(std::cout);   // value print 
   }
-
+  
   std::cout << "Flow Throughput" << std::endl;
-    for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++) {
+    for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++) {
       Ptr<Node> serverNode = wifiNodes.Get(fit->destIndex);
       for (uint32_t i = 0; i < serverNode->GetNApplications() ; i++) {
         Ptr<UdpServer> udpServer = DynamicCast<UdpServer> (wifiNodes.Get(fit->destIndex)->GetApplication(i));
@@ -582,13 +579,98 @@ main (int argc, char *argv[])
             uint64_t totalPacketsThrough = udpServer->GetReceived();
             uint32_t totalPacketsLosts = udpServer->GetLost ();
             double throughput = totalPacketsThrough * fit->packetSize * 8 / (simulationTime * 1000000.0); //Mbit/s
+            results.push_back(throughput);
             std::cout << infraNodesInterfaces.GetAddress(fit->originIndex) << " -> " << infraNodesInterfaces.GetAddress(fit->destIndex) << ":" << (int)portNum.Get() << " Throughput: " << throughput << " Mbit/s (" << totalPacketsThrough << " Pckts Delivered / " << totalPacketsLosts << " Lost)" << std::endl;
           }
         }
       }
     }
 
+  linksStats.clear();
   Simulator::Destroy ();
+  return results;
+}
+
+int 
+main (int argc, char *argv[])
+{
+  //Packet::EnablePrinting ();
+  //Packet::EnableChecking ();
+  bool verbose = true;
+  bool tracing = false;
+  bool combine = false;
+  packetSize = 1000; // bytes
+  //uint32_t port = 9;
+  //double numberOfNodes = 3;
+  double distance = 5;
+  
+  double simulationTime = 10;
+  std::string filename;
+  WifiStandard standardMode = WIFI_STANDARD_80211g;
+  dataTxMode = "ErpOfdmRate54Mbps"; //DataRate: 54 Mbps
+  //std::string controlTxMode = "ErpOfdmRate54Mbps";
+  std::string controlTxMode = "ErpOfdmRate6Mbps";
+
+  CommandLine cmd (__FILE__);
+  cmd.AddValue ("verbose", "Tell echo applications to log if true", verbose);
+  cmd.AddValue ("tracing", "Enable pcap tracing", tracing);
+  cmd.AddValue ("distance", "Distance between nodes", distance);
+  cmd.AddValue ("simulationTime", "Simulation Time in seconds", simulationTime);
+  cmd.AddValue ("dataTxMode", "Data TX mode", dataTxMode);  
+  cmd.AddValue ("flowFile", "Flow description file name", filename);
+  cmd.AddValue ("combine", "Simulate all possible combinations for STAs and APs.", combine);
+
+  cmd.Parse (argc, argv);
+
+  // The underlying restriction of 18 is due to the grid position
+  // allocator's configuration; the grid layout will exceed the
+  // bounding box if more than 18 nodes are provided.
+  if (verbose)
+    {
+      LogComponentEnable ("UdpEchoClientApplication", LOG_LEVEL_INFO);
+      LogComponentEnable ("UdpEchoServerApplication", LOG_LEVEL_INFO);
+    }
+
+  int nodeNumber = ParseTopologyFile(filename);
+
+  std::list<std::list<Flow>> allCombinations;
+
+  if (combine){
+    std::list<Flow> assoc_list;
+    allCombinations = buildCombinations(0, assoc_list);
+    for (std::list<std::list<Flow>>::iterator combination_it = allCombinations.begin(); combination_it != allCombinations.end(); combination_it++) {
+      std::cout << "Combination:" << std::endl;
+      for (std::list<Flow>::iterator link_it = combination_it->begin(); link_it != combination_it->end(); link_it++) {
+        std::cout << link_it->originIndex << " -> " << link_it->destIndex << " - " << link_it->interval << std::endl;
+      }
+    }
+  } else {
+    allCombinations.push_back(flows_list);
+  }
+
+  double bestAggThroughput = 0;
+  std::list<Flow> bestCombination;
+  for (std::list<std::list<Flow>>::iterator combination_it = allCombinations.begin(); combination_it != allCombinations.end(); combination_it++) {
+    double sumOfThroughputs = 0;
+    std::list<double> flow_results = simulateTopology(nodeNumber, *combination_it, distance, standardMode, controlTxMode, tracing, verbose, simulationTime);
+    int f = 0;
+    for (std::list<double>::iterator it = flow_results.begin(); it != flow_results.end(); it++) {
+      std::cout << "Flow " << f++ << ": " << *it << " Mbps" << std::endl;
+      sumOfThroughputs += *it;
+    }
+    std::cout << "Aggregated Throughput:" << sumOfThroughputs << std::endl;
+    if(sumOfThroughputs > bestAggThroughput){
+      bestAggThroughput = sumOfThroughputs;
+      bestCombination = *combination_it;
+    }
+  }
+  if(combine){
+    std::cout << "Best Combination:" << std::endl;
+    for (std::list<Flow>::iterator link_it = bestCombination.begin(); link_it != bestCombination.end(); link_it++) {
+      std::cout << link_it->originIndex << " -> " << link_it->destIndex << " - " << link_it->interval << std::endl;
+    }
+  }
+  std::cout << "Best Aggregated Throughput:" << bestAggThroughput << std::endl;
 
   return 0;
 }
