@@ -240,6 +240,8 @@ fflush(stdout);
 	t_array * bestCombination;
 	float bestInterval = FLT_MAX;
 	t_array * combination;
+	float * bestFlows;
+	MALLOC(bestFlows, sizeof(float) * arrayLength(flowTimes));
 	for (combination = listBegin(allCombinations); combination; combination = listNext(allCombinations)) { 
 		printf("Trying combination...\n");
 
@@ -261,6 +263,9 @@ fflush(stdout);
 		if(aggregatedInterval < bestInterval){
 			bestInterval = aggregatedInterval;
 			bestCombination = combination;
+			for (j = 0; j < i; j++) {
+				bestFlows[j] = r->meanIntervalPerFlow[j];
+			}
 		}
 		free(r);
 		arrayFree(paths);
@@ -271,17 +276,27 @@ fflush(stdout);
 
 	printf("Best combination:\n");
 	printCombination(bestCombination);
+	printf("Best intervals:\n");
+	for (j = 0; j < i; j++) {
+		printf("Flow %d cost: %.2f\n", j, bestFlows[j]);
+	}
+	printf("Best aggregated interval: %f\n", bestInterval);
 	
 	/*
 	r = simulationSimulate(graph, currentPaths, flowTimes, txDurations);
 
-	getrusage(RUSAGE_SELF, & usage);
-	printf("Done in %.6f\n", usage.ru_utime.tv_sec + usage.ru_utime.tv_usec / 1.0e6);
+
 	for (j = 0; j < i; j++) {
 		printf("Flow %d cost: %.2f\n", j, r->meanIntervalPerFlow[j]);
 	}
 	//printf("%.2f\n", currentCost / GRAPH_MULTIPLIER);
 	return(0);
 	*/
+	getrusage(RUSAGE_SELF, & usage);
+	printf("Done in %.6f\n", usage.ru_utime.tv_sec + usage.ru_utime.tv_usec / 1.0e6);
+
+	free(bestFlows);
+	listFreeWithData(allCombinations);
+	return(0);
 }
 
