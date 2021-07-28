@@ -14,6 +14,8 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 #include <fstream>
+#include <algorithm>
+#include <iostream>
 #include "ns3/core-module.h"
 #include "ns3/point-to-point-module.h"
 #include "ns3/network-module.h"
@@ -102,9 +104,12 @@ std::string dataTxMode = "HtMcs7";
 
 std::map<std::string, LinkStats> linksStats;
 
+WifiTxVector txVectorSample;
+
 std::list<Station> stas_list;
 std::list<AccessPnt> aps_list;
 std::list<Flow> flows_list;
+std::map<int, Vector> node_position_map;
 
 
 void MonitorSniffRx (Ptr<const Packet> packet,
@@ -131,9 +136,11 @@ void MonitorSniffRx (Ptr<const Packet> packet,
     return;
   }
 
-  //std::cout << "PREAMBLE: " << txVector.GetPreambleType () << " | TX MODE:" << WifiPhy::GetPhyHeaderMode(txVector) << " | PHY+Header Duration:" << WifiPhy::CalculatePhyPreambleAndHeaderDuration(txVector) << " | PHY Preamble Duration:" << WifiPhy::GetPhyPreambleDuration(txVector) << " | PHY HEADER Duration:" << WifiPhy::GetPhyHeaderDuration(txVector) << std::endl;
+  txVectorSample = WifiTxVector(txVector);
+
+  //std::cout << txVector << "PREAMBLE: " << txVector.GetPreambleType () << " | TX MODE:" << WifiPhy::GetPhyHeaderMode(txVector) << " | PHY+Header Duration:" << WifiPhy::CalculatePhyPreambleAndHeaderDuration(txVector) << " | PHY Preamble Duration:" << WifiPhy::GetPhyPreambleDuration(txVector) << " | PHY HEADER Duration:" << WifiPhy::GetPhyHeaderDuration(txVector) << std::endl;
   
-  //WifiPhy::CalculateTxDuration(packet->GetSize, txVector,
+  //std::cout<< "PCKT SIZE " << packet->GetSize() << " TX DURATION " << WifiPhy::CalculateTxDuration(1064, txVector, WIFI_PHY_BAND_2_4GHZ) << std::endl;
 
   //pCopy->Print(std::cout); //Print packet
   //std::cout << std::endl;
@@ -175,6 +182,107 @@ void DisableSniffing (int nodeId)
   Config::DisconnectWithoutContext (stream.str(), MakeCallback (&MonitorSniffRx));
 }
 
+Ptr<WifiPhy> getWifiPhyOfNode(Ptr<Node> n, int phy_index){
+  Ptr<NetDevice> device = n->GetDevice(phy_index);
+  Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
+  Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
+  return wifiPhy;
+}
+
+int MacToInt(Mac48Address mac){
+  int integer = 0;
+  std::stringstream mac_ss;
+  mac_ss << mac;
+  std::stringstream aux_str;
+  std::string mac_txt = mac_ss.str();
+  mac_txt.erase(std::remove(mac_txt.begin(), mac_txt.end(), ':'), mac_txt.end());
+  aux_str << std::hex << mac_txt;
+  aux_str >> integer;
+  return integer;
+}
+
+Time GetAckEstimatedTime(WifiTxVector txVector){ //Values according to Tables 10-5 and 10-6 of 802.11-2016.
+  WifiMode mode = txVector.GetMode();
+  if(mode.GetModulationClass() == WifiModulationClass::WIFI_MOD_CLASS_DSSS){
+    if(mode == WifiPhy::GetDsssRate1Mbps())                              return MicroSeconds(304);
+    if(txVector.GetPreambleType() == WifiPreamble::WIFI_PREAMBLE_LONG)   return MicroSeconds(248);
+    if(txVector.GetPreambleType() == WifiPreamble::WIFI_PREAMBLE_SHORT)  return MicroSeconds(152);
+  } else if (mode.GetModulationClass() == WifiModulationClass::WIFI_MOD_CLASS_ERP_OFDM){
+    if(mode == WifiPhy::GetErpOfdmRate6Mbps() || mode == WifiPhy::GetErpOfdmRate9Mbps()) { //BSPK
+      return MicroSeconds(44);
+    } else if(mode == WifiPhy::GetErpOfdmRate12Mbps() || mode == WifiPhy::GetErpOfdmRate18Mbps()) { //QPSK
+      return MicroSeconds(32);
+    } else { // >=16-QAM
+      return MicroSeconds(28);
+    }
+  } else if (mode.GetModulationClass() == WifiModulationClass::WIFI_MOD_CLASS_OFDM){
+    if(mode == WifiPhy::GetOfdmRate6Mbps() || mode == WifiPhy::GetOfdmRate9Mbps()) { //BSPK
+      return MicroSeconds(44);
+    } else if(mode == WifiPhy::GetOfdmRate12Mbps() || mode == WifiPhy::GetOfdmRate18Mbps()) { //QPSK
+      return MicroSeconds(32);
+    } else { // >=16-QAM
+      return MicroSeconds(28);
+    }
+  }
+  std::cerr << "GetAckEstimatedTime() - Modulation not yet implemented! " << mode << std::endl; 
+  exit(-1);
+}
+
+double GetTxDuration(int payloadSize, NodeContainer node, WifiTxVector txVector, WifiPhyBand band){
+  Ptr<WifiPhy> wifiPhy = getWifiPhyOfNode(node.Get(0),0);
+  Time SIFS = wifiPhy->GetSifs();
+  Time slotTime = wifiPhy->GetSlot();
+  Time DIFS = 2 * slotTime + SIFS;
+  Time IFS = SIFS + DIFS;
+  //Time ackTime = wifiPhy->GetAckTxTime();
+  Time ackTime = GetAckEstimatedTime(txVector);
+  int packetSize = payloadSize + 60;
+  Time packetTxDuration = WifiPhy::CalculateTxDuration(packetSize, txVector, band);
+  
+  Time totalTxDuration = packetTxDuration + IFS + ackTime;
+  std::cout << "Packet Tx Duration: " << packetTxDuration << " SIFS: " << SIFS << " DIFS: " << DIFS << " ACK TIME: " << ackTime << " TOTAL TX DURATION:" << totalTxDuration.GetSeconds() * 1000000 << std::endl;
+  return totalTxDuration.GetSeconds() * 1000000; //Return in Milliseconds
+}
+
+double GetSimTimeInterval(double totalTxDuration, int payloadSize, double interval, double multiplication_factor){
+    double simTimeUnit = totalTxDuration / (1000.0 * multiplication_factor);
+    double rate = ((payloadSize * 8) / interval) / 1000000.0;
+    double intervalPcktGeneration = (payloadSize * 8) / (rate * 1000000.0);
+    double simTimeInterval = (intervalPcktGeneration / simTimeUnit) * 1000.0;
+    std::cout << "SimTime Unit: " << simTimeUnit << " RATE: " << rate << " PCKT GENERATION INTERVAL: " << intervalPcktGeneration << " SIM TIME INTERVAL: " << simTimeInterval << std::endl;
+    return simTimeInterval;
+}
+
+void GenerateAfterFile(NodeContainer n, std::string filePath){
+  std::ofstream file;
+  file.open (filePath, std::ios::out | std::ios::trunc);
+  if(file.is_open()){
+    file << "Links\n";
+    for (std::map<std::string, LinkStats>::iterator it = linksStats.begin(); it != linksStats.end(); it++) {
+      std::stringstream dst;
+      file << MacToInt(it->second.source) - 1 << " " << MacToInt(it->second.destination) - 1 << " " << std::fixed << it->second.getETX() << "\n";
+      file << MacToInt(it->second.destination) - 1 << " " << MacToInt(it->second.source) - 1 << " " << std::fixed << it->second.getETX() << "\n";
+    }
+    file << "Stations\n";
+    for (std::list<Station>::iterator sta_it = stas_list.begin(); sta_it != stas_list.end(); sta_it++) {
+      file << sta_it->id << " ";
+    }
+    file << "\n";
+    file << "APs\n";
+    for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
+      file << ap_it->id << " " << ap_it->channel << "\n";
+    }
+    file << "Flows\n";
+    for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
+      double frameTxDuration = GetTxDuration(fit->packetSize, n, txVectorSample, WIFI_PHY_BAND_2_4GHZ);
+      double simTimeInterval = GetSimTimeInterval(frameTxDuration, fit->packetSize, std::stod(fit->interval), 10000);
+
+      file << fit->originIndex << " " << fit->destIndex << " ? " << (int) simTimeInterval << " " << (int) frameTxDuration << "\n";
+    }
+  }
+  file.close();
+}
+
 int ParseTopologyFile (std::string filename){
   std::map<int, std::string> node_index_map;
   std::cout << filename << std::endl;
@@ -197,8 +305,8 @@ int ParseTopologyFile (std::string filename){
       std::istringstream iss(line);
       switch (parser_state){
         case 1: // STA
-          int sta_id;
-          if ((iss >> sta_id )) {
+          int sta_id, sta_x, sta_y, sta_z;
+          if ((iss >> sta_id >> sta_x >> sta_y >> sta_z)) {
                 if(node_index_map.count(sta_id) > 0){
                   std::cerr << "Node already defined! - Line: " << line << std::endl;
                   exit(-1);
@@ -206,16 +314,17 @@ int ParseTopologyFile (std::string filename){
                   node_index_map.insert(std::make_pair(sta_id,"sta"));
                   Station sta (sta_id);
                   stas_list.push_back(sta);
+                  node_position_map.insert(std::make_pair(sta_id, Vector(sta_x, sta_y, sta_z)));
                   std::cout << "STA - ID: " << sta.id << std::endl;
                 }
           } else {
-            std::cerr << "Expected STA information! <sta_id> - Line: " << line << std::endl;
+            std::cerr << "Expected STA information! <sta_id> <x_position> <y_position> <z_position> - Line: " << line << std::endl;
             exit(-1);
           }
           break;
         case 2: // AP
-          int ap_id, ap_channel;
-          if ((iss >> ap_id >> ap_channel)) {
+          int ap_id, ap_channel, ap_x, ap_y, ap_z;
+          if ((iss >> ap_id >> ap_channel >> ap_x >> ap_y >> ap_z)) {
                 if(node_index_map.count(ap_id) > 0){
                   std::cerr << "Node already defined! - Line: " << line << std::endl;
                   exit(-1);
@@ -223,10 +332,11 @@ int ParseTopologyFile (std::string filename){
                   node_index_map.insert(std::make_pair(ap_id,"ap"));
                   AccessPnt ap (ap_id, ap_channel);
                   aps_list.push_back(ap);
+                  node_position_map.insert(std::make_pair(ap_id, Vector(ap_x, ap_y, ap_z)));
                   std::cout << "AP - ID: " << ap_id << " Channel: " << ap_channel << std::endl;
                 }
           } else {
-            std::cerr << "Expected AP information! <ap_id> <ap_channel> - Line: " << line << std::endl;
+            std::cerr << "Expected AP information! <ap_id> <ap_channel> <x_position> <y_position> <z_position> - Line: " << line << std::endl;
             exit(-1);
           }
           break;
@@ -313,13 +423,6 @@ Ipv4InterfaceContainer assignIpAddress(std::string base, Ptr<NetDevice> device, 
   return nodeInterface;
 }
 
-Ptr<WifiPhy> getWifiPhyOfNode(Ptr<Node> n, int phy_index){
-  Ptr<NetDevice> device = n->GetDevice(phy_index);
-  Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
-  Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
-  return wifiPhy;
-}
-
 void printNodePositions(NodeContainer wifiNodes){
   // iterate our nodes and print their position.
   for (NodeContainer::Iterator j = wifiNodes.Begin (); j != wifiNodes.End (); ++j) {
@@ -327,7 +430,7 @@ void printNodePositions(NodeContainer wifiNodes){
        Ptr<MobilityModel> position = object->GetObject<MobilityModel> ();
        NS_ASSERT (position != 0);
        Vector pos = position->GetPosition ();
-       std::cout << "Node " << object->GetId () + 1 << ": x=" << pos.x << ", y=" << pos.y << std::endl;// ", z=" << pos.z << std::endl;
+       std::cout << "Node " << object->GetId () + 1 << ": x=" << pos.x << ", y=" << pos.y << ", z=" << pos.z << std::endl;
   }
 }
 
@@ -363,14 +466,7 @@ std::list<std::list<Flow>> buildCombinations(int sta_index, std::list<Flow> asso
   return combinations;
 }
 
-std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double distance, WifiStandard standardMode, std::string controlTxMode, bool tracing, bool verbose, double simulationTime) {
-
-  std::list<double> results;
-  std::__cxx11::string interval = "1.000";
-
-  NodeContainer wifiNodes;
-  wifiNodes.Create(nodeNumber);
-
+void installGridMobilityModel(NodeContainer wifiNodes, int distance){
   MobilityHelper mobility;
   mobility.SetPositionAllocator ("ns3::GridPositionAllocator",
                                  "MinX", DoubleValue (0.0),
@@ -382,7 +478,29 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
   mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
   mobility.Install (wifiNodes);  
   printNodePositions(wifiNodes);
+}
 
+void installSpecificLocation(NodeContainer wifiNodes, std::map<int, Vector> position_map){
+  MobilityHelper mobility;
+  Ptr<ListPositionAllocator> listPosAll = CreateObject <ListPositionAllocator>();
+  for (u_int32_t i = 0; i < wifiNodes.GetN(); i++) {
+    listPosAll->Add(position_map.at(i)); // node i
+  }
+  mobility.SetPositionAllocator(listPosAll);
+  mobility.SetMobilityModel("ns3::ConstantPositionMobilityModel");
+  mobility.Install(wifiNodes);
+  printNodePositions(wifiNodes);
+}
+
+void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, std::string controlTxMode, bool tracing, bool verbose, std::string afterFilePath) {
+  
+  std::__cxx11::string interval = "0.010";
+
+  NodeContainer wifiNodes;
+  wifiNodes.Create(nodeNumber);
+
+  //installGridMobilityModel(wifiNodes, distance);
+  installSpecificLocation(wifiNodes, node_position_map);
 
   YansWifiChannelHelper channel = YansWifiChannelHelper::Default ();
   YansWifiPhyHelper phy_helper;
@@ -400,7 +518,7 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
   wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
                                  "DataMode", StringValue (dataTxMode),
                                  "ControlMode", StringValue (controlTxMode));
-
+  
   NetDeviceContainer unifiedNetDevices;
   WifiMacHelper ad_hoc;
   ad_hoc.SetType ("ns3::AdhocWifiMac");
@@ -415,59 +533,6 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
       wifiPhy->SetSlot(MicroSeconds(9));
    }
 
-  NetDeviceContainer infraUnifiedNetDevices;
-
-  WifiHelper wifiInfra;
-  wifiInfra.SetStandard (standardMode);
-  wifiInfra.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
-                                "DataMode", StringValue (dataTxMode),
-                                "ControlMode", StringValue (controlTxMode));
-  
-  // #### AP CONFIG ####
-  YansWifiChannelHelper ch2 = YansWifiChannelHelper::Default ();
-  YansWifiPhyHelper infra_phy;
-  infra_phy.SetChannel (ch2.Create ());
-  infra_phy.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
-  infra_phy.SetErrorRateModel ("ns3::YansErrorRateModel");
-  for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
-    WifiMacHelper ap_mac;
-    std::string ssidName = "ssid-ap-";
-    ssidName.append(std::to_string(ap_it->id));
-    Ssid ssid = Ssid (ssidName);
-    ap_mac.SetType ("ns3::ApWifiMac","Ssid", SsidValue (ssid), "BeaconGeneration", BooleanValue(true));
-    //ap_mac.SetType ("ns3::AdhocWifiMac");
-    infraUnifiedNetDevices.Add(wifiInfra.Install (infra_phy, ap_mac, wifiNodes.Get(ap_it->id)));
-    //std::cout << "Configuring AP " << ap_it->id << "  -  " << wifiNodes.Get(ap_it->id)->GetId() << std::endl;
-
-    Ptr<NetDevice> device = wifiNodes.Get(ap_it->id)->GetDevice(1);
-    Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
-    Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
-    wifiPhy->SetChannelNumber(ap_it->channel);
-  }
-
-  // #### STA CONFIG ####
-  for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++){
-    WifiMacHelper sta_mac;
-    std::string ssidName = "ssid-ap-";
-    ssidName.append(std::to_string(fit->destIndex));
-    Ssid ssid = Ssid (ssidName);
-    sta_mac.SetType ("ns3::StaWifiMac", "Ssid", SsidValue (ssid), "ActiveProbing", BooleanValue (true));
-    //sta_mac.SetType ("ns3::AdhocWifiMac");
-    infraUnifiedNetDevices.Add(wifiInfra.Install (infra_phy, sta_mac, wifiNodes.Get(fit->originIndex)));
-
-    Ptr<WifiPhy> wifiPhy = getWifiPhyOfNode(wifiNodes.Get(fit->originIndex),1);
-
-    for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
-      if(ap_it->id == fit->destIndex){
-        wifiPhy->SetChannelNumber(ap_it->channel);
-      }
-    }
-    //wifiPhy->SetOffMode();
-    //Simulator::Schedule(Seconds(end), &WifiPhy::ResumeFromOff, wifiPhy);
-
-    //std::cout << "Configuring STA " << fit->originIndex << "  -  " << wifiNodes.Get(fit->originIndex)->GetId() << std::endl;
-  }
-
   InternetStackHelper stack;
   stack.Install (wifiNodes);
 
@@ -476,6 +541,7 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
   Ipv4InterfaceContainer nodesInterfaces;
   nodesInterfaces = address.Assign (unifiedNetDevices);
 
+  
   double trafficTime = 5.0;
   double start = 0.0;
   double end = 0.0;
@@ -512,9 +578,97 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
   serverApps.Stop (Seconds (end));
   serverApps.Add(server.Install (wifiNodes));
 
+  Simulator::Stop (Seconds (end));
+
+  if (tracing == true) phy_helper.EnablePcapAll ("wifi-etx-phase", true);
+
+  Simulator::Run();
+
+  
+  std::cout << "Topology Link Statistics: " << std::endl;
+  for (std::map<std::string, LinkStats>::iterator it = linksStats.begin(); it != linksStats.end(); it++) {
+    // it->first    // key
+    it->second.print(std::cout);   // value print 
+  }
+
+  if(afterFilePath.size() > 0) GenerateAfterFile(wifiNodes, afterFilePath);
+
+  linksStats.clear();
+  Simulator::Destroy ();
+
+}
+
+std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double distance, WifiStandard standardMode, std::string controlTxMode, bool tracing, bool verbose, double simulationTime) {
+
+  std::list<double> results;
+
+  NodeContainer wifiNodes;
+  wifiNodes.Create(nodeNumber);
+
+  //installGridMobilityModel(wifiNodes, distance);
+  installSpecificLocation(wifiNodes, node_position_map);
+
+  NetDeviceContainer infraUnifiedNetDevices;
+
+  WifiHelper wifiInfra;
+  wifiInfra.SetStandard (standardMode);
+  wifiInfra.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
+                                "DataMode", StringValue (dataTxMode),
+                                "ControlMode", StringValue (controlTxMode));
+  
+  // #### AP CONFIG ####
+  YansWifiChannelHelper ch2 = YansWifiChannelHelper::Default ();
+  YansWifiPhyHelper infra_phy;
+  infra_phy.SetChannel (ch2.Create ());
+  infra_phy.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
+  infra_phy.SetErrorRateModel ("ns3::YansErrorRateModel");
+  for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
+    WifiMacHelper ap_mac;
+    std::string ssidName = "ssid-ap-";
+    ssidName.append(std::to_string(ap_it->id));
+    Ssid ssid = Ssid (ssidName);
+    ap_mac.SetType ("ns3::ApWifiMac","Ssid", SsidValue (ssid), "BeaconGeneration", BooleanValue(true));
+    //ap_mac.SetType ("ns3::AdhocWifiMac");
+    infraUnifiedNetDevices.Add(wifiInfra.Install (infra_phy, ap_mac, wifiNodes.Get(ap_it->id)));
+    //std::cout << "Configuring AP " << ap_it->id << "  -  " << wifiNodes.Get(ap_it->id)->GetId() << std::endl;
+
+    Ptr<NetDevice> device = wifiNodes.Get(ap_it->id)->GetDevice(0);
+    Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
+    Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
+    wifiPhy->SetChannelNumber(ap_it->channel);
+  }
+
+  // #### STA CONFIG ####
+  for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++){
+    WifiMacHelper sta_mac;
+    std::string ssidName = "ssid-ap-";
+    ssidName.append(std::to_string(fit->destIndex));
+    Ssid ssid = Ssid (ssidName);
+    sta_mac.SetType ("ns3::StaWifiMac", "Ssid", SsidValue (ssid), "ActiveProbing", BooleanValue (true));
+    //sta_mac.SetType ("ns3::AdhocWifiMac");
+    infraUnifiedNetDevices.Add(wifiInfra.Install (infra_phy, sta_mac, wifiNodes.Get(fit->originIndex)));
+
+    Ptr<WifiPhy> wifiPhy = getWifiPhyOfNode(wifiNodes.Get(fit->originIndex),0);
+
+    for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
+      if(ap_it->id == fit->destIndex){
+        wifiPhy->SetChannelNumber(ap_it->channel);
+      }
+    }
+    //wifiPhy->SetOffMode();
+    //Simulator::Schedule(Seconds(end), &WifiPhy::ResumeFromOff, wifiPhy);
+
+    //std::cout << "Configuring STA " << fit->originIndex << "  -  " << wifiNodes.Get(fit->originIndex)->GetId() << std::endl;
+  }
+
+  InternetStackHelper stack;
+  stack.Install (wifiNodes);
+
+  int end = 5;
+
   // Keeps STA/AP WNICs off until the end of Link Statistics collecion.
   for (u_int i = 0; i < wifiNodes.GetN() ; i++){
-    Ptr<WifiPhy> wifiPhy = getWifiPhyOfNode(wifiNodes.Get(i),1);
+    Ptr<WifiPhy> wifiPhy = getWifiPhyOfNode(wifiNodes.Get(i),0);
     wifiPhy->SetOffMode();
     Simulator::Schedule(Seconds(end), &WifiPhy::ResumeFromOff, wifiPhy); 
   }
@@ -523,7 +677,7 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
   for (u_int i=0; i < wifiNodes.GetN(); i++){
     Ptr<Node> node = wifiNodes.Get(i);
     Ptr<Ipv4> ipv4 = node->GetObject<Ipv4> ();
-    Ptr<NetDevice> device = node->GetDevice(1);
+    Ptr<NetDevice> device = node->GetDevice(0);
     infraNodesInterfaces.Add(assignIpAddress("10.1.2.",device,i));
   }
 
@@ -559,12 +713,6 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
   if (tracing == true) infra_phy.EnablePcapAll ("wifi", true);
 
   Simulator::Run();
-
-  std::cout << "Topology Link Statistics: " << std::endl;
-  for (std::map<std::string, LinkStats>::iterator it = linksStats.begin(); it != linksStats.end(); it++) {
-    // it->first    // key
-    it->second.print(std::cout);   // value print 
-  }
   
   std::cout << "Flow Throughput" << std::endl;
     for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++) {
@@ -586,19 +734,18 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
       }
     }
 
-  linksStats.clear();
-  Simulator::Destroy ();
   return results;
 }
 
-int 
-main (int argc, char *argv[])
+int main (int argc, char *argv[])
 {
   //Packet::EnablePrinting ();
   //Packet::EnableChecking ();
   bool verbose = true;
   bool tracing = false;
   bool combine = false;
+  //bool createAfterFile = false;
+  bool etxOnly = false;
   packetSize = 1000; // bytes
   //uint32_t port = 9;
   //double numberOfNodes = 3;
@@ -606,6 +753,7 @@ main (int argc, char *argv[])
   
   double simulationTime = 10;
   std::string filename;
+  std::string afterFilePath;
   WifiStandard standardMode = WIFI_STANDARD_80211g;
   dataTxMode = "ErpOfdmRate54Mbps"; //DataRate: 54 Mbps
   //std::string controlTxMode = "ErpOfdmRate54Mbps";
@@ -619,6 +767,8 @@ main (int argc, char *argv[])
   cmd.AddValue ("dataTxMode", "Data TX mode", dataTxMode);  
   cmd.AddValue ("flowFile", "Flow description file name", filename);
   cmd.AddValue ("combine", "Simulate all possible combinations for STAs and APs.", combine);
+  cmd.AddValue ("createTopoFile", "Creates AFTER topology file", afterFilePath);
+  cmd.AddValue ("etxOnly", "Simulate only the ETX phase, without considering flows", etxOnly);
 
   cmd.Parse (argc, argv);
 
@@ -634,6 +784,11 @@ main (int argc, char *argv[])
   int nodeNumber = ParseTopologyFile(filename);
 
   std::list<std::list<Flow>> allCombinations;
+
+  getEtxOfLinks(nodeNumber, distance, standardMode, controlTxMode, tracing, verbose, afterFilePath);
+
+  //GenerateAfterFile();
+  if (etxOnly) return 0;
 
   if (combine){
     std::list<Flow> assoc_list;
