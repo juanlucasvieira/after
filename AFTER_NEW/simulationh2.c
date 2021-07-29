@@ -1500,7 +1500,7 @@ printf("meanInterval = %f\n", meanInterval);
 	free(oldSentPacketsPerFlow);
 	free(meanDelayFlows);
 	free(oldDelayFlows);
-
+	
 	arrayFree(permanentDeliveredPacketsFlows);
 	free(permanentDeliveredPacketsFlows);
 	arrayFree(permanentSentPacketsFlows);
@@ -1510,7 +1510,8 @@ printf("meanInterval = %f\n", meanInterval);
 	free(delayFlows);
 	arrayFree(idPacketFlows);
 	free(idPacketFlows);
-
+	arrayFree(scheduleFlowTime);
+	free(scheduleFlowTime);
 
 	free(backoffUnit);
 	free(numberOfRetries);

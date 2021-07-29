@@ -23,6 +23,25 @@
 //#include "evaluateSimulationAux.h"
 //#include "evaluateSimulationAuxB.h"
 
+void freeReturn(t_return * r){
+	free(r->delayFlows);
+	free(r->meanIntervalPerFlow);
+	free(r->packetsLossPerFlow);
+	free(r->optimal->timeBetweenStates);
+	free(r->optimal->packetDeliveredBetweenStates);
+	free(r->optimal->packetSentBetweenStates);
+	free(r->optimal);
+}
+
+void freeArrayWithArray(t_array * p){
+	for (int i = 0; i < arrayLength(p); i++) {
+		t_array * a = arrayGet(p, i);
+		arrayFree(a);
+		free(a);
+	}
+	arrayFree(p);
+}
+
 t_list * buildCombinations(t_array * staArray, int sta_index, t_array * apArray, t_array * linksArray){
 	t_list * combinations = listNew();
 	for (int i = 0; i < arrayLength(apArray); i++) {
@@ -45,6 +64,7 @@ t_list * buildCombinations(t_array * staArray, int sta_index, t_array * apArray,
 				listAdd(combinations, comb);
 			}
 			listFree(comb_aux);
+			free(comb_aux);
 		} else {
 			/*
 			printf("********\nAssociations:\n");
@@ -141,8 +161,6 @@ int main(int argc, char ** argv) {
 		exit(1);
 	}
 
-	MALLOC(r, sizeof(t_return));
-
 	graph = parserParse(argv[1], & stas, & aps, & parsedPathList, & flt, & ftx);
 
 	staArray = arrayNew(listLength(stas));
@@ -163,9 +181,6 @@ int main(int argc, char ** argv) {
 		arraySet(apArray, index, ap_channel_tuple);
 		index++;
 	}
-
-	listFreeWithData(stas);
-	listFree(aps); //Don't free with data, because data is used to build combinations.
 
 	allCombinations = buildCombinations(staArray, 0, apArray, linksArray);
 
@@ -267,8 +282,10 @@ fflush(stdout);
 				bestFlows[j] = r->meanIntervalPerFlow[j];
 			}
 		}
+		freeReturn(r);
 		free(r);
-		arrayFree(paths);
+		freeArrayWithArray(paths);
+		free(paths);
 		graphReenableAll(graph);
 		//printf("Restored Graph:");
 		//graphPrint(graph);
@@ -292,11 +309,41 @@ fflush(stdout);
 	//printf("%.2f\n", currentCost / GRAPH_MULTIPLIER);
 	return(0);
 	*/
+
 	getrusage(RUSAGE_SELF, & usage);
 	printf("Done in %.6f\n", usage.ru_utime.tv_sec + usage.ru_utime.tv_usec / 1.0e6);
 
+	freeArrayWithArray(apArray);
+	//arrayFree(apArray);
+	free(apArray);
+
+	listFreeWithData(stas);
+	free(stas);
+	listFree(aps);
+	free(aps);
 	free(bestFlows);
+
+	for (combination = listBegin(allCombinations); combination; combination = listNext(allCombinations)) {
+		arrayFree(combination);
+	}
+	//free(combination);
 	listFreeWithData(allCombinations);
+	free(allCombinations);
+	
+	arrayFree(staArray);
+	free(staArray);
+
+	freeArrayWithArray(linksArray);
+	//arrayFree(linksArray);
+	free(linksArray);
+	arrayFree(flowTimes);
+	free(flowTimes);
+	arrayFree(txDurations);
+	free(txDurations);
+	freeArrayWithArray(currentPaths);
+	free(currentPaths);
+	graphFree(graph);
+	free(graph);
 	return(0);
 }
 

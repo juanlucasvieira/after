@@ -124,6 +124,7 @@ void graphReenableAll(t_graph * graph) {
 			listAdd(graph->neighborhood[i], node);
 		}
 		listFree(disabledElements);
+		free(disabledElements);
 		setClear(graph->neighborDisabled[i]);
 	}
 }
