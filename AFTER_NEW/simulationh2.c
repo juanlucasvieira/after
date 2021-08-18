@@ -265,9 +265,10 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 					tail2 = (long) arrayGet(path2, l+1);
 #define CONFLICT_LIMIAR		(GRAPH_MULTIPLIER / 0.01)
 //#define CONFLICT_LIMIAR		GRAPH_INFINITY
+					//printf("H1:%ld T1:%ld H2:%ld T2:%ld\n", head1, tail1, head2, tail2);
 					if (graphGetCost(graph, head1, head2) < CONFLICT_LIMIAR) {
 //					if (graphGetCost(graph, head1, head2) < GRAPH_INFINITY) {
-
+						//printf("%d <-> %d CONFLICTS!!!\n", head1, head2);
 						graphAddLink(conflict, 
 							simulationConflictNodeIndex(linkIndexBase, i, j),
 							simulationConflictNodeIndex(linkIndexBase, k, l),
@@ -279,7 +280,7 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 					}
 					else if (graphGetCost(graph, head2, head1) < CONFLICT_LIMIAR) {
 //					else if (graphGetCost(graph, head2, head1) < GRAPH_INFINITY) {
-
+						//printf("%d <-> %d CONFLICTS!!!\n", head2, head1);
 						graphAddLink(conflict, 
 							simulationConflictNodeIndex(linkIndexBase, i, j),
 							simulationConflictNodeIndex(linkIndexBase, k, l),
@@ -291,7 +292,7 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 					}
 					else if (graphGetCost(graph, head2, tail1) < CONFLICT_LIMIAR) {
 //					else if (graphGetCost(graph, head2, tail1) < GRAPH_INFINITY) {
-
+						//printf("%d <-> %d CONFLICTS!!!\n", head2, tail1);
 						graphAddLink(conflict, 
 							simulationConflictNodeIndex(linkIndexBase, i, j),
 							simulationConflictNodeIndex(linkIndexBase, k, l),
@@ -303,7 +304,7 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 					}
 					else if (graphGetCost(graph, head1, tail2) < CONFLICT_LIMIAR) {
 //					else if (graphGetCost(graph, head1, tail2) < GRAPH_INFINITY) {
-
+						//printf("%d <-> %d CONFLICTS!!!\n", head1, tail2);
 						graphAddLink(conflict, 
 							simulationConflictNodeIndex(linkIndexBase, i, j),
 							simulationConflictNodeIndex(linkIndexBase, k, l),
@@ -753,9 +754,12 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 				node2 = (long) arrayGet(arrayGet(paths, otherPacket->flow), -otherPacket->currentHop - 1);
 
-				// printf(">> GRAPH COST: %d, CONFLICT LIMIAR: %d", graphGetCost(graph, node, node2), CONFLICT_LIMIAR);
+				//printf(">>>> N1: %d, N2: %d, GRAPH COST: %d, CONFLICT LIMIAR: %f\n", node, node2, graphGetCost(graph, node, node2), CONFLICT_LIMIAR);
 				
-				if (graphGetCost(graph, node, node2) < CONFLICT_LIMIAR) break ;
+				if (graphGetCost(graph, node, node2) < CONFLICT_LIMIAR) {
+					//printf("%d <-> %d CONFLICTS!\n", node, node2);
+					break;
+				} 
 			}
 
 			if (!otherPacket) {
@@ -764,6 +768,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				 * No neighbor was transmitting.
 				 * Backoff counter is decreased.
 				 */
+
+				//printf("Decreasing backoff of node %d\n", node);
 
 				packet->ETA -= oldDelta;
 			}
@@ -785,7 +791,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				 */
 				packet->currentHop *= -1;
 
-// printf("At time %ld, Packet just arrived at hop %d for flow %d with probability %f\n", time, packet->currentHop, packet->flow, packet->deliveryProbability);
+//printf("At time %ld, Packet just arrived at hop %d for flow %d with probability %f\n", time, packet->currentHop, packet->flow, packet->deliveryProbability);
 				/*
 				 * Unblock (or at least decrease its
 				 * contribution) the links previous
@@ -946,7 +952,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				newPacket->flow = i;
 				newPacket->deliveryProbability = 1.0;
 				//newPacket->ETA = graphGetCost(graph, (long) arrayGet(arrayGet(paths, newPacket->flow), 0), (long) arrayGet(arrayGet(paths, newPacket->flow), 1)); //DOES THAT MAKE SENSE?
-				// printf("New Packet Created - Time: %lu Flow: %d\n", time, newPacket->flow);
+				//printf("New Packet Created - Time: %lu Flow: %d\n", time, newPacket->flow);
 				queuesAddPacket(queues, newPacket, (long) arrayGet(arrayGet(paths, newPacket->flow), 0));
 				if (!arrayGet(backoff, (long) arrayGet(arrayGet(paths, newPacket->flow), 0))) {
 					otherPacket = queuesFirst(queues, (long) arrayGet(arrayGet(paths, newPacket->flow), 0));
@@ -954,8 +960,9 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 					arraySet(backoff, (long) arrayGet(arrayGet(paths, newPacket->flow), 0), otherPacket);
 
 					// Fill data regarding backoff. ??
-					otherPacket->ETA = (backoffUnit[simulationConflictNodeIndex(linkIndexBase, newPacket->flow, newPacket->currentHop)] 
-							* slotTime / ((int) arrayGet(frameTxDurations, newPacket->flow)/1000000.0)) * GRAPH_MULTIPLIER; // First backoff.
+					//otherPacket->ETA = (backoffUnit[simulationConflictNodeIndex(linkIndexBase, newPacket->flow, newPacket->currentHop)] 
+					//		* slotTime / ((int) arrayGet(frameTxDurations, newPacket->flow)/1000000.0)) * GRAPH_MULTIPLIER; // First backoff.
+					otherPacket->ETA = 0;
 					otherPacket->waitingSince = time;
 					otherPacket->retries = 0;
 					otherPacket->maxRetries = numberOfRetries[simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop)];
@@ -978,13 +985,14 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 		 * Now we loop through the list of the waiting nodes
 		 * to see if we can transmit their packets.
 		 */
+		//printf("New Iteration of Waiting Nodes\n");
 		for (node = (long) listBegin(waitingNodes); node; node = (long) listNext(waitingNodes)) {
 
 			/*
 			 * Node is stored as node + 1 to avoid NULL values.
 			 */
 			node--;
-//printf("Node %d\n", node);
+//			printf("Node %d\n", node);
 			/* 
 			 * Always take the packet on the node's backoff buffer.
 			 */
@@ -994,7 +1002,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 * Is the packet still in backoff mode or ready to be
 			 * transmitted?
 			 */
-
+			//printf("Node %d - PACKET ETA: %d\n", node, packet->ETA);
 			if (packet->ETA > 0) {
 
 				/* 
@@ -1239,6 +1247,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			//}
 			
 		}
+
+		//printf(">>>>> END OF Iteration of Waiting Nodes\n");
 
 
 		if (haveToSaveState) {

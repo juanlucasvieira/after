@@ -85,13 +85,13 @@ void disableLinksInDifferentChannels(t_graph * graph, t_array * combination){
 	for (int i=0; i < arrayLength(combination) - 1;i++){
 		for (int j=i+1; j < arrayLength(combination); j++){
 			if ((int) arrayGet(arrayGet(combination, i), 2) != (int) arrayGet(arrayGet(combination, j), 2)){ //Check channels
-				//printf("Disabling link: %d <-> %d\n", (int) arrayGet(arrayGet(combination, i), 1), (int) arrayGet(arrayGet(combination, j), 1));
+				printf("Disabling link: %d <-> %d\n", (int) arrayGet(arrayGet(combination, i), 1), (int) arrayGet(arrayGet(combination, j), 1));
 				graphDisableLink(graph, (int) arrayGet(arrayGet(combination, i), 1), (int) arrayGet(arrayGet(combination, j), 1)); //AP CH X -> AP CH Y
-				//printf("Disabling link: %d <-> %d\n", (int) arrayGet(arrayGet(combination, i), 1), (int) arrayGet(arrayGet(combination, j), 0));
+				printf("Disabling link: %d <-> %d\n", (int) arrayGet(arrayGet(combination, i), 1), (int) arrayGet(arrayGet(combination, j), 0));
 				graphDisableLink(graph, (int) arrayGet(arrayGet(combination, i), 1), (int) arrayGet(arrayGet(combination, j), 0)); //AP CH X -> STA CH Y
-				//printf("Disabling link: %d <-> %d\n", (int) arrayGet(arrayGet(combination, i), 0), (int) arrayGet(arrayGet(combination, j), 1));
+				printf("Disabling link: %d <-> %d\n", (int) arrayGet(arrayGet(combination, i), 0), (int) arrayGet(arrayGet(combination, j), 1));
 				graphDisableLink(graph, (int) arrayGet(arrayGet(combination, i), 0), (int) arrayGet(arrayGet(combination, j), 1)); //STA CH X -> AP CH Y
-				//printf("Disabling link: %d <-> %d\n", (int) arrayGet(arrayGet(combination, i), 0), (int) arrayGet(arrayGet(combination, j), 0));
+				printf("Disabling link: %d <-> %d\n", (int) arrayGet(arrayGet(combination, i), 0), (int) arrayGet(arrayGet(combination, j), 0));
 				graphDisableLink(graph, (int) arrayGet(arrayGet(combination, i), 0), (int) arrayGet(arrayGet(combination, j), 0)); //STA CH X -> STA CH Y
 
 				graphDisableLink(graph, (int) arrayGet(arrayGet(combination, j), 1), (int) arrayGet(arrayGet(combination, i), 1)); //AP CH Y -> AP CH X
@@ -114,22 +114,97 @@ t_array * buildPaths(t_array * combination){
 	return paths;
 }
 
-void printAllCombinations(t_list * combinations){
+void printAllCombinations(t_graph * graph, t_list * combinations){
 	t_array * combination;
 	for (combination = listBegin(combinations); combination; combination = listNext(combinations)) { 
-		printCombination(combination);
+		printCombination(graph, combination);
 	}
 }
 
-void printCombination(t_array * combination){
+void printCombination(t_graph * graph, t_array * combination){
 	printf("********\n");
 	for (int j = 0; j < arrayLength(combination); j++) {
-		printf("Link: %d -> %d - CH%d\n", (int) arrayGet(arrayGet(combination, j), 0), (int) arrayGet(arrayGet(combination, j), 1), (int) arrayGet(arrayGet(combination, j), 2));
+		int src = (int) arrayGet(arrayGet(combination, j), 0);
+		int dst = (int) arrayGet(arrayGet(combination, j), 1);
+		printf("Link: %d -> %d - CH%d - TX Prob: %lf\n", src, dst, (int) arrayGet(arrayGet(combination, j), 2), (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph,src,dst));
 	}
 	printf("********\n");
+}
+
+double getAttemptsTotalAirTime(t_graph * graph, t_array * link, int txDuration){
+	int src = arrayGet(link, 0);
+	int dst = arrayGet(link, 1);
+	double p = (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, src, dst);
+	double nr = ((p * (1 + (1-p) * (2 + (1-p) * 3))) + 4 * (1-p) * (1-p) * (1-p));
+	double airtime = (txDuration/1000000.0) * (nr/round(nr));
+	//printf("P: %lf, NR: %lf, Air: %lf, TOTAL: %lf\n", p, nr, airtime, airtime*round(nr));
+	//return airtime * round(nr);
+	return airtime;
+}
+
+int * calculateUpperThresholds(t_graph * graph, t_array * paths, int numberOfNodes, t_array * txDurations){
+
+
+	int packetSize = 1000 * 8; //CHANGE THIS LATER!
+
+
+	int * linkIndexBase;
+	int numberOfFlows;
+	numberOfFlows = arrayLength(paths);
+	MALLOC(linkIndexBase, sizeof(int) * numberOfFlows);
+	t_graph * conflict;
+	conflict = simulationConflictGraph(graph, paths, linkIndexBase);
+	//graphPrint(conflict);
+	t_list * neighbors;
+	int * upperThresholds;
+	MALLOC(upperThresholds, sizeof(int) * numberOfFlows);
+	int * link;
+	for (int i = 0; i < numberOfFlows; i++) {
+
+		neighbors = graphGetNeighbors(conflict, simulationConflictNodeIndex(linkIndexBase, i, 0));
+		
+		double airtimesSum = 0;
+		for (link = listBegin(neighbors); link; link = listNext(neighbors)) {
+			airtimesSum += getAttemptsTotalAirTime(graph, arrayGet(paths, *link), arrayGet(txDurations, *link));
+		}
+
+		double p = (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, (int) arrayGet(arrayGet(paths, i),0), (int) arrayGet(arrayGet(paths, i),1));
+		double nr = ((p * (1 + (1-p) * (2 + (1-p) * 3))) + 4 * (1-p) * (1-p) * (1-p));
+
+		//double uppT = ((packetSize / airtimesSum) * (1 - ((1-p)*(1-p)*(1-p)*(1-p))));
+		double uppT = (1/round(nr)) * ((packetSize / airtimesSum) * (1 - ((1-sqrt(p))*(1-sqrt(p))*(1-sqrt(p))*(1-sqrt(p)))));
+		//double uppT = (packetSize / airtimesSum);
+		//printf("ATS: %lf, S: %d, 1 - (1- sqrt(Prob))^4: %lf, THRESH: %d\n", airtimesSum, packetSize, (1 - ((1-p)*(1-p)*(1-p)*(1-p))), (int) round(uppT));
+		upperThresholds[i] = (int) round(uppT);
+
+		//printf("Flow %d upper threshold: %ld\n", i, (int) round(uppT));
+	}
+	return upperThresholds;
+}
+
+t_list * singleSimulation(t_array * currentPaths, t_array * apArray) {
+	t_list * combinations = listNew();
+	t_array * linksArray = arrayNew(arrayLength(currentPaths));
+	for (int j = 0; j < arrayLength(currentPaths); j++) {
+		int sta = (int) arrayGet(arrayGet(currentPaths,j),0);
+		int ap = (int) arrayGet(arrayGet(currentPaths,j),1);
+		for (int k = 0; k < arrayLength(apArray); k++) {
+			//printf("STA: %d - AP: %d - APARRAYAP: %d\n", sta, ap, (int) arrayGet(arrayGet(apArray,k),0));
+			if(ap == (int) arrayGet(arrayGet(apArray,k),0)){
+				t_array * link = arrayNew(3);
+				arraySet(link, 0, sta);
+				arraySet(link, 1, ap);
+				arraySet(link, 2, arrayGet(arrayGet(apArray, k),1));
+				arraySet(linksArray, j, link);
+			}
+		}
+	}
+	listAdd(combinations, linksArray);
 }
 
 int main(int argc, char ** argv) {
+
+	int packetSize = 1000 * 8; //CHANGE THIS LATER!
 
 	int * currentNode;
 	int i, j;
@@ -183,6 +258,7 @@ int main(int argc, char ** argv) {
 	}
 
 	allCombinations = buildCombinations(staArray, 0, apArray, linksArray);
+
 
 	//printAllCombinations(allCombinations);
 
@@ -252,38 +328,75 @@ fflush(stdout);
 	exit(0);
 	*/
 
+	allCombinations = singleSimulation(currentPaths, apArray);
+
 	t_array * bestCombination;
-	float bestInterval = FLT_MAX;
+	float bestThroughput = 0;
 	t_array * combination;
 	float * bestFlows;
 	MALLOC(bestFlows, sizeof(float) * arrayLength(flowTimes));
+
+	int threshold_violations = 0;
+	int prunnedCombinations = 0;
 	for (combination = listBegin(allCombinations); combination; combination = listNext(allCombinations)) { 
 		printf("Trying combination...\n");
 
-		printCombination(combination);
-
-		disableLinksInDifferentChannels(graph, combination);
-
+		printCombination(graph, combination);
+		graphPrint(graph);
+		//disableLinksInDifferentChannels(graph, combination);
+		graphPrint(graph);
 		t_array * paths = buildPaths(combination);
 
-		//graphPrint(graph);
+		int * upThresholds = calculateUpperThresholds(graph, paths, arrayLength(staArray) + arrayLength(apArray), txDurations);
 
-		r = simulationSimulate(graph, paths, flowTimes, txDurations);
-		//exit(0);
-		float aggregatedInterval = 0;
-		for (j = 0; j < i; j++) {
-			printf("Flow %d cost: %.2f\n", j, r->meanIntervalPerFlow[j]);
-			aggregatedInterval += r->meanIntervalPerFlow[j];
+		float combinationThreshold = 0;
+		for (int z = 0; z < arrayLength(flowTimes); z++) {
+			combinationThreshold += ((int) upThresholds[z])/1000000.0;
 		}
-		if(aggregatedInterval < bestInterval){
-			bestInterval = aggregatedInterval;
-			bestCombination = combination;
+
+		//if(combinationThreshold > bestThroughput){
+			//graphPrint(graph);
+			//exit(0);
+			
+			r = simulationSimulate(graph, paths, flowTimes, txDurations);
+			
+			float aggregatedThroughput = 0;
 			for (j = 0; j < i; j++) {
-				bestFlows[j] = r->meanIntervalPerFlow[j];
+				double rate = packetSize / (r->meanIntervalPerFlow[j] * ((int) arrayGet(txDurations, j))) * GRAPH_MULTIPLIER; // Packet Size / (interval * txDuration) * MULTIPLICATION FACTOR
+				float threshold = ((int) upThresholds[j])/1000000.0;
+				printf("Flow %d - Cost: %f | Upper Threshold: %f\n", j, rate, threshold);
+				//if(rate > threshold){
+				//	threshold_violations++;
+				//	printf("Cost above threshold! Violations: %d\n", threshold_violations);
+					//exit(-1);
+				//}
+				aggregatedThroughput += rate;
 			}
-		}
-		freeReturn(r);
-		free(r);
+
+			printf("Combination Aggregated Cost: %f , Aggregated Threshold: %f\n", aggregatedThroughput, combinationThreshold);
+			
+			if (aggregatedThroughput > combinationThreshold){
+				printf("Total Cost above threshold! Violations: %d\n", threshold_violations);
+				//exit(-1);
+				threshold_violations++;
+			}
+
+			if(aggregatedThroughput > bestThroughput){
+				bestThroughput = aggregatedThroughput;
+				bestCombination = combination;
+				for (j = 0; j < i; j++) {
+					bestFlows[j] = packetSize / (r->meanIntervalPerFlow[j] * ((int) arrayGet(txDurations, j))) * GRAPH_MULTIPLIER;
+				}
+			}
+			//exit(0);
+
+			freeReturn(r);
+			free(r);
+		//} else {
+		//	prunnedCombinations++;
+		//	printf("Combination Prunned! Thresh: %f vs Best: %f - Total prunned: %d\n", combinationThreshold, bestThroughput, prunnedCombinations);
+		//}
+
 		freeArrayWithArray(paths);
 		free(paths);
 		graphReenableAll(graph);
@@ -292,12 +405,12 @@ fflush(stdout);
 	}
 
 	printf("Best combination:\n");
-	printCombination(bestCombination);
+	printCombination(graph, bestCombination);
 	printf("Best intervals:\n");
 	for (j = 0; j < i; j++) {
 		printf("Flow %d cost: %.2f\n", j, bestFlows[j]);
 	}
-	printf("Best aggregated interval: %f\n", bestInterval);
+	printf("Best aggregated throughput: %f\n", bestThroughput);
 	
 	/*
 	r = simulationSimulate(graph, currentPaths, flowTimes, txDurations);
