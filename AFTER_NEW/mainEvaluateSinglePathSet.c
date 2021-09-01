@@ -453,26 +453,14 @@ fflush(stdout);
 
 		// S-Graph
 		clock_t begin = clock();
-		if(iterationNum < 2){
+		if(iterationNum == 1){
 			for (int j = 0; j < arrayLength(combination); j++) {
-				int src = (int) arrayGet(arrayGet(combination, j), 0);
-				int dst = (int) arrayGet(arrayGet(combination, j), 1);
-				int ch = (int) arrayGet(arrayGet(combination, j), 2);
-				if(linksParameters[src][dst]->zvalue < 0){
-					calculateLinkParameters(graph, src, dst, (int) arrayGet(packetSizes, j), (int) arrayGet(txDurations, j), linksParameters);
-				}
-				sGraphChangeAssociation(graph, summationGraph, j, dst, ch, linksParameters);
+				updateSTAAssociation(graph, summationGraph, combination, j, linksParameters, packetSizes, txDurations);
 			}
 		} else {
 			int index = checkWhichLinkHasChanged(previous_combination, combination);
 			previous_conflicts = sGraphGetNeighbors(summationGraph, index);
-			int src = (int) arrayGet(arrayGet(combination, index), 0);
-			int dst = (int) arrayGet(arrayGet(combination, index), 1);
-			int ch = (int) arrayGet(arrayGet(combination, index), 2);
-			if(linksParameters[src][dst]->zvalue < 0){
-				calculateLinkParameters(graph, src, dst, (int) arrayGet(packetSizes, index), (int) arrayGet(txDurations, index), linksParameters);
-			}
-			sGraphChangeAssociation(graph, summationGraph, index, dst, ch, linksParameters);
+			updateSTAAssociation(graph, summationGraph, combination, index, linksParameters, packetSizes, txDurations);
 		}
 		clock_t end = clock();
 		time_spent_sgraph += (double)(end - begin) / CLOCKS_PER_SEC;
