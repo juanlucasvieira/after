@@ -91,6 +91,7 @@ EVALUATESINGLEPATHSETH2_OBJS=array.o \
 		heap.o \
 		heuristics.o \
 		list.o \
+		sgraph.o \
 		mainEvaluateSinglePathSet.o \
 		parserOnlyPaths.o \
 		orderedPaths.o \
