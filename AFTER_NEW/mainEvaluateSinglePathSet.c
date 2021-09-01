@@ -172,9 +172,7 @@ double getAttemptsTotalAirTime(t_graph * graph, t_array * link, int txDuration){
 	return airtime;
 }
 
-int * calculateUpperThresholds(t_graph * graph, t_array * paths, int numberOfNodes, t_array * txDurations){
-
-	int packetSize = 1000 * 8; //CHANGE THIS LATER!
+int * calculateUpperThresholds(t_graph * graph, t_array * paths, int numberOfNodes, t_array * txDurations, t_array * packetSizes){
 
 	int * linkIndexBase;
 	int numberOfFlows;
@@ -188,6 +186,8 @@ int * calculateUpperThresholds(t_graph * graph, t_array * paths, int numberOfNod
 	MALLOC(upperThresholds, sizeof(int) * numberOfFlows);
 	int * link;
 	for (int i = 0; i < numberOfFlows; i++) {
+
+		int packetSize = arrayGet(packetSizes, i);
 
 		neighbors = graphGetNeighbors(conflict, simulationConflictNodeIndex(linkIndexBase, i, 0));
 		
@@ -268,8 +268,6 @@ int checkWhichLinkHasChanged(t_array * prev_combination, t_array * combination){
 
 int main(int argc, char ** argv) {
 
-	int packetSize = 1000 * 8; //CHANGE THIS LATER!
-
 	int enableAfter = 1;
 	int * currentNode;
 	int i, j;
@@ -287,6 +285,9 @@ int main(int argc, char ** argv) {
 	t_list * ftx;
 	t_array * txDurations;
 	int * currentTxTime;
+	t_list * psizes;
+	t_array * packetSizes;
+	int * currentPacketSize;
 
 	t_list * stas, * aps;
 	int * currentSta;
@@ -301,7 +302,7 @@ int main(int argc, char ** argv) {
 		exit(1);
 	}
 
-	graph = parserParse(argv[1], & stas, & aps, & parsedPathList, & flt, & ftx);
+	graph = parserParse(argv[1], & stas, & aps, & parsedPathList, & flt, & ftx, & psizes);
 
 	staArray = arrayNew(listLength(stas));
 	apArray = arrayNew(listLength(aps));
@@ -338,6 +339,9 @@ int main(int argc, char ** argv) {
 	txDurations = arrayNew(listLength(ftx));
 	listBegin(ftx);
 
+	packetSizes = arrayNew(listLength(psizes));
+	listBegin(psizes);
+
 	i = 0;
 
 	for (parsedPath = listBegin(parsedPathList); parsedPath; parsedPath = listNext(parsedPathList)) {
@@ -347,6 +351,9 @@ int main(int argc, char ** argv) {
 
 		currentTxTime = listCurrent(ftx);
 		arraySet(txDurations, i, (void *) ((unsigned long) (* currentTxTime))); // atribui o tempo de transmissao de um frame
+
+		currentPacketSize = listCurrent(psizes);
+		arraySet(packetSizes, i, (void *) ((unsigned long) (* currentPacketSize))); // atribui o tamanho do pacote
 
 		j = 0;
 		newPath = arrayNew(listLength(parsedPath));
@@ -358,11 +365,14 @@ int main(int argc, char ** argv) {
 		arraySet(currentPaths, i++, newPath);
 		listNext(flt);
 		listNext(ftx);
+		listNext(psizes);
 	}
 	listFreeWithData(flt);
 	free(flt);
 	listFreeWithData(ftx);
 	free(ftx);
+	listFreeWithData(psizes);
+	free(psizes);
 	listFreeWithData(parsedPathList);
 	free(parsedPathList);
 		
@@ -439,7 +449,7 @@ fflush(stdout);
 				int dst = (int) arrayGet(arrayGet(combination, j), 1);
 				int ch = (int) arrayGet(arrayGet(combination, j), 2);
 				if(linksParameters[src][dst]->zvalue < 0){
-					calculateLinkParameters(graph, src, dst, packetSize, (int) arrayGet(txDurations, j), linksParameters);
+					calculateLinkParameters(graph, src, dst, (int) arrayGet(packetSizes, j), (int) arrayGet(txDurations, j), linksParameters);
 				}
 				sGraphChangeAssociation(graph, summationGraph, j, dst, ch, linksParameters);
 			}
@@ -450,7 +460,7 @@ fflush(stdout);
 			int dst = (int) arrayGet(arrayGet(combination, index), 1);
 			int ch = (int) arrayGet(arrayGet(combination, index), 2);
 			if(linksParameters[src][dst]->zvalue < 0){
-				calculateLinkParameters(graph, src, dst, packetSize, (int) arrayGet(txDurations, index), linksParameters);
+				calculateLinkParameters(graph, src, dst, (int) arrayGet(packetSizes, index), (int) arrayGet(txDurations, index), linksParameters);
 			}
 			sGraphChangeAssociation(graph, summationGraph, index, dst, ch, linksParameters);
 		}
@@ -469,7 +479,7 @@ fflush(stdout);
 
 		paths = buildPaths(combination);
 		
-		int * upThresholds = calculateUpperThresholds(graph, paths, arrayLength(staArray) + arrayLength(apArray), txDurations);
+		int * upThresholds = calculateUpperThresholds(graph, paths, arrayLength(staArray) + arrayLength(apArray), txDurations, packetSizes);
 		end = clock();
 		time_spent_recalculation += (double)(end - begin) / CLOCKS_PER_SEC;
 		//printf("TIME SPENT RECALC: %lf\n",time_spent_recalculation);

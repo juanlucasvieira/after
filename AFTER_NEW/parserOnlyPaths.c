@@ -177,7 +177,7 @@ t_token parserNextToken(FILE * in, char ** secToken) {
 	}
 }
 
-t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** paths, t_list ** flt, t_list ** ftx) {
+t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** paths, t_list ** flt, t_list ** ftx, t_list ** psize) {
 
 	int state;
 	char * secToken = NULL;
@@ -198,6 +198,7 @@ t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** 
 	t_list * newPath;
 	int * flowTime;
 	int * txTime;
+	int * pcktSize;
 
 	* stas = listNew();
 	* aps = listNew();
@@ -205,6 +206,7 @@ t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** 
 	* paths = listNew();
 	* flt = listNew();
 	* ftx = listNew();
+	* psize = listNew();
 
 	t_array * ap_tuple = arrayNew(2);
 	int expect_channel = 1;
@@ -426,12 +428,27 @@ t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** 
 					* txTime = (int) atof(secToken);
 					listAdd(* ftx, txTime);
 
-					state = 3;
+					state = 10;
 					break ;
 				}
 
 				fclose(in);
 				fprintf(stderr, "Error at line %d: expected packet TX duration.\n", currLine);
+				exit(-9);
+
+			case 10: //PacketSize
+				if (t == TOKEN_INTEGER) {
+
+					MALLOC(pcktSize, sizeof(int));
+					* pcktSize = (int) atof(secToken);
+					listAdd(* psize, pcktSize);
+
+					state = 3;
+					break ;
+				}
+
+				fclose(in);
+				fprintf(stderr, "Error at line %d: expected packet size.\n", currLine);
 				exit(-9);
 			
 			case 8:
