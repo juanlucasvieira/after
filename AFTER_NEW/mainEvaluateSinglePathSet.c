@@ -266,6 +266,16 @@ int checkWhichLinkHasChanged(t_array * prev_combination, t_array * combination){
 	return -1;
 }
 
+void updateSTAAssociation(t_graph * graph, t_sgraph * summationGraph, t_array * combination, int changedIndex, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations){
+	int src = (int) arrayGet(arrayGet(combination, changedIndex), 0);
+	int dst = (int) arrayGet(arrayGet(combination, changedIndex), 1);
+	int ch = (int) arrayGet(arrayGet(combination, changedIndex), 2);
+	if(linksParameters[src][dst]->zvalue < 0){
+		calculateLinkParameters(graph, src, dst, (int) arrayGet(packetSizes, changedIndex), (int) arrayGet(txDurations, changedIndex), linksParameters);
+	}
+	sGraphChangeAssociation(graph, summationGraph, changedIndex, dst, ch, linksParameters);
+}
+
 int main(int argc, char ** argv) {
 
 	int enableAfter = 1;
@@ -509,7 +519,7 @@ fflush(stdout);
 
 			float aggregatedThroughput = 0;
 			for (j = 0; j < i; j++) {
-				double rate = packetSize / (r->meanIntervalPerFlow[j] * ((int) arrayGet(txDurations, j))) * GRAPH_MULTIPLIER; // Packet Size / (interval * txDuration) * MULTIPLICATION FACTOR
+				double rate = ((int) arrayGet(packetSizes, j)) / (r->meanIntervalPerFlow[j] * ((int) arrayGet(txDurations, j))) * GRAPH_MULTIPLIER; // Packet Size / (interval * txDuration) * MULTIPLICATION FACTOR
 				float threshold = ((int) upThresholds[j])/1000000.0;
 				printf("Flow %d - Cost: %f | Upper Threshold: %f\n", j, rate, threshold);
 				//if(rate > threshold){
@@ -532,7 +542,7 @@ fflush(stdout);
 				bestThroughput = aggregatedThroughput;
 				bestCombination = combination;
 				for (j = 0; j < i; j++) {
-					bestFlows[j] = packetSize / (r->meanIntervalPerFlow[j] * ((int) arrayGet(txDurations, j))) * GRAPH_MULTIPLIER;
+					bestFlows[j] = ((int) arrayGet(packetSizes, j)) / (r->meanIntervalPerFlow[j] * ((int) arrayGet(txDurations, j))) * GRAPH_MULTIPLIER;
 				}
 			}
 			//exit(0);
