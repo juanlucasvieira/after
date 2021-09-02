@@ -52,6 +52,7 @@ t_list * sGraphGetNeighbors(t_sgraph * graph, int nodeIndex);
 void sGraphSetAirtimeSum(t_sgraph * graph, int sta, int value);
 int sGraphGetAirtimeSum(t_sgraph * graph, int sta);
 float sGraphGetSTAExpectedThroughput(t_sgraph * graph, int sta_index, t_link_params *** linksParams);
+void sGraphMarkConflictArray(t_array * conflictArray, t_sgraph * graph, int nodeIndex);
 void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta, int ap, int channel, t_link_params *** linksParams);
 void sGraphPrintExpectedThroughput(t_sgraph * graph, t_link_params *** linksParams);
 int sGraphSize(t_sgraph * graph);

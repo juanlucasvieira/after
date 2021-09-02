@@ -62,6 +62,13 @@ t_list * sGraphGetNeighbors(t_sgraph * graph, int nodeIndex) {
 	return(graph->neighborhood[nodeIndex]);
 }
 
+void sGraphMarkConflictArray(t_array * conflictArray, t_sgraph * graph, int nodeIndex) {
+	t_list * neighbors = graph->neighborhood[nodeIndex];
+	for (int neighbor = (int) listBegin(neighbors); neighbor; neighbor = (int) listNext(neighbors)) {
+		arraySet(conflictArray, neighbor - 1, 1);
+	}
+}
+
 
 void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_index, int ap, int channel, t_link_params *** linksParams){
 
@@ -154,7 +161,7 @@ float sGraphGetSTAExpectedThroughput(t_sgraph * graph, int sta_index, t_link_par
 	int ap = graph->associationVector[sta_index];
 	float z = linksParams[staId][ap]->zvalue;
 	float expThroughput = z / (float) airtimeSum;
-	printf("%d -> %d - ExpT: %f\n", staId, ap, expThroughput);
+	//printf("%d -> %d - ExpT: %f\n", staId, ap, expThroughput);
 	return expThroughput;
 }
 
