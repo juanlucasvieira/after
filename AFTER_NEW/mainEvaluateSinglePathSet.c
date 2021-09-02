@@ -558,18 +558,25 @@ fflush(stdout);
 			time_spent_full_after += (double)(end - begin) / CLOCKS_PER_SEC;
 		}
 
+		float aggPartialExp = 0, aggFullExp = 0, aggPartialSim = 0, aggFullSim = 0;
 		//PRINT RESULTS;
 		for (int f = 0; f < arrayLength(flowTimes); f++) {
 			clock_t begin = clock();
 			float partialExp = sGraphGetSTAExpectedThroughput(summationGraph, f, linksParameters);
 			clock_t end = clock();
 			time_spent_sgraph += (double)(end - begin) / CLOCKS_PER_SEC;
+			aggPartialExp += partialExp;
+			aggFullExp += thresholds[f];
+			aggPartialSim += partialAfterResult[f];
+			aggFullSim += fullAfterResult[f];
 			if(enableAfter){
 				printf("Flow %d Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n",f, partialExp, thresholds[f], partialAfterResult[f], fullAfterResult[f]);
 			} else {
 				printf("Flow %d Result - P-Exp: %f | Full-Exp: %f \n",f, partialExp, thresholds[f]);
 			}
 		}
+		printf("Aggreg. Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n", aggPartialExp, aggFullExp, aggPartialSim, aggFullSim);
+			
 
 		previous_combination = combination;
 
