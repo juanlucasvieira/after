@@ -246,6 +246,23 @@ t_array * subArray(t_array * array, t_array * changed_indexes){
 	return arr;
 }
 
+/* Returns value in range [0,n-1] inclusive */
+int getRandomRange(int n)
+{
+    int limit;
+    int r;
+    limit = RAND_MAX - (RAND_MAX % n);
+    while((r = rand()) >= limit);
+
+	//unsigned int r;
+    //FILE *f;
+    //f = fopen("/dev/random", "r");
+    //fread(&r, sizeof(r), 1, f);
+    //fclose(f);
+
+    return r % n;
+}
+
 int checkWhichLinkHasChanged(t_array * prev_combination, t_array * combination){
 	for (int j = 0; j < arrayLength(combination); j++) {
 		int dst = (int) arrayGet(arrayGet(combination, j), 1);
@@ -300,6 +317,47 @@ void runPartialSimulation(float * result, t_graph * graph, t_array * combination
 	free(paths);
 }
 
+void quick_sort(float * a, float * b, int l, int u) {
+	int j;
+	if(l<u) {
+		j=partition(a, b, l, u);
+		quick_sort(a, b, l, j-1);
+		quick_sort(a, b, j+1, u);
+	}
+}
+ 
+int partition(float * a, float * b, int l, int u) { // B is the array of AP IDs
+	float v, v2, temp, temp2;
+	int i,j;
+	v=a[l];
+	v2=b[l];
+	i=l;
+	j=u+1;
+	do {
+		do
+		i++;
+		//while(a[i] < v && i<=u); //Ascending order
+		while(a[i] > v && i<=u); //Descending order
+		do
+		j--;
+		//while(v < a[j]);
+		while(v > a[j]);
+		if(i < j) {
+			temp=a[i];
+			a[i]=a[j];
+			a[j]=temp;
+			temp2=b[i];
+			b[i]=b[j];
+			b[j]=temp2;
+		}
+	} while(i < j);
+	a[l]=a[j];
+	a[j]=v;
+	b[l]=b[j];
+	b[j]=v2;
+	return(j);
+}
+
 void runFullSimulation(float * result, t_graph * graph, t_array * combination, t_array * packetSizes, t_array * txDurations, t_array * flowTimes){
 	t_return * r;
 	t_array * paths;
@@ -316,9 +374,94 @@ void runFullSimulation(float * result, t_graph * graph, t_array * combination, t
 	graphReenableAll(graph);
 }
 
+void greedyRandomizedHeuristic(float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes){
+	t_list * unallocated_stas = listNew(); // S set
+	for (int j = 0; j < arrayLength(staArray); j++) {
+		listAdd(unallocated_stas, (int *) (j + 1)); //Initialize list with all stations
+	}
+
+	float * results;
+	float * ap_indexes;
+	MALLOC(results, arrayLength(apArray) * sizeof(float));
+	MALLOC(ap_indexes, arrayLength(apArray) * sizeof(float));
+	
+	while(listLength(unallocated_stas) > 0){
+		int selected_list_index = getRandomRange(listLength(unallocated_stas));
+		listBegin(unallocated_stas);
+		for (int j = 0; j < selected_list_index; j++) listNext(unallocated_stas);
+		int selected_sta_index = ((int) listCurrent(unallocated_stas)) - 1;
+		int selected_sta_id = arrayGet(staArray,selected_sta_index);
+		for (int k = 0; k < arrayLength(apArray); k++) {
+			int ap_id = arrayGet(arrayGet(apArray,k),0);
+			int ch_num = arrayGet(arrayGet(apArray,k),1);
+			if(linksParameters[selected_sta_id][ap_id]->zvalue < 0){
+				calculateLinkParameters(topoGraph, selected_sta_id, ap_id, (int) arrayGet(packetSizes, selected_sta_index), (int) arrayGet(txDurations, selected_sta_index), linksParameters);
+			}
+			sGraphChangeAssociation(topoGraph, sgraph, selected_sta_index, ap_id, ch_num, linksParameters);
+			//SAVE AGG THROUGHPUT TO LIST
+			float aggThroughput = 0;
+			for (int f = 0; f < arrayLength(staArray); f++) {
+				aggThroughput += sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
+			}
+			results[k] = aggThroughput;
+			ap_indexes[k] = k;
+		}
+		quick_sort(results, ap_indexes, 0, arrayLength(apArray) - 1);
+		float min = results[arrayLength(apArray)-1];
+		float max = results[0];
+		float lim = min + (max - min) * (1-alpha);
+		int lim_index;
+		float value = max;
+		while(value >= lim){
+			value = results[++lim_index];
+		}
+		int selected_among_best = getRandomRange(lim_index);
+		int selected_best_ap = arrayGet(arrayGet(apArray, ap_indexes[selected_among_best]), 0);
+		int channel = arrayGet(arrayGet(apArray, ap_indexes[selected_among_best]), 1);
+		sGraphChangeAssociation(topoGraph, sgraph, selected_sta_index, selected_best_ap, channel, linksParameters);
+		listDelCurrent(unallocated_stas);
+	}
+	listFree(unallocated_stas);
+
+	// Here, all STAs should be assigned to an AP.
+	// BUILD a partial combination based on conflicts and call partial simulation
+	t_list * unprocessed_stas = listNew(); // S set
+	t_array * combination = arrayNew(arrayLength(staArray));
+	for (int j = 0; j < arrayLength(staArray); j++) {
+		listAdd(unprocessed_stas, (int *) (j + 1)); // Initialize list with all stations
+		int sta = sGraphGetStaID(sgraph, j);
+		int ap = sGraphGetCurrentAssociation(sgraph, j);
+		int channel = sGraphGetCurrentChannel(sgraph, j);
+		t_array * association = arrayNew(3);
+		arraySet(association, 0, sta);
+		arraySet(association, 1, ap);
+		arraySet(association, 2, channel);
+		arraySet(combination, j, association);
+	}
+
+	t_array * conflicting_associations = arrayNew(arrayLength(staArray));
+
+	float * simulationResult;
+	MALLOC(simulationResult, sizeof(float) * arrayLength(flowTimes));
+
+	while(listLength(unprocessed_stas) > 0){
+		listBegin(unprocessed_stas);
+		int sta_index = ((int) listCurrent(unprocessed_stas)) - 1;
+		listDelCurrent(unprocessed_stas);
+		sGraphMarkConflictArray(conflicting_associations, sgraph, sta_index); // STAMP Conflict array with conflicts
+		arraySet(conflicting_associations, sta_index, 1); //Add changed association to the recalculation array (conflict array)
+		runPartialSimulation(simulationResult, topoGraph, combination, packetSizes, txDurations, flowTimes, conflicting_associations); //CALL AFTER FOR NEW CONFLICTING SET
+		for (int j = 0; j < arrayLength(conflicting_associations); j++) {
+			if(arrayGet(conflicting_associations,j) == 1) {
+				listDel(unprocessed_stas, (int *) (j + 1));
+			}
+		}
+	}
+}
+
 int main(int argc, char ** argv) {
 
-	int enableAfter = 1;
+	int enableAfter = 0;
 	int * currentNode;
 	int i, j;
 	t_graph * graph;
@@ -345,6 +488,8 @@ int main(int argc, char ** argv) {
 	t_array * staArray;
 	t_array * linksArray;
 	t_list * allCombinations;
+
+	srand(time(0)); // Initialize with seed
 
 	if (argc != 2) {
 
@@ -498,6 +643,8 @@ fflush(stdout);
 		printf("Trying combination %d...\n", iterationNum);
 
 		//printCombination(graph, combination);
+
+
 
 		int changedIndex = -1; 
 		// S-Graph

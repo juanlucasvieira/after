@@ -69,6 +69,17 @@ void sGraphMarkConflictArray(t_array * conflictArray, t_sgraph * graph, int node
 	}
 }
 
+int sGraphGetStaID(t_sgraph * graph, int sta_index){
+	return arrayGet(graph->staArray, sta_index);
+}
+
+int sGraphGetCurrentAssociation(t_sgraph * graph, int sta_index){
+	return graph->associationVector[sta_index];
+}
+
+int sGraphGetCurrentChannel(t_sgraph * graph, int sta_index){
+	return graph->channelVector[sta_index];
+}
 
 void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_index, int ap, int channel, t_link_params *** linksParams){
 
@@ -156,13 +167,16 @@ int sGraphGetAirtimeSum(t_sgraph * graph, int sta_index){
 }
 
 float sGraphGetSTAExpectedThroughput(t_sgraph * graph, int sta_index, t_link_params *** linksParams){
-	int staId = arrayGet(graph->staArray,sta_index);
-	float airtimeSum = graph->airtimeSum[sta_index] * S_GRAPH_MULTIPLIER;
-	int ap = graph->associationVector[sta_index];
-	float z = linksParams[staId][ap]->zvalue;
-	float expThroughput = z / (float) airtimeSum;
-	//printf("%d -> %d - ExpT: %f\n", staId, ap, expThroughput);
-	return expThroughput;
+	if (graph->airtimeSum[sta_index] >= 0) {
+		int staId = arrayGet(graph->staArray,sta_index);
+		float airtimeSum = graph->airtimeSum[sta_index] * S_GRAPH_MULTIPLIER;
+		int ap = graph->associationVector[sta_index];
+		float z = linksParams[staId][ap]->zvalue;
+		float expThroughput = z / (float) airtimeSum;
+		//printf("%d -> %d - ExpT: %f\n", staId, ap, expThroughput);
+		return expThroughput;
+	}
+	return 0;
 }
 
 void sGraphPrintExpectedThroughput(t_sgraph * graph, t_link_params *** linksParams){
