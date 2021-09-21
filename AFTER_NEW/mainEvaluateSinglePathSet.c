@@ -305,8 +305,10 @@ void runPartialSimulation(float * result, t_graph * graph, t_array * combination
 		r = simulationSimulate(graph, subPaths, subArray(flowTimes, changed_indexes), subArray(txDurations, changed_indexes));
 		int result_index = 0;
 		for(int i=0; i < arrayLength(changed_indexes); i++){
+			printf("Changed index %d: value %d\n",i, arrayGet(changed_indexes, i));
 			if(arrayGet(changed_indexes, i) > 0){
 				result[i] = ((int) arrayGet(packetSizes, i)) / (r->meanIntervalPerFlow[result_index] * ((int) arrayGet(txDurations, i))) * GRAPH_MULTIPLIER;
+				printf("Result of flow %d: %f\n", i , result[i]);
 				result_index++;
 			}
 		}
@@ -317,7 +319,7 @@ void runPartialSimulation(float * result, t_graph * graph, t_array * combination
 	free(paths);
 }
 
-void quick_sort(float * a, float * b, int l, int u) {
+void quick_sort(float * a, int * b, int l, int u) {
 	int j;
 	if(l<u) {
 		j=partition(a, b, l, u);
@@ -326,8 +328,9 @@ void quick_sort(float * a, float * b, int l, int u) {
 	}
 }
  
-int partition(float * a, float * b, int l, int u) { // B is the array of AP IDs
-	float v, v2, temp, temp2;
+int partition(float * a, int * b, int l, int u) { // B is the array of AP IDs
+	float v, temp;
+	int v2, temp2;
 	int i,j;
 	v=a[l];
 	v2=b[l];
@@ -374,29 +377,32 @@ void runFullSimulation(float * result, t_graph * graph, t_array * combination, t
 	graphReenableAll(graph);
 }
 
-void greedyRandomizedHeuristic(float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes){
+void greedyRandomizedHeuristic(float * simulationResult, t_array * combination, float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes){
 	t_list * unallocated_stas = listNew(); // S set
 	for (int j = 0; j < arrayLength(staArray); j++) {
 		listAdd(unallocated_stas, (int *) (j + 1)); //Initialize list with all stations
 	}
 
 	float * results;
-	float * ap_indexes;
+	int * ap_indexes;
 	MALLOC(results, arrayLength(apArray) * sizeof(float));
-	MALLOC(ap_indexes, arrayLength(apArray) * sizeof(float));
+	MALLOC(ap_indexes, arrayLength(apArray) * sizeof(int));
 	
 	while(listLength(unallocated_stas) > 0){
+		//printf("List Length: %d\n", listLength(unallocated_stas));
 		int selected_list_index = getRandomRange(listLength(unallocated_stas));
 		listBegin(unallocated_stas);
 		for (int j = 0; j < selected_list_index; j++) listNext(unallocated_stas);
 		int selected_sta_index = ((int) listCurrent(unallocated_stas)) - 1;
 		int selected_sta_id = arrayGet(staArray,selected_sta_index);
+		//printf("Selected STA: %d\n", selected_sta_id);
 		for (int k = 0; k < arrayLength(apArray); k++) {
 			int ap_id = arrayGet(arrayGet(apArray,k),0);
 			int ch_num = arrayGet(arrayGet(apArray,k),1);
 			if(linksParameters[selected_sta_id][ap_id]->zvalue < 0){
 				calculateLinkParameters(topoGraph, selected_sta_id, ap_id, (int) arrayGet(packetSizes, selected_sta_index), (int) arrayGet(txDurations, selected_sta_index), linksParameters);
 			}
+			//printf("Trying with AP: %d - ", ap_id);
 			sGraphChangeAssociation(topoGraph, sgraph, selected_sta_index, ap_id, ch_num, linksParameters);
 			//SAVE AGG THROUGHPUT TO LIST
 			float aggThroughput = 0;
@@ -405,19 +411,32 @@ void greedyRandomizedHeuristic(float alpha, t_array * staArray, t_array * apArra
 			}
 			results[k] = aggThroughput;
 			ap_indexes[k] = k;
+			//printf("Result: %f - AP_IDX: %d\n", results[k], ap_indexes[k]);
 		}
 		quick_sort(results, ap_indexes, 0, arrayLength(apArray) - 1);
+		//printf("Ordered results:\n");
+		//for (int f = 0; f < arrayLength(apArray); f++) {
+		//	printf("Result: %f - AP_IDX: %d\n", results[f], ap_indexes[f]);
+		//}
 		float min = results[arrayLength(apArray)-1];
 		float max = results[0];
 		float lim = min + (max - min) * (1-alpha);
-		int lim_index;
+		//printf("Range: [%f, %f] - Lim: %f\n", min, max, lim);
+		int lim_index = 0;
 		float value = max;
-		while(value >= lim){
+		while(value >= lim && lim_index < arrayLength(apArray)){
 			value = results[++lim_index];
 		}
-		int selected_among_best = getRandomRange(lim_index);
+		lim_index--;
+		//printf("Maximum Index to consider: %d\n", lim_index);
+		int selected_among_best = 0;
+		if(lim_index > 0){
+			selected_among_best = getRandomRange(lim_index + 1);
+		}
+		//printf("selected_among_best %d\n", selected_among_best);
 		int selected_best_ap = arrayGet(arrayGet(apArray, ap_indexes[selected_among_best]), 0);
 		int channel = arrayGet(arrayGet(apArray, ap_indexes[selected_among_best]), 1);
+		//printf("Selected \"BEST\" Association %d\n", selected_best_ap);
 		sGraphChangeAssociation(topoGraph, sgraph, selected_sta_index, selected_best_ap, channel, linksParameters);
 		listDelCurrent(unallocated_stas);
 	}
@@ -426,7 +445,7 @@ void greedyRandomizedHeuristic(float alpha, t_array * staArray, t_array * apArra
 	// Here, all STAs should be assigned to an AP.
 	// BUILD a partial combination based on conflicts and call partial simulation
 	t_list * unprocessed_stas = listNew(); // S set
-	t_array * combination = arrayNew(arrayLength(staArray));
+	//t_array * combination = arrayNew(arrayLength(staArray));
 	for (int j = 0; j < arrayLength(staArray); j++) {
 		listAdd(unprocessed_stas, (int *) (j + 1)); // Initialize list with all stations
 		int sta = sGraphGetStaID(sgraph, j);
@@ -439,10 +458,14 @@ void greedyRandomizedHeuristic(float alpha, t_array * staArray, t_array * apArra
 		arraySet(combination, j, association);
 	}
 
-	t_array * conflicting_associations = arrayNew(arrayLength(staArray));
+	//printf("Generated combination:\n");
+	//printCombination(topoGraph, combination);
 
-	float * simulationResult;
-	MALLOC(simulationResult, sizeof(float) * arrayLength(flowTimes));
+	t_array * conflicting_associations = arrayNew(arrayLength(staArray));
+	arrayClear(conflicting_associations);
+
+	// float * simulationResult;
+	// MALLOC(simulationResult, sizeof(float) * arrayLength(flowTimes));
 
 	while(listLength(unprocessed_stas) > 0){
 		listBegin(unprocessed_stas);
@@ -456,12 +479,28 @@ void greedyRandomizedHeuristic(float alpha, t_array * staArray, t_array * apArra
 				listDel(unprocessed_stas, (int *) (j + 1));
 			}
 		}
+		arrayClear(conflicting_associations);
 	}
+}
+
+float fillIfBestThroughput(t_array * bestCombination, float bestThroughput, t_array * combination, float * resultPerFlow){
+	float aggResult = 0;
+	for (int f = 0; f < arrayLength(combination); f++) {
+		aggResult += resultPerFlow[f];
+	}
+	if(aggResult > bestThroughput){
+		bestThroughput = aggResult;
+		for (int f = 0; f < arrayLength(combination); f++) {
+			arraySet(bestCombination,f,arrayGet(combination,f));
+		}
+	}
+	return bestThroughput;
 }
 
 int main(int argc, char ** argv) {
 
-	int enableAfter = 0;
+	int enableAfter = 1;
+	int enableAfterFull = 0;
 	int * currentNode;
 	int i, j;
 	t_graph * graph;
@@ -520,7 +559,7 @@ int main(int argc, char ** argv) {
 
 	allCombinations = buildCombinations(staArray, 0, apArray, linksArray);
 
-	printAllCombinations(graph, allCombinations);
+	//printAllCombinations(graph, allCombinations);
 
 	printf("%d combinations were generated for %d stations and %d APs.\n", listLength(allCombinations), arrayLength(staArray), arrayLength(apArray));
 	
@@ -624,9 +663,13 @@ fflush(stdout);
 	t_sgraph * summationGraph = sGraphNew(staArray);
 
 	t_array * changed_associations = arrayNew(arrayLength(staArray));
+	arrayClear(changed_associations);
 
 	float * partialAfterResult;
 	MALLOC(partialAfterResult, sizeof(float) * arrayLength(flowTimes));
+	float partialAfterBestThroughput = 0;
+	t_array * partialAfterBestComb;
+
 
 	float * fullAfterResult;
 	MALLOC(fullAfterResult, sizeof(float) * arrayLength(flowTimes));
@@ -635,6 +678,27 @@ fflush(stdout);
 	MALLOC(thresholds, sizeof(float) * arrayLength(flowTimes));
 
 
+	float * greedyRandomResult;
+	MALLOC(greedyRandomResult, sizeof(float) * arrayLength(flowTimes));
+
+	int N = 10;
+	float alpha = 0.3;
+	t_array * comb = arrayNew(arrayLength(staArray));
+	t_array * heuristicBestComb = arrayNew(arrayLength(staArray));
+	float heuristicBestResult = 0;
+	for (int r = 0; r < N; r++) {
+		t_sgraph * sGraph = sGraphNew(staArray);
+		greedyRandomizedHeuristic(greedyRandomResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes);
+		heuristicBestResult = fillIfBestThroughput(heuristicBestComb, heuristicBestResult, comb, greedyRandomResult);
+		sGraphFree(sGraph);
+	}
+
+	printf("Heuristic Best combination:\n");
+	printCombination(graph, heuristicBestComb);
+	printf("With a aggregated throughput of %f\n", heuristicBestResult);
+
+	exit(0);
+
 	int iterationNum = 0;
 	t_array * previous_combination;
 	for (combination = listBegin(allCombinations); combination; combination = listNext(allCombinations)) { 
@@ -642,9 +706,7 @@ fflush(stdout);
 		iterationNum++;
 		printf("Trying combination %d...\n", iterationNum);
 
-		//printCombination(graph, combination);
-
-
+		printCombination(graph, combination);
 
 		int changedIndex = -1; 
 		// S-Graph
@@ -697,7 +759,7 @@ fflush(stdout);
 		time_spent_recalculation += (double)(end - begin) / CLOCKS_PER_SEC;
 
 		//FULL AFTER SIMULATION
-		if(enableAfter){
+		if(enableAfter && enableAfterFull){
 			printf("Full Simulation:\n");
 			clock_t begin = clock();
 			runFullSimulation(fullAfterResult, graph, combination, packetSizes, txDurations, flowTimes);
@@ -714,8 +776,8 @@ fflush(stdout);
 			time_spent_sgraph += (double)(end - begin) / CLOCKS_PER_SEC;
 			aggPartialExp += partialExp;
 			aggFullExp += thresholds[f];
-			aggPartialSim += partialAfterResult[f];
-			aggFullSim += fullAfterResult[f];
+			if(enableAfter) aggPartialSim += partialAfterResult[f];
+			if(enableAfter && enableAfterFull) aggFullSim += fullAfterResult[f];
 			if(enableAfter){
 				printf("Flow %d Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n",f, partialExp, thresholds[f], partialAfterResult[f], fullAfterResult[f]);
 			} else {
