@@ -305,10 +305,10 @@ void runPartialSimulation(float * result, t_graph * graph, t_array * combination
 		r = simulationSimulate(graph, subPaths, subArray(flowTimes, changed_indexes), subArray(txDurations, changed_indexes));
 		int result_index = 0;
 		for(int i=0; i < arrayLength(changed_indexes); i++){
-			printf("Changed index %d: value %d\n",i, arrayGet(changed_indexes, i));
+			//printf("Changed index %d: value %d\n",i, arrayGet(changed_indexes, i));
 			if(arrayGet(changed_indexes, i) > 0){
 				result[i] = ((int) arrayGet(packetSizes, i)) / (r->meanIntervalPerFlow[result_index] * ((int) arrayGet(txDurations, i))) * GRAPH_MULTIPLIER;
-				printf("Result of flow %d: %f\n", i , result[i]);
+				//printf("Result of flow %d: %f\n", i , result[i]);
 				result_index++;
 			}
 		}
@@ -499,7 +499,9 @@ float fillIfBestThroughput(t_array * bestCombination, float bestThroughput, t_ar
 
 int main(int argc, char ** argv) {
 
-	int enableAfter = 1;
+	int N = 10;
+	float alpha = 0.3;
+	int enableAfter = 0;
 	int enableAfterFull = 0;
 	int * currentNode;
 	int i, j;
@@ -528,15 +530,67 @@ int main(int argc, char ** argv) {
 	t_array * linksArray;
 	t_list * allCombinations;
 
+	char * fileName;
+	int fileSet = 0;
+
 	srand(time(0)); // Initialize with seed
 
-	if (argc != 2) {
+	int token_index = 1;
+	while(token_index < argc){
+		if (token_index == argc - 1) {
+			fileName = argv[token_index];
+			fileSet = 1;
+		} else if (argv[token_index][0] == '-') {
+			//printf("%s\n",argv[token_index]);
+            if (argv[token_index][1] == 'n') {
+				token_index++;
+				int intvar = -1;
+				if (token_index < argc && sscanf (argv[token_index], "%i", &intvar) != 1) {
+    				fprintf(stderr, "Number of repetitions must be an integer. Invalid parameter: %s\n",argv[token_index]);
+					exit(-1);
+				}
+                if (intvar > 0) N = intvar;
+            } else if (argv[token_index][1] == 'a') {
+				token_index++;
+				float floatvar = -1;
+				if (token_index < argc && sscanf (argv[token_index], "%f", &floatvar) != 1) {
+    				fprintf(stderr, "Alpha factor must be a float! Invalid parameter: %s\n",argv[token_index]);
+					exit(-1);
+				}
+                if (floatvar >= 0 && floatvar <= 1) alpha = floatvar;
+				else {
+					fprintf(stderr, "Alpha factor must be a number between 0 and 1! Invalid parameter: %s\n",argv[token_index]);
+					exit(-1);
+				}
+            } else if (argv[token_index][1] == 'e' && argv[token_index][2] == 'a') {
+                enableAfter = 1;
+            } else if (argv[token_index][1] == 'e' && argv[token_index][2] == 'f' && argv[token_index][3] == 'a') {
+                enableAfterFull = 1;
+            } else {
+                printf("Invalid option: %s\n", argv[token_index]);
+                fprintf(stderr, "Use: %s [-n <NumberOfRepetitions] [-a <AlphaFactor>] [-ea] [-efa] <topo-file>\n", argv[0]);
+				exit(1);
+            }
+		} else {
+			printf("Invalid option: %s\n", argv[token_index]);
+			fprintf(stderr, "Use: %s [-n <NumberOfRepetitions] [-a <AlphaFactor>] [-ea] [-efa] <topo-file>\n", argv[0]);
+			exit(1);
+		}
+		token_index++;
+	}
 
-		fprintf(stderr, "Use: %s <input>\n", argv[0]);
+	if (!fileSet) {
+		printf("Topology file must be specified!\n");
+		fprintf(stderr, "Use: %s [-n <NumberOfRepetitions] [-a <AlphaFactor>] [-ea] [-efa] <topo-file>\n", argv[0]);
 		exit(1);
 	}
 
-	graph = parserParse(argv[1], & stas, & aps, & parsedPathList, & flt, & ftx, & psizes);
+	printf("Heuristic Parameters: N=%d, Alpha=%.1f\n",N,alpha);
+	printf("Topology File Location: %s\n",fileName);
+
+	//exit(0);
+
+	graph = parserParse(fileName, & stas, & aps, & parsedPathList, & flt, & ftx, & psizes);
 
 	staArray = arrayNew(listLength(stas));
 	apArray = arrayNew(listLength(aps));
@@ -658,7 +712,7 @@ fflush(stdout);
 		}
 	}
 
-	double time_spent_sgraph = 0, time_spent_recalculation = 0, time_spent_partial_after = 0, time_spent_full_after = 0;
+	double time_spent_sgraph = 0, time_spent_recalculation = 0, time_spent_partial_after = 0, time_spent_full_after = 0, time_spent_heuristic = 0;
 
 	t_sgraph * summationGraph = sGraphNew(staArray);
 
@@ -668,7 +722,7 @@ fflush(stdout);
 	float * partialAfterResult;
 	MALLOC(partialAfterResult, sizeof(float) * arrayLength(flowTimes));
 	float partialAfterBestThroughput = 0;
-	t_array * partialAfterBestComb;
+	t_array * partialAfterBestComb = arrayNew(arrayLength(staArray));
 
 
 	float * fullAfterResult;
@@ -681,23 +735,20 @@ fflush(stdout);
 	float * greedyRandomResult;
 	MALLOC(greedyRandomResult, sizeof(float) * arrayLength(flowTimes));
 
-	int N = 10;
-	float alpha = 0.3;
+
 	t_array * comb = arrayNew(arrayLength(staArray));
 	t_array * heuristicBestComb = arrayNew(arrayLength(staArray));
 	float heuristicBestResult = 0;
+	clock_t begin = clock();
 	for (int r = 0; r < N; r++) {
 		t_sgraph * sGraph = sGraphNew(staArray);
 		greedyRandomizedHeuristic(greedyRandomResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes);
 		heuristicBestResult = fillIfBestThroughput(heuristicBestComb, heuristicBestResult, comb, greedyRandomResult);
 		sGraphFree(sGraph);
 	}
-
-	printf("Heuristic Best combination:\n");
-	printCombination(graph, heuristicBestComb);
-	printf("With a aggregated throughput of %f\n", heuristicBestResult);
-
-	exit(0);
+	clock_t end = clock();
+	time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
+	//exit(0);
 
 	int iterationNum = 0;
 	t_array * previous_combination;
@@ -786,6 +837,7 @@ fflush(stdout);
 		}
 		printf("Aggreg. Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n", aggPartialExp, aggFullExp, aggPartialSim, aggFullSim);
 			
+		partialAfterBestThroughput = fillIfBestThroughput(partialAfterBestComb, partialAfterBestThroughput, combination, partialAfterResult);
 
 		previous_combination = combination;
 
@@ -855,11 +907,23 @@ fflush(stdout);
 		////exit(0);
 	}
 
+	printf("Heuristic Best combination:\n");
+	printCombination(graph, heuristicBestComb);
+	printf("Heuristic (N=%d,Alpha=%.1f) Aggregated throughput of %f\n", N, alpha, heuristicBestResult);
+
+	if(enableAfter){
+		printf("Exhaustive Search Best combination:\n");
+		printCombination(graph, partialAfterBestComb);
+		printf("Exhaustive Search Aggregated Throughput of %f\n", partialAfterBestThroughput);
+	}
+
+	printf("TOTAL TIME SPENT GR-Heuristic: %lf\n",time_spent_heuristic);
 	printf("TOTAL TIME SPENT P-EXP: %lf\n",time_spent_sgraph);
 	printf("TOTAL TIME SPENT F-EXP: %lf\n",time_spent_recalculation);
-	printf("TOTAL TIME SPENT P-AFTER: %lf\n",time_spent_partial_after);
-	printf("TOTAL TIME SPENT F-AFTER: %lf\n",time_spent_full_after);
-
+	if(enableAfter){
+		printf("TOTAL TIME SPENT P-AFTER: %lf\n",time_spent_partial_after);
+		if(enableAfterFull) printf("TOTAL TIME SPENT F-AFTER: %lf\n",time_spent_full_after);
+	}
 	//if (enableAfter) {
 	//	printf("Best combination:\n");
 	//	printCombination(graph, bestCombination);

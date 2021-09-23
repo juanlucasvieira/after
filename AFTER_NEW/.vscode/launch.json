@@ -10,7 +10,7 @@
             "type": "cppdbg",
             "request": "launch",
             "program": "/home/juan/after/AFTER_NEW/evaluateSinglePathSetH2",
-            "args": ["auto-topology.top"],
+            "args": ["-ea","auto-topology.top"],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
             "environment": [],
