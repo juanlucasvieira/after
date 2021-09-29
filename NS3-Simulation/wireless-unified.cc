@@ -277,7 +277,7 @@ void GenerateAfterFile(NodeContainer n, std::string filePath){
       double frameTxDuration = GetTxDuration(fit->packetSize, n, txVectorSample, WIFI_PHY_BAND_2_4GHZ);
       double simTimeInterval = GetSimTimeInterval(frameTxDuration, fit->packetSize, std::stod(fit->interval), 10000);
 
-      file << fit->originIndex << " " << fit->destIndex << " ? " << (int) simTimeInterval << " " << (int) frameTxDuration << "\n";
+      file << fit->originIndex << " " << fit->destIndex << " ? " << (int) simTimeInterval << " " << (int) frameTxDuration << " " << ((fit->packetSize)*8) << "\n";
     }
   }
   file.close();
@@ -492,7 +492,17 @@ void installSpecificLocation(NodeContainer wifiNodes, std::map<int, Vector> posi
   printNodePositions(wifiNodes);
 }
 
-void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, std::string controlTxMode, bool tracing, bool verbose, std::string afterFilePath) {
+void installRandomBoxLocation(NodeContainer wifiNodes, double maxPosition){
+  MobilityHelper mobility;
+  std::stringstream ssMaxPos;
+  ssMaxPos << "ns3::UniformRandomVariable[Min=0.0|Max=" << maxPosition << "]";
+  mobility.SetPositionAllocator("ns3::RandomRectanglePositionAllocator", "X", StringValue(ssMaxPos.str()), "Y", StringValue(ssMaxPos.str()));
+  mobility.SetMobilityModel("ns3::ConstantPositionMobilityModel");
+  mobility.Install(wifiNodes);
+  printNodePositions(wifiNodes);
+}
+
+void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, std::string controlTxMode, bool tracing, bool verbose, bool randomPos, std::string afterFilePath) {
   
   std::__cxx11::string interval = "0.010";
 
@@ -500,7 +510,11 @@ void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, s
   wifiNodes.Create(nodeNumber);
 
   //installGridMobilityModel(wifiNodes, distance);
-  installSpecificLocation(wifiNodes, node_position_map);
+  if (randomPos){
+    installRandomBoxLocation(wifiNodes, distance);
+  } else {
+    installSpecificLocation(wifiNodes, node_position_map);
+  }
 
   YansWifiChannelHelper channel = YansWifiChannelHelper::Default ();
   YansWifiPhyHelper phy_helper;
@@ -742,6 +756,7 @@ int main (int argc, char *argv[])
   //Packet::EnablePrinting ();
   //Packet::EnableChecking ();
   bool verbose = true;
+  bool randomPos = false;
   bool tracing = false;
   bool combine = false;
   //bool createAfterFile = false;
@@ -750,6 +765,8 @@ int main (int argc, char *argv[])
   //uint32_t port = 9;
   //double numberOfNodes = 3;
   double distance = 5;
+
+  int setRun = -1;
   
   double simulationTime = 10;
   std::string filename;
@@ -761,16 +778,22 @@ int main (int argc, char *argv[])
 
   CommandLine cmd (__FILE__);
   cmd.AddValue ("verbose", "Tell echo applications to log if true", verbose);
+  cmd.AddValue ("random", "Ignore node position in file and use random box allocation", randomPos);
   cmd.AddValue ("tracing", "Enable pcap tracing", tracing);
-  cmd.AddValue ("distance", "Distance between nodes", distance);
+  cmd.AddValue ("distance", "Distance between nodes / Max node position in random allocation", distance);
   cmd.AddValue ("simulationTime", "Simulation Time in seconds", simulationTime);
   cmd.AddValue ("dataTxMode", "Data TX mode", dataTxMode);  
   cmd.AddValue ("flowFile", "Flow description file name", filename);
   cmd.AddValue ("combine", "Simulate all possible combinations for STAs and APs.", combine);
   cmd.AddValue ("createTopoFile", "Creates AFTER topology file", afterFilePath);
   cmd.AddValue ("etxOnly", "Simulate only the ETX phase, without considering flows", etxOnly);
+  cmd.AddValue ("setRun", "Set run number to replicate randomness", setRun);
 
   cmd.Parse (argc, argv);
+
+  if (setRun > 0){
+    SeedManager::SetRun(setRun);
+  }
 
   // The underlying restriction of 18 is due to the grid position
   // allocator's configuration; the grid layout will exceed the
@@ -785,7 +808,9 @@ int main (int argc, char *argv[])
 
   std::list<std::list<Flow>> allCombinations;
 
-  getEtxOfLinks(nodeNumber, distance, standardMode, controlTxMode, tracing, verbose, afterFilePath);
+  getEtxOfLinks(nodeNumber, distance, standardMode, controlTxMode, tracing, verbose, randomPos, afterFilePath);
+
+  SeedManager::SetRun (7);
 
   //GenerateAfterFile();
   if (etxOnly) return 0;
