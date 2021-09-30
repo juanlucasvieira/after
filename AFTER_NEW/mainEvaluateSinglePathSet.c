@@ -830,7 +830,7 @@ fflush(stdout);
 			if(enableAfter) aggPartialSim += partialAfterResult[f];
 			if(enableAfter && enableAfterFull) aggFullSim += fullAfterResult[f];
 			if(enableAfter){
-				printf("Flow %d Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n",f, partialExp, thresholds[f], partialAfterResult[f], fullAfterResult[f]);
+				printf("Flow %d Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n",f, partialExp, thresholds[f], partialAfterResult[f], enableAfterFull ? fullAfterResult[f] : 0.0);
 			} else {
 				printf("Flow %d Result - P-Exp: %f | Full-Exp: %f \n",f, partialExp, thresholds[f]);
 			}
@@ -915,6 +915,7 @@ fflush(stdout);
 		printf("Exhaustive Search Best combination:\n");
 		printCombination(graph, partialAfterBestComb);
 		printf("Exhaustive Search Aggregated Throughput of %f\n", partialAfterBestThroughput);
+		printf("Percentage difference between heuristic and exhaustive search: %f\n", ((partialAfterBestThroughput*100.0) / (float) heuristicBestResult) - 100.0);
 	}
 
 	printf("TOTAL TIME SPENT GR-Heuristic: %lf\n",time_spent_heuristic);
