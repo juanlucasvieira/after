@@ -1,2 +1,6 @@
 *.o
 AFTER_ILS/heuristicILS
+
+AFTER_NEW/executions/
+
+AFTER_NEW/.vscode/.ropeproject/

@@ -246,6 +246,23 @@ t_array * subArray(t_array * array, t_array * changed_indexes){
 	return arr;
 }
 
+int checkEqualArray(t_array * arr1, t_array * arr2){
+	if (arrayLength(arr1) != arrayLength(arr2)) {
+		return 0;
+	}
+	//printf("[");
+	//for (int c = 0; c < arrayLength(arr1); c++) {
+	//	printf("%d | %d , ", arrayGet(arr1, c), arrayGet(arr2, c));
+	//}
+	//printf("]\n");
+	for (int c = 0; c < arrayLength(arr1); c++) {
+		if (arrayGet(arr1, c) != arrayGet(arr2, c)){
+			return 0;
+		}
+	}
+	return 1;
+}
+
 /* Returns value in range [0,n-1] inclusive */
 int getRandomRange(int n)
 {
@@ -458,8 +475,8 @@ void greedyRandomizedHeuristic(float * simulationResult, t_array * combination, 
 		arraySet(combination, j, association);
 	}
 
-	//printf("Generated combination:\n");
-	//printCombination(topoGraph, combination);
+	printf("Generated combination:\n");
+	printCombination(topoGraph, combination);
 
 	t_array * conflicting_associations = arrayNew(arrayLength(staArray));
 	arrayClear(conflicting_associations);
@@ -470,9 +487,10 @@ void greedyRandomizedHeuristic(float * simulationResult, t_array * combination, 
 	while(listLength(unprocessed_stas) > 0){
 		listBegin(unprocessed_stas);
 		int sta_index = ((int) listCurrent(unprocessed_stas)) - 1;
+		printf("STA INDEX %d\n",sta_index);
 		listDelCurrent(unprocessed_stas);
 		sGraphMarkConflictArray(conflicting_associations, sgraph, sta_index); // STAMP Conflict array with conflicts
-		arraySet(conflicting_associations, sta_index, 1); //Add changed association to the recalculation array (conflict array)
+		//arraySet(conflicting_associations, sta_index, 1); //Add changed association to the recalculation array (conflict array)
 		runPartialSimulation(simulationResult, topoGraph, combination, packetSizes, txDurations, flowTimes, conflicting_associations); //CALL AFTER FOR NEW CONFLICTING SET
 		for (int j = 0; j < arrayLength(conflicting_associations); j++) {
 			if(arrayGet(conflicting_associations,j) == 1) {
@@ -481,6 +499,7 @@ void greedyRandomizedHeuristic(float * simulationResult, t_array * combination, 
 		}
 		arrayClear(conflicting_associations);
 	}
+	listFreeWithData(unprocessed_stas);
 }
 
 float fillIfBestThroughput(t_array * bestCombination, float bestThroughput, t_array * combination, float * resultPerFlow){
@@ -533,6 +552,8 @@ int main(int argc, char ** argv) {
 	char * fileName;
 	int fileSet = 0;
 
+	int printIntermediateResults = 0;
+
 	srand(time(0)); // Initialize with seed
 
 	int token_index = 1;
@@ -542,7 +563,9 @@ int main(int argc, char ** argv) {
 			fileSet = 1;
 		} else if (argv[token_index][0] == '-') {
 			//printf("%s\n",argv[token_index]);
-            if (argv[token_index][1] == 'n') {
+            if (argv[token_index][1] == 'v') {
+				printIntermediateResults = 1;
+			} else if (argv[token_index][1] == 'n') {
 				token_index++;
 				int intvar = -1;
 				if (token_index < argc && sscanf (argv[token_index], "%i", &intvar) != 1) {
@@ -716,8 +739,10 @@ fflush(stdout);
 
 	t_sgraph * summationGraph = sGraphNew(staArray);
 
-	t_array * changed_associations = arrayNew(arrayLength(staArray));
-	arrayClear(changed_associations);
+	t_array * previous_changed_associations = arrayNew(arrayLength(staArray));
+	arrayClear(previous_changed_associations);
+	t_array * new_changed_associations = arrayNew(arrayLength(staArray));
+	arrayClear(new_changed_associations);
 
 	float * partialAfterResult;
 	MALLOC(partialAfterResult, sizeof(float) * arrayLength(flowTimes));
@@ -734,6 +759,7 @@ fflush(stdout);
 
 	float * greedyRandomResult;
 	MALLOC(greedyRandomResult, sizeof(float) * arrayLength(flowTimes));
+
 
 
 	t_array * comb = arrayNew(arrayLength(staArray));
@@ -755,9 +781,11 @@ fflush(stdout);
 	for (combination = listBegin(allCombinations); combination; combination = listNext(allCombinations)) { 
 
 		iterationNum++;
-		printf("Trying combination %d...\n", iterationNum);
 
-		printCombination(graph, combination);
+		if(printIntermediateResults){
+			printf("Trying combination %d...\n", iterationNum);
+			printCombination(graph, combination);
+		}
 
 		int changedIndex = -1; 
 		// S-Graph
@@ -769,7 +797,7 @@ fflush(stdout);
 		} else {
 			changedIndex = checkWhichLinkHasChanged(previous_combination, combination);
 			if(enableAfter){
-				sGraphMarkConflictArray(changed_associations, summationGraph, changedIndex);
+				sGraphMarkConflictArray(previous_changed_associations, summationGraph, changedIndex);
 			}
 			updateSTAAssociation(graph, summationGraph, combination, changedIndex, linksParameters, packetSizes, txDurations);
 		}
@@ -782,19 +810,26 @@ fflush(stdout);
 			if(iterationNum == 1){
 				runFullSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes); //Recalculating everything
 			} else {
-				if(isChangeWithinSameChannel(previous_combination, combination, changedIndex)){ // If yes, recalculate all conflicts of the channel
-					sGraphMarkConflictArray(changed_associations, summationGraph, changedIndex); // STAMP new conflicts in Conflict array containing old conflicts 
-					arraySet(changed_associations, changedIndex, 1); //Add changed association to the recalculation array (conflict array)
-					runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, changed_associations);
-				} else { //Call after two times, one for each conflict set.
-					runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, changed_associations); //CALL AFTER FOR PREVIOUSLY CONFLICTING SET
-					arrayClear(changed_associations); //CLEAR CONFLICT ARRAY TO GET ONLY NEW CONFLICTS
-					sGraphMarkConflictArray(changed_associations, summationGraph, changedIndex); // STAMP Conflict array with new conflicts
-					arraySet(changed_associations, changedIndex, 1); //Add changed association to the recalculation array (conflict array)
-					runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, changed_associations); //CALL AFTER FOR NEW CONFLICTING SET
+				sGraphMarkConflictArray(new_changed_associations, summationGraph, changedIndex); // STAMP Conflict array with new conflicts
+				if (!checkEqualArray(previous_changed_associations, new_changed_associations)) {
+					arraySet(previous_changed_associations, changedIndex, 0);
+					runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, previous_changed_associations); //CALL AFTER FOR PREVIOUSLY CONFLICTING SET
 				}
+				runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, new_changed_associations); //CALL AFTER FOR NEW CONFLICTING SET
+				//if(isChangeWithinSameChannel(previous_combination, combination, changedIndex)){ // If yes, recalculate all conflicts of the channel
+				//	sGraphMarkConflictArray(changed_associations, summationGraph, changedIndex); // STAMP new conflicts in Conflict array containing old conflicts 
+				//	arraySet(changed_associations, changedIndex, 1); //Add changed association to the recalculation array (conflict array)
+				//	runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, changed_associations);
+				//} else { //Call after two times, one for each conflict set.
+				//	runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, changed_associations); //CALL AFTER FOR PREVIOUSLY CONFLICTING SET
+				//	arrayClear(changed_associations); //CLEAR CONFLICT ARRAY TO GET ONLY NEW CONFLICTS
+				//	sGraphMarkConflictArray(changed_associations, summationGraph, changedIndex); // STAMP Conflict array with new conflicts
+				//	arraySet(changed_associations, changedIndex, 1); //Add changed association to the recalculation array (conflict array)
+				//	runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, changed_associations); //CALL AFTER FOR NEW CONFLICTING SET
+				//}
 			}
-			arrayClear(changed_associations);
+			arrayClear(previous_changed_associations);
+			arrayClear(new_changed_associations);
 			end = clock();
 			time_spent_partial_after += (double)(end - begin) / CLOCKS_PER_SEC;
 		}
@@ -829,14 +864,16 @@ fflush(stdout);
 			aggFullExp += thresholds[f];
 			if(enableAfter) aggPartialSim += partialAfterResult[f];
 			if(enableAfter && enableAfterFull) aggFullSim += fullAfterResult[f];
-			if(enableAfter){
-				printf("Flow %d Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n",f, partialExp, thresholds[f], partialAfterResult[f], enableAfterFull ? fullAfterResult[f] : 0.0);
-			} else {
-				printf("Flow %d Result - P-Exp: %f | Full-Exp: %f \n",f, partialExp, thresholds[f]);
+			if(printIntermediateResults){
+				if(enableAfter){
+					printf("Flow %d Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n",f, partialExp, thresholds[f], partialAfterResult[f], enableAfterFull ? fullAfterResult[f] : 0.0);
+				} else {
+					printf("Flow %d Result - P-Exp: %f | Full-Exp: %f \n",f, partialExp, thresholds[f]);
+				}
 			}
 		}
-		printf("Aggreg. Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n", aggPartialExp, aggFullExp, aggPartialSim, aggFullSim);
-			
+		if(printIntermediateResults) printf("Aggreg. Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n", aggPartialExp, aggFullExp, aggPartialSim, aggFullSim);
+		
 		partialAfterBestThroughput = fillIfBestThroughput(partialAfterBestComb, partialAfterBestThroughput, combination, partialAfterResult);
 
 		previous_combination = combination;

@@ -62,10 +62,20 @@ t_list * sGraphGetNeighbors(t_sgraph * graph, int nodeIndex) {
 	return(graph->neighborhood[nodeIndex]);
 }
 
+//void sGraphMarkConflictArray(t_array * conflictArray, t_sgraph * graph, int nodeIndex) {
+//	t_list * neighbors = graph->neighborhood[nodeIndex];
+//	for (int neighbor = (int) listBegin(neighbors); neighbor; neighbor = (int) listNext(neighbors)) {
+//		arraySet(conflictArray, neighbor - 1, 1);
+//	}
+//}
+
 void sGraphMarkConflictArray(t_array * conflictArray, t_sgraph * graph, int nodeIndex) {
+	arraySet(conflictArray, nodeIndex, 1);
 	t_list * neighbors = graph->neighborhood[nodeIndex];
 	for (int neighbor = (int) listBegin(neighbors); neighbor; neighbor = (int) listNext(neighbors)) {
-		arraySet(conflictArray, neighbor - 1, 1);
+		if (arrayGet(conflictArray, neighbor - 1) == 0){
+			sGraphMarkConflictArray(conflictArray, graph, neighbor - 1);
+		}
 	}
 }
 
