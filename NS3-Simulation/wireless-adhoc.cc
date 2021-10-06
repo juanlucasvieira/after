@@ -31,6 +31,15 @@
 
 using namespace ns3;
 
+class AccessP {
+  public:
+    int id, channel;
+  AccessP (int id, int channel){
+      id = id;
+      channel = channel;
+  }
+};
+
 class Flow {
   public:
     int originIndex, destIndex;
@@ -83,7 +92,9 @@ std::string dataTxMode = "HtMcs7";
 
 std::map<std::string, LinkStats> linksStats;
 
-std::list<Flow> flows;
+std::list<int> sta_list;
+std::list<AccessP> aps_list;
+std::list<Flow> flows_list;
 
 void MonitorSniffRx (Ptr<const Packet> packet,
                      uint16_t channelFreqMhz,
@@ -152,7 +163,7 @@ void DisableSniffing (int nodeId)
   Config::DisconnectWithoutContext (stream.str(), MakeCallback (&MonitorSniffRx));
 }
 
-void ReadFile (std::string filename){
+void ParseTopologyFile (std::string filename){
   std::cout << filename << std::endl;
   std::ifstream infile;
   infile.open( filename );
@@ -160,18 +171,58 @@ void ReadFile (std::string filename){
     std::cerr << "Error: file could not be opened" << std::endl;
     exit(1);
   }
-  int origin, dest;
-  uint32_t pckt_size;
-  std::__cxx11::string interval;
-  while (infile >> origin >> dest >> pckt_size >> interval)
+
+  int parser_state = 0;
+  std::string line;
+  while (std::getline(infile, line))
   {
-    if (origin == dest){
-      std::cerr << "Error: Origin and Destination are the same node" << std::endl;
-      exit(1);
+    //std::cout << line << std::endl;
+    if (line == "stations") parser_state = 1;
+    else if (line == "aps") parser_state = 2;
+    else if (line == "flows") parser_state = 3;
+    else {
+      std::istringstream iss(line);
+      switch (parser_state){
+        case 1: // STA
+          int sta_id;
+          if ((iss >> sta_id )) { 
+                sta_list.push_front(sta_id);
+                std::cout << "STA - ID: " << sta_id << std::endl;
+          } else {
+            std::cerr << "Expected STA information! <sta_id> - Line: " << line << std::endl;
+            exit(-1);
+          }
+          break;
+        case 2: // AP
+          int ap_id, ap_channel;
+          if ((iss >> ap_id >> ap_channel)) { 
+                AccessP ap (ap_id, ap_channel);
+                aps_list.push_front(ap);
+                std::cout << "AP - ID: " << ap_id << " Channel: " << ap_channel << std::endl;
+          } else {
+            std::cerr << "Expected AP information! <ap_id> <ap_channel> - Line: " << line << std::endl;
+            exit(-1);
+          }
+          break;
+        case 3: //Flows
+          int origin, dest;
+          uint32_t pckt_size;
+          std::__cxx11::string interval;
+          if ((iss >> origin >> dest >> pckt_size >> interval)) { 
+                if (origin == dest){
+                  std::cerr << "Error: Origin and Destination are the same node" << std::endl;
+                  exit(1);
+                }
+                Flow f (origin, dest, pckt_size, interval);
+                flows_list.push_front(f);
+                std::cout << "Flow - Origin Node:" << origin << " Destination Node:" << dest << " Pct Size:" << pckt_size << " Interval:" << interval << std::endl;
+          } else {
+            std::cerr << "Expected flow configuration! <src> <dst> <packet_size> <packet_interval> - Line: " << line << std::endl;
+            exit(-1);
+          }
+          break;
+      }
     }
-    Flow f (origin, dest, pckt_size, interval);
-    flows.push_front(f);
-    std::cout << "Flow - Origin Node:" << origin << " Destination Node:" << dest << " Pct Size:" << pckt_size << " Interval:" << interval << std::endl;
   }
 }
 
@@ -196,7 +247,7 @@ main (int argc, char *argv[])
   cmd.AddValue ("distance", "Distance between nodes", distance);
   cmd.AddValue ("packetSize", "size of application packet sent", packetSize);
   cmd.AddValue ("interval", "interval between packets (s)", interval);
-  cmd.AddValue ("numberOfNodes", "Number of Pairs (STA+AP)", numberOfNodes);  
+  //cmd.AddValue ("numberOfNodes", "Number of Pairs (STA+AP)", numberOfNodes);  
   cmd.AddValue ("dataTxMode", "Data TX mode", dataTxMode);  
   cmd.AddValue ("flowFile", "Flow description file name", filename);  
 
@@ -211,7 +262,9 @@ main (int argc, char *argv[])
       LogComponentEnable ("UdpEchoServerApplication", LOG_LEVEL_INFO);
     }
 
-  ReadFile(filename);
+  ParseTopologyFile(filename);
+
+  exit(0);
 
   NodeContainer wifiNodes;
   wifiNodes.Create (numberOfNodes);
@@ -238,8 +291,6 @@ main (int argc, char *argv[])
   // HtMcs7 - DataRate: 65 Mbps
   //std::string controlTxMode = "HtMcs0";
   
-
-
   wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
                                  "DataMode", StringValue (dataTxMode),
                                  "ControlMode", StringValue (controlTxMode));
@@ -382,8 +433,8 @@ main (int argc, char *argv[])
   ApplicationContainer serverApps2phase;
   ApplicationContainer clientApps2phase;
 
-  if(flows.size() > 0){
-    for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++)
+  if(flows_list.size() > 0){
+    for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++)
     {
       serverApps2phase.Add(server2phase.Install (wifiNodes.Get(fit->destIndex)));
       
@@ -438,7 +489,7 @@ main (int argc, char *argv[])
 
   Simulator::Run();
   
-    for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++) {
+    for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++) {
       //serverApps2phase.GEt
       Ptr<Node> serverNode = wifiNodes.Get(fit->destIndex);
       for (uint32_t i = 0; i < serverNode->GetNApplications() ; i++) {
