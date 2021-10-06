@@ -3,4 +3,6 @@ AFTER_ILS/heuristicILS
 
 AFTER_NEW/executions/
 
+AFTER_NEW/experiment/
+
 AFTER_NEW/.vscode/.ropeproject/
