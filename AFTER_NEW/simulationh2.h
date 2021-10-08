@@ -18,6 +18,7 @@ typedef struct {
 		float * delayFlows;
 		//float meanInterval;
         t_optimal_cycle * optimal;
+        int isOptimal;
 } t_return;
 
 t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTimes, t_array * txDurations);

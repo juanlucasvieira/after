@@ -1387,7 +1387,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 					} 
 
 					if (lookAhead > maxDeliveredPerFlow || intervalsSmallDiff) {
-printf("Search for cycle timed-out\n");
+//printf("Search for cycle timed-out\n");
 						for (int j = 0; j < numberOfFlows; j++){
 
 							for (int f = 0; f < numberOfFlows; f++) {
@@ -1400,6 +1400,7 @@ printf("Search for cycle timed-out\n");
 							//printf("Flow: %d - Mean Delivery: %f - Mean Interval: %f\n", j, meanDeliveryPerFlow[j], r->meanIntervalPerFlow[j]);
 							//printf("Flow: %d - Mean Delivery: %ld - Mean Interval: %ld\n", j, (long) arrayGet(meanDeliveryPerFlow, j), (long) arrayGet(meanIntervalPerFlow, j));
 						}
+						r->isOptimal = 0;
 						break ;
 					}
 
@@ -1420,7 +1421,8 @@ printf("meanInterval = %f\n", meanInterval);
 		} else {
 
 			if (targetTime <= time) {
-				printf("Found perfect solution. Cicle between %lu and %lu\n", stateGetCurrentTime(oldState), time);
+				// printf("Found perfect solution. Cicle between %lu and %lu\n", stateGetCurrentTime(oldState), time);
+				r->isOptimal = 1;
 				if (deliveredPackets) {
 
 					for (int f = 0; f < numberOfFlows; f++){ 
