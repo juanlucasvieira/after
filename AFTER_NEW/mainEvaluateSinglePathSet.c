@@ -988,13 +988,13 @@ fflush(stdout);
 		printf("Difference (%%) b/w GRH-EXP and E-SIM: %f\n", ((partialAfterBestThroughput*100.0) / (float) heuristicBestExpectedResult) - 100.0);
 	}
 
-	printf("GRH-EXP Time: %lf\n",time_spent_heuristic - time_spent_w_sim_grh);
 	printf("GRH-SIM Time: %lf\n",time_spent_heuristic);
-	printf("Partitioned E-EXP Time: %lf\n",time_spent_sgraph);
-	printf("Full E-EXP Time: %lf\n",time_spent_recalculation);
+	printf("GRH-EXP Time: %lf\n",time_spent_heuristic - time_spent_w_sim_grh);
+	printf("E-EXP (Partitioned) Time: %lf\n",time_spent_sgraph);
+	printf("E-EXP (Full) Time: %lf\n",time_spent_recalculation);
 	if(enableAfter){
-		printf("Partitioned E-SIM Time: %lf\n",time_spent_partial_after);
-		if(enableAfterFull) printf("Full E-SIM Time: %lf\n",time_spent_full_after);
+		printf("E-SIM (Partitioned) Time: %lf\n",time_spent_partial_after);
+		if(enableAfterFull) printf("E-SIM (Full) Time: %lf\n",time_spent_full_after);
 	}
 	//if (enableAfter) {
 	//	printf("Best combination:\n");
