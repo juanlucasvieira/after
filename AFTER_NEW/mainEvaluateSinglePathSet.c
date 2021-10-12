@@ -465,12 +465,12 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 	}
 	listFree(unallocated_stas);
 
+	//float agg = 0;
 	for (int f = 0; f < arrayLength(staArray); f++) {
 		expectedResult[f] = sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
-		if(verbose){
-			printf("EXP RES, FLOW %d, %f", f, expectedResult[f]);
-		}
+		//agg += expectedResult[f];
 	}
+	//printf("AGG GRH-EXP %f\n", agg);
 
 	// Here, all STAs should be assigned to an AP.
 	// BUILD a partial combination based on conflicts and call partial simulation
@@ -529,7 +529,19 @@ float fillIfBestThroughput(t_array * bestCombination, float bestThroughput, t_ar
 	}
 	if(aggResult > bestThroughput){
 		bestThroughput = aggResult;
+		//t_array * aux = arrayNew(arrayLength(combination));
+		//arrayCopy(aux, combination);
+		//printf("NEW BEST\n");
 		for (int f = 0; f < arrayLength(combination); f++) {
+			//t_array * aux = arrayGet(combination,f);
+			//int sta = (int) arrayGet(aux, 0);
+			//int ap = (int) arrayGet(aux, 1);
+			//int channel = (int) arrayGet(aux, 2);
+			//t_array * newArray = arrayNew(3);
+			//arraySet(newArray, 0, sta);
+			//arraySet(newArray, 1, ap);
+			//arraySet(newArray, 2, channel);
+			//arraySet(bestCombination,f, newArray);
 			arraySet(bestCombination,f,arrayGet(combination,f));
 		}
 	}
@@ -795,7 +807,7 @@ fflush(stdout);
 		t_sgraph * sGraph = sGraphNew(staArray);
 		time_spent_w_sim_grh += greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose);
 		heuristicBestSimResult = fillIfBestThroughput(heuristicBestSimComb, heuristicBestSimResult, comb, greedyRandomSimResult);
-		heuristicBestExpectedResult = fillIfBestThroughput(heuristicBestExpComb, heuristicBestSimResult, comb, greedyRandomExpResult);
+		heuristicBestExpectedResult = fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult);
 		sGraphFree(sGraph);
 	}
 	clock_t end = clock();
