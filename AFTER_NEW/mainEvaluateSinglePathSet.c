@@ -467,6 +467,9 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 
 	for (int f = 0; f < arrayLength(staArray); f++) {
 		expectedResult[f] = sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
+		if(verbose){
+			printf("EXP RES, FLOW %d, %f", f, expectedResult[f]);
+		}
 	}
 
 	// Here, all STAs should be assigned to an AP.
