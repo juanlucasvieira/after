@@ -982,14 +982,14 @@ fflush(stdout);
 		printf("E-SIM (Partitioned) Aggregated Throughput: %f\n", partialAfterBestThroughput);
 	}
 
-	printf("Difference (%%) b/w GRH-SIM and GRH-EXP: %f\n", ((heuristicBestSimResult*100.0) / (float) heuristicBestExpectedResult) - 100.0);
+	printf("Difference(%%) GRH-SIM GRH-EXP: %f\n", ((heuristicBestSimResult*100.0) / (float) heuristicBestExpectedResult) - 100.0);
 	if(enableAfter){
-		printf("Difference (%%) b/w GRH-SIM and E-SIM: %f\n", ((partialAfterBestThroughput*100.0) / (float) heuristicBestSimResult) - 100.0);
-		printf("Difference (%%) b/w GRH-EXP and E-SIM: %f\n", ((partialAfterBestThroughput*100.0) / (float) heuristicBestExpectedResult) - 100.0);
+		printf("Difference(%%) GRH-SIM E-SIM: %f\n", ((partialAfterBestThroughput*100.0) / (float) heuristicBestSimResult) - 100.0);
+		printf("Difference(%%) GRH-EXP E-SIM: %f\n", ((partialAfterBestThroughput*100.0) / (float) heuristicBestExpectedResult) - 100.0);
 	}
 
-	printf("GRH-SIM Time: %lf\n",time_spent_heuristic);
-	printf("GRH-EXP Time: %lf\n",time_spent_heuristic - time_spent_w_sim_grh);
+	printf("GRH-SIM (N=%d,Alpha=%.1f) Time: %lf\n", N, alpha, time_spent_heuristic);
+	printf("GRH-EXP (N=%d,Alpha=%.1f) Time: %lf\n", N, alpha, time_spent_heuristic - time_spent_w_sim_grh);
 	printf("E-EXP (Partitioned) Time: %lf\n",time_spent_sgraph);
 	printf("E-EXP (Full) Time: %lf\n",time_spent_recalculation);
 	if(enableAfter){
