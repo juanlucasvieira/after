@@ -93,6 +93,7 @@ def main():
 
     ax = sb.barplot(data=time2, x='Config.', y='Time', hue='algorithm', ci=95, capsize=.15, errwidth=1)
     ax.set(xlabel='Configuration', ylabel='Execution time in seconds')
+    plt.legend(loc='center right')
     figure = plt.gcf()
     figure.set_size_inches(18, 6)
     #plt.xticks(rotation=45)
