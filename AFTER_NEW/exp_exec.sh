@@ -9,6 +9,7 @@
 #		done
 #	done
 #done
+mkdir -p executions
 topo=$1
 
 parallel --bar --jobs 80% --halt now,fail=1 bash run_evaluation.sh $topo ::: {10..50..10} ::: 0.1 0.2 0.3 ::: {1..100..1} 
