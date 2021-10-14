@@ -11,7 +11,7 @@
 #done
 topo=$1
 
-parallel --bar --jobs 80% --halt now,fail=1 bash run_evaluation.sh $topo ::: {10..50..10} ::: 0.1 0.2 0.3 ::: {1..10..1} 
+parallel --bar --jobs 80% --halt now,fail=1 bash run_evaluation.sh $topo ::: {10..50..10} ::: 0.1 0.2 0.3 ::: {1..100..1} 
 
-grep -r "Throughput\|GRH-SIM Time\|GRH-EXP Time\|E-SIM (Partitioned) Time\|Difference" executions/ >> summary.txt
-sed -i 's/(Partitioned) Time/Time/g; s/:/ /g; s/ Aggregated//g' summary.txt
+grep -r "Throughput\|) Time\|Difference" executions/ >> summary.txt
+sed -i 's/://g; s/ Aggregated//g' summary.txt
