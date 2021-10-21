@@ -14,7 +14,7 @@ max_rep=$1
 cpu_usage=$2
 topo=$3
 
-parallel --bar --jobs $cpu_usage --halt now,fail=1 bash run_evaluation.sh $topo ::: $(seq ${max_rep}) ::: {10..50..10} ::: 0.1 0.2 0.3 
+parallel --bar --jobs $cpu_usage --halt now,fail=1 bash run_evaluation.sh $topo ::: $(seq ${max_rep}) ::: {10..50..10} ::: 0.0 0.5 1.0 
 
 grep -r "Throughput\|) Time\|Difference" executions/ >> summary.txt
-sed -i 's/://g; s/ Aggregated//g' summary.txt
+sed -i 's/t:/t /g; s/://g; s/ Aggregated//g' summary.txt
