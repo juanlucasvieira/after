@@ -587,7 +587,9 @@ int main(int argc, char ** argv) {
 
 	int verbose = 0;
 
-	srand(time(0)); // Initialize with seed
+	long unsigned seed;
+
+	seed = time(0);
 
 	int token_index = 1;
 	while(token_index < argc){
@@ -598,6 +600,14 @@ int main(int argc, char ** argv) {
 			//printf("%s\n",argv[token_index]);
             if (argv[token_index][1] == 'v') {
 				verbose = 1;
+			} else if (argv[token_index][1] == 's') {
+				token_index++;
+				long unsigned long_var;
+				if (token_index < argc && sscanf (argv[token_index], "%lu", &long_var) != 1) {
+    				fprintf(stderr, "Invalid seed: %s\n",argv[token_index]);
+					exit(-1);
+				}
+				seed = long_var;
 			} else if (argv[token_index][1] == 'n') {
 				token_index++;
 				int intvar = -1;
@@ -637,12 +647,15 @@ int main(int argc, char ** argv) {
 		token_index++;
 	}
 
+	srand(seed); // Initialize with seed
+
 	if (!fileSet) {
 		printf("Topology file must be specified!\n");
 		fprintf(stderr, "Use: %s [-n <NumberOfRepetitions] [-a <AlphaFactor>] [-ea] [-efa] <topo-file>\n", argv[0]);
 		exit(1);
 	}
 
+	printf("Seed: %lu\n", seed);
 	printf("Heuristic Parameters: N=%d, Alpha=%.1f\n",N,alpha);
 	printf("Topology File Location: %s\n",fileName);
 
