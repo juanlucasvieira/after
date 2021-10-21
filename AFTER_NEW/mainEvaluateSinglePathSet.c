@@ -554,6 +554,7 @@ int main(int argc, char ** argv) {
 	float alpha = 0.3;
 	int enableAfter = 0;
 	int enableAfterFull = 0;
+	int enableExaustiveSearch = 0;
 	int * currentNode;
 	int i, j;
 	t_graph * graph;
@@ -619,6 +620,8 @@ int main(int argc, char ** argv) {
 				}
             } else if (argv[token_index][1] == 'e' && argv[token_index][2] == 'a') {
                 enableAfter = 1;
+            } else if (argv[token_index][1] == 'e' && argv[token_index][2] == 's') {
+                enableExaustiveSearch = 1;
             } else if (argv[token_index][1] == 'e' && argv[token_index][2] == 'f' && argv[token_index][3] == 'a') {
                 enableAfterFull = 1;
             } else {
@@ -666,12 +669,14 @@ int main(int argc, char ** argv) {
 		index++;
 	}
 
-	allCombinations = buildCombinations(staArray, 0, apArray, linksArray);
+	if (enableExaustiveSearch){
+		allCombinations = buildCombinations(staArray, 0, apArray, linksArray);
+		printf("%d combinations were generated for %d stations and %d APs.\n", listLength(allCombinations), arrayLength(staArray), arrayLength(apArray));
+	}
 
 	//printAllCombinations(graph, allCombinations);
 
-	printf("%d combinations were generated for %d stations and %d APs.\n", listLength(allCombinations), arrayLength(staArray), arrayLength(apArray));
-	
+		
 	//exit(0);
 
 	currentPaths = arrayNew(listLength(parsedPathList));
@@ -750,8 +755,8 @@ fflush(stdout);
 	t_array * bestCombination;
 	float bestThroughput = 0;
 	t_array * combination;
-	float * bestFlows;
-	MALLOC(bestFlows, sizeof(float) * arrayLength(flowTimes));
+	//float * bestFlows;
+	//MALLOC(bestFlows, sizeof(float) * arrayLength(flowTimes));
 
 	int threshold_violations = 0;
 	int prunnedCombinations = 0;
@@ -814,173 +819,175 @@ fflush(stdout);
 	time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
 	//exit(0);
 
-	int iterationNum = 0;
-	t_array * previous_combination;
-	printf("Exaustive Search Algorithms...\n");
-	for (combination = listBegin(allCombinations); combination; combination = listNext(allCombinations)) { 
+	if(enableExaustiveSearch){
+		int iterationNum = 0;
+		t_array * previous_combination;
+		printf("Exaustive Search Algorithms...\n");
+		for (combination = listBegin(allCombinations); combination; combination = listNext(allCombinations)) { 
 
-		iterationNum++;
+			iterationNum++;
 
-		if(verbose){
-			printf("Trying combination %d...\n", iterationNum);
-			printCombination(graph, combination);
-		}
-
-		int changedIndex = -1; 
-		// S-Graph
-		clock_t begin = clock();
-		if(iterationNum == 1){
-			for (int j = 0; j < arrayLength(combination); j++) {
-				updateSTAAssociation(graph, summationGraph, combination, j, linksParameters, packetSizes, txDurations);
+			if(verbose){
+				printf("Trying combination %d...\n", iterationNum);
+				printCombination(graph, combination);
 			}
-		} else {
-			changedIndex = checkWhichLinkHasChanged(previous_combination, combination);
-			if(enableAfter){
-				sGraphMarkConflictArray(previous_changed_associations, summationGraph, changedIndex);
-			}
-			updateSTAAssociation(graph, summationGraph, combination, changedIndex, linksParameters, packetSizes, txDurations);
-		}
-		clock_t end = clock();
-		time_spent_sgraph += (double)(end - begin) / CLOCKS_PER_SEC;
-		//printf("TIME SPENT SGRAPH: %lf\n",time_spent_sgraph);
 
-		if(enableAfter){
+			int changedIndex = -1; 
+			// S-Graph
 			clock_t begin = clock();
 			if(iterationNum == 1){
-				runFullSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes); //Recalculating everything
-			} else {
-				sGraphMarkConflictArray(new_changed_associations, summationGraph, changedIndex); // STAMP Conflict array with new conflicts
-				if (!checkEqualArray(previous_changed_associations, new_changed_associations)) {
-					arraySet(previous_changed_associations, changedIndex, 0);
-					runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, previous_changed_associations, verbose); //CALL AFTER FOR PREVIOUSLY CONFLICTING SET
+				for (int j = 0; j < arrayLength(combination); j++) {
+					updateSTAAssociation(graph, summationGraph, combination, j, linksParameters, packetSizes, txDurations);
 				}
-				runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, new_changed_associations, verbose); //CALL AFTER FOR NEW CONFLICTING SET
-				//if(isChangeWithinSameChannel(previous_combination, combination, changedIndex)){ // If yes, recalculate all conflicts of the channel
-				//	sGraphMarkConflictArray(changed_associations, summationGraph, changedIndex); // STAMP new conflicts in Conflict array containing old conflicts 
-				//	arraySet(changed_associations, changedIndex, 1); //Add changed association to the recalculation array (conflict array)
-				//	runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, changed_associations);
-				//} else { //Call after two times, one for each conflict set.
-				//	runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, changed_associations); //CALL AFTER FOR PREVIOUSLY CONFLICTING SET
-				//	arrayClear(changed_associations); //CLEAR CONFLICT ARRAY TO GET ONLY NEW CONFLICTS
-				//	sGraphMarkConflictArray(changed_associations, summationGraph, changedIndex); // STAMP Conflict array with new conflicts
-				//	arraySet(changed_associations, changedIndex, 1); //Add changed association to the recalculation array (conflict array)
-				//	runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, changed_associations); //CALL AFTER FOR NEW CONFLICTING SET
-				//}
+			} else {
+				changedIndex = checkWhichLinkHasChanged(previous_combination, combination);
+				if(enableAfter){
+					sGraphMarkConflictArray(previous_changed_associations, summationGraph, changedIndex);
+				}
+				updateSTAAssociation(graph, summationGraph, combination, changedIndex, linksParameters, packetSizes, txDurations);
 			}
-			arrayClear(previous_changed_associations);
-			arrayClear(new_changed_associations);
-			end = clock();
-			time_spent_partial_after += (double)(end - begin) / CLOCKS_PER_SEC;
-		}
-
-		begin = clock();
-		t_array * paths = buildPaths(combination);
-		disableLinksInDifferentChannels(graph, combination);
-		calculateUpperThresholds(thresholds, graph, paths, txDurations, packetSizes);
-		freeArrayWithArray(paths);
-		free(paths);
-		graphReenableAll(graph);
-		end = clock();
-		time_spent_recalculation += (double)(end - begin) / CLOCKS_PER_SEC;
-
-		//FULL AFTER SIMULATION
-		if(enableAfter && enableAfterFull){
-			printf("Full Simulation:\n");
-			clock_t begin = clock();
-			runFullSimulation(fullAfterResult, graph, combination, packetSizes, txDurations, flowTimes);
-			clock_t end = clock();
-			time_spent_full_after += (double)(end - begin) / CLOCKS_PER_SEC;
-		}
-
-		float aggPartialExp = 0, aggFullExp = 0, aggPartialSim = 0, aggFullSim = 0;
-		//PRINT RESULTS;
-		for (int f = 0; f < arrayLength(flowTimes); f++) {
-			clock_t begin = clock();
-			float partialExp = sGraphGetSTAExpectedThroughput(summationGraph, f, linksParameters);
 			clock_t end = clock();
 			time_spent_sgraph += (double)(end - begin) / CLOCKS_PER_SEC;
-			aggPartialExp += partialExp;
-			aggFullExp += thresholds[f];
-			if(enableAfter) aggPartialSim += partialAfterResult[f];
-			if(enableAfter && enableAfterFull) aggFullSim += fullAfterResult[f];
-			if(verbose){
-				if(enableAfter){
-					printf("Flow %d Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n",f, partialExp, thresholds[f], partialAfterResult[f], enableAfterFull ? fullAfterResult[f] : 0.0);
+			//printf("TIME SPENT SGRAPH: %lf\n",time_spent_sgraph);
+
+			if(enableAfter){
+				clock_t begin = clock();
+				if(iterationNum == 1){
+					runFullSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes); //Recalculating everything
 				} else {
-					printf("Flow %d Result - P-Exp: %f | Full-Exp: %f \n",f, partialExp, thresholds[f]);
+					sGraphMarkConflictArray(new_changed_associations, summationGraph, changedIndex); // STAMP Conflict array with new conflicts
+					if (!checkEqualArray(previous_changed_associations, new_changed_associations)) {
+						arraySet(previous_changed_associations, changedIndex, 0);
+						runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, previous_changed_associations, verbose); //CALL AFTER FOR PREVIOUSLY CONFLICTING SET
+					}
+					runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, new_changed_associations, verbose); //CALL AFTER FOR NEW CONFLICTING SET
+					//if(isChangeWithinSameChannel(previous_combination, combination, changedIndex)){ // If yes, recalculate all conflicts of the channel
+					//	sGraphMarkConflictArray(changed_associations, summationGraph, changedIndex); // STAMP new conflicts in Conflict array containing old conflicts 
+					//	arraySet(changed_associations, changedIndex, 1); //Add changed association to the recalculation array (conflict array)
+					//	runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, changed_associations);
+					//} else { //Call after two times, one for each conflict set.
+					//	runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, changed_associations); //CALL AFTER FOR PREVIOUSLY CONFLICTING SET
+					//	arrayClear(changed_associations); //CLEAR CONFLICT ARRAY TO GET ONLY NEW CONFLICTS
+					//	sGraphMarkConflictArray(changed_associations, summationGraph, changedIndex); // STAMP Conflict array with new conflicts
+					//	arraySet(changed_associations, changedIndex, 1); //Add changed association to the recalculation array (conflict array)
+					//	runPartialSimulation(partialAfterResult, graph, combination, packetSizes, txDurations, flowTimes, changed_associations); //CALL AFTER FOR NEW CONFLICTING SET
+					//}
+				}
+				arrayClear(previous_changed_associations);
+				arrayClear(new_changed_associations);
+				end = clock();
+				time_spent_partial_after += (double)(end - begin) / CLOCKS_PER_SEC;
+			}
+
+			begin = clock();
+			t_array * paths = buildPaths(combination);
+			disableLinksInDifferentChannels(graph, combination);
+			calculateUpperThresholds(thresholds, graph, paths, txDurations, packetSizes);
+			freeArrayWithArray(paths);
+			free(paths);
+			graphReenableAll(graph);
+			end = clock();
+			time_spent_recalculation += (double)(end - begin) / CLOCKS_PER_SEC;
+
+			//FULL AFTER SIMULATION
+			if(enableAfter && enableAfterFull){
+				printf("Full Simulation:\n");
+				clock_t begin = clock();
+				runFullSimulation(fullAfterResult, graph, combination, packetSizes, txDurations, flowTimes);
+				clock_t end = clock();
+				time_spent_full_after += (double)(end - begin) / CLOCKS_PER_SEC;
+			}
+
+			float aggPartialExp = 0, aggFullExp = 0, aggPartialSim = 0, aggFullSim = 0;
+			//PRINT RESULTS;
+			for (int f = 0; f < arrayLength(flowTimes); f++) {
+				clock_t begin = clock();
+				float partialExp = sGraphGetSTAExpectedThroughput(summationGraph, f, linksParameters);
+				clock_t end = clock();
+				time_spent_sgraph += (double)(end - begin) / CLOCKS_PER_SEC;
+				aggPartialExp += partialExp;
+				aggFullExp += thresholds[f];
+				if(enableAfter) aggPartialSim += partialAfterResult[f];
+				if(enableAfter && enableAfterFull) aggFullSim += fullAfterResult[f];
+				if(verbose){
+					if(enableAfter){
+						printf("Flow %d Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n",f, partialExp, thresholds[f], partialAfterResult[f], enableAfterFull ? fullAfterResult[f] : 0.0);
+					} else {
+						printf("Flow %d Result - P-Exp: %f | Full-Exp: %f \n",f, partialExp, thresholds[f]);
+					}
 				}
 			}
+			if(verbose) printf("Aggreg. Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n", aggPartialExp, aggFullExp, aggPartialSim, aggFullSim);
+			
+			partialAfterBestThroughput = fillIfBestThroughput(partialAfterBestComb, partialAfterBestThroughput, combination, partialAfterResult);
+
+			previous_combination = combination;
+
+			//float combinationThreshold = 0;
+			//for (int z = 0; z < arrayLength(flowTimes); z++) {
+			//	combinationThreshold += thresholds[z];
+			//	float expT = sGraphGetSTAExpectedThroughput(summationGraph, z, linksParameters);
+			//	printf("OLD Threshold function %d - %f vs. NEW: %f\n", z, thresholds[z], expT);
+			//}
+
+			//exit(0);
+			//if(enableAfter){
+			////if(combinationThreshold > bestThroughput){
+			//	//graphPrint(graph);
+			//	//exit(0);
+			//	begin = clock();
+			//	r = simulationSimulate(graph, paths, flowTimes, txDurations);
+			//	end = clock();
+			//	time_spent_after += (double)(end - begin) / CLOCKS_PER_SEC;
+			//	//printf("TIME SPENT AFTER: %lf\n",time_spent_after);
+	//
+			//	float aggregatedThroughput = 0;
+			//	for (j = 0; j < i; j++) {
+			//		double rate = ((int) arrayGet(packetSizes, j)) / (r->meanIntervalPerFlow[j] * ((int) arrayGet(txDurations, j))) * GRAPH_MULTIPLIER; // Packet Size / (interval * txDuration) * MULTIPLICATION FACTOR
+			//		//float threshold = ((int) upThresholds[j])/1000000.0;
+			//		printf("Flow %d - Cost: %f | Upper Threshold: %f\n", j, rate, thresholds[j]);
+			//		//if(rate > threshold){
+			//		//	threshold_violations++;
+			//		//	printf("Cost above threshold! Violations: %d\n", threshold_violations);
+			//			//exit(-1);
+			//		//}
+			//		aggregatedThroughput += rate;
+			//	}
+	//
+			//	printf("Combination Aggregated Cost: %f , Aggregated Threshold: %f\n", aggregatedThroughput, combinationThreshold);
+			//	
+			//	if (aggregatedThroughput > combinationThreshold){
+			//		printf("Total Cost above threshold! Violations: %d\n", threshold_violations);
+			//		//exit(-1);
+			//		threshold_violations++;
+			//	}
+	//
+			//	if(aggregatedThroughput > bestThroughput){
+			//		bestThroughput = aggregatedThroughput;
+			//		bestCombination = combination;
+			//		for (j = 0; j < i; j++) {
+			//			bestFlows[j] = ((int) arrayGet(packetSizes, j)) / (r->meanIntervalPerFlow[j] * ((int) arrayGet(txDurations, j))) * GRAPH_MULTIPLIER;
+			//		}
+			//	}
+			//	//exit(0);
+	//
+			//	freeReturn(r);
+			//	free(r);
+			////} else {
+			////	prunnedCombinations++;
+			////	printf("Combination Prunned! Thresh: %f vs Best: %f - Total prunned: %d\n", combinationThreshold, bestThroughput, prunnedCombinations);
+			////}
+			//}
+	//
+			//previous_combination = combination;
+			//
+			//freeArrayWithArray(paths);
+			//free(paths);
+			//graphReenableAll(graph);
+			////printf("Restored Graph:");
+			////graphPrint(graph);
+			////exit(0);
 		}
-		if(verbose) printf("Aggreg. Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n", aggPartialExp, aggFullExp, aggPartialSim, aggFullSim);
-		
-		partialAfterBestThroughput = fillIfBestThroughput(partialAfterBestComb, partialAfterBestThroughput, combination, partialAfterResult);
-
-		previous_combination = combination;
-
-		//float combinationThreshold = 0;
-		//for (int z = 0; z < arrayLength(flowTimes); z++) {
-		//	combinationThreshold += thresholds[z];
-		//	float expT = sGraphGetSTAExpectedThroughput(summationGraph, z, linksParameters);
-		//	printf("OLD Threshold function %d - %f vs. NEW: %f\n", z, thresholds[z], expT);
-		//}
-
-		//exit(0);
-		//if(enableAfter){
-		////if(combinationThreshold > bestThroughput){
-		//	//graphPrint(graph);
-		//	//exit(0);
-		//	begin = clock();
-		//	r = simulationSimulate(graph, paths, flowTimes, txDurations);
-		//	end = clock();
-		//	time_spent_after += (double)(end - begin) / CLOCKS_PER_SEC;
-		//	//printf("TIME SPENT AFTER: %lf\n",time_spent_after);
-//
-		//	float aggregatedThroughput = 0;
-		//	for (j = 0; j < i; j++) {
-		//		double rate = ((int) arrayGet(packetSizes, j)) / (r->meanIntervalPerFlow[j] * ((int) arrayGet(txDurations, j))) * GRAPH_MULTIPLIER; // Packet Size / (interval * txDuration) * MULTIPLICATION FACTOR
-		//		//float threshold = ((int) upThresholds[j])/1000000.0;
-		//		printf("Flow %d - Cost: %f | Upper Threshold: %f\n", j, rate, thresholds[j]);
-		//		//if(rate > threshold){
-		//		//	threshold_violations++;
-		//		//	printf("Cost above threshold! Violations: %d\n", threshold_violations);
-		//			//exit(-1);
-		//		//}
-		//		aggregatedThroughput += rate;
-		//	}
-//
-		//	printf("Combination Aggregated Cost: %f , Aggregated Threshold: %f\n", aggregatedThroughput, combinationThreshold);
-		//	
-		//	if (aggregatedThroughput > combinationThreshold){
-		//		printf("Total Cost above threshold! Violations: %d\n", threshold_violations);
-		//		//exit(-1);
-		//		threshold_violations++;
-		//	}
-//
-		//	if(aggregatedThroughput > bestThroughput){
-		//		bestThroughput = aggregatedThroughput;
-		//		bestCombination = combination;
-		//		for (j = 0; j < i; j++) {
-		//			bestFlows[j] = ((int) arrayGet(packetSizes, j)) / (r->meanIntervalPerFlow[j] * ((int) arrayGet(txDurations, j))) * GRAPH_MULTIPLIER;
-		//		}
-		//	}
-		//	//exit(0);
-//
-		//	freeReturn(r);
-		//	free(r);
-		////} else {
-		////	prunnedCombinations++;
-		////	printf("Combination Prunned! Thresh: %f vs Best: %f - Total prunned: %d\n", combinationThreshold, bestThroughput, prunnedCombinations);
-		////}
-		//}
-//
-		//previous_combination = combination;
-		//
-		//freeArrayWithArray(paths);
-		//free(paths);
-		//graphReenableAll(graph);
-		////printf("Restored Graph:");
-		////graphPrint(graph);
-		////exit(0);
 	}
 
 	printf("GRH-SIM Best Combination:\n");
@@ -1005,11 +1012,13 @@ fflush(stdout);
 
 	printf("GRH-SIM (N=%d,Alpha=%.1f) Time: %lf\n", N, alpha, time_spent_heuristic);
 	printf("GRH-EXP (N=%d,Alpha=%.1f) Time: %lf\n", N, alpha, time_spent_heuristic - time_spent_w_sim_grh);
-	printf("E-EXP (Partitioned) Time: %lf\n",time_spent_sgraph);
-	printf("E-EXP (Full) Time: %lf\n",time_spent_recalculation);
-	if(enableAfter){
-		printf("E-SIM (Partitioned) Time: %lf\n",time_spent_partial_after);
-		if(enableAfterFull) printf("E-SIM (Full) Time: %lf\n",time_spent_full_after);
+	if(enableExaustiveSearch){
+		printf("E-EXP (Partitioned) Time: %lf\n",time_spent_sgraph);
+		printf("E-EXP (Full) Time: %lf\n",time_spent_recalculation);
+		if(enableAfter){
+			printf("E-SIM (Partitioned) Time: %lf\n",time_spent_partial_after);
+			if(enableAfterFull) printf("E-SIM (Full) Time: %lf\n",time_spent_full_after);
+		}
 	}
 	//if (enableAfter) {
 	//	printf("Best combination:\n");
@@ -1043,21 +1052,26 @@ fflush(stdout);
 	free(stas);
 	listFree(aps);
 	free(aps);
-	free(bestFlows);
+	//free(bestFlows);
 
-	for (combination = listBegin(allCombinations); combination; combination = listNext(allCombinations)) {
-		arrayFree(combination);
-	}
+	if(enableExaustiveSearch){
+		for (combination = listBegin(allCombinations); combination; combination = listNext(allCombinations)) {
+			arrayFree(combination);
+		}
 	//free(combination);
-	listFreeWithData(allCombinations);
-	free(allCombinations);
+	
+		listFreeWithData(allCombinations);
+		free(allCombinations);
+	}
 	
 	arrayFree(staArray);
 	free(staArray);
 
-	freeArrayWithArray(linksArray);
-	//arrayFree(linksArray);
-	free(linksArray);
+	if(enableExaustiveSearch){
+		freeArrayWithArray(linksArray);
+		//arrayFree(linksArray);
+		free(linksArray);
+	}
 	arrayFree(flowTimes);
 	free(flowTimes);
 	arrayFree(txDurations);

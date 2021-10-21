@@ -4,7 +4,27 @@
     // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
     "configurations": [
-
+        {
+            "name": "gcc - WSL",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "/mnt/c/Users/Juan Lucas Vieira/after/AFTER_NEW/evaluateSinglePathSetH2",
+            "args": ["-n", "10", "-a", "0.1", "experiment/topologies/auto-topology-28.top"],
+            "stopAtEntry": false,
+            "cwd": "/mnt/c/Users/Juan Lucas Vieira/after/AFTER_NEW/",
+            "environment": [],
+            "externalConsole": false,
+            "MIMode": "gdb",
+            "setupCommands": [
+                {
+                    "description": "Enable pretty-printing for gdb",
+                    "text": "-enable-pretty-printing",
+                    "ignoreFailures": true
+                }
+            ],
+            "preLaunchTask": "gcc build active file",
+            "miDebuggerPath": "/usr/bin/gdb"
+        },
         {
             "name": "gcc - Build and debug active file",
             "type": "cppdbg",
