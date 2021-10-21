@@ -16,6 +16,7 @@
 #include <fstream>
 #include <algorithm>
 #include <iostream>
+#include "ns3/random-variable-stream.h"
 #include "ns3/core-module.h"
 #include "ns3/point-to-point-module.h"
 #include "ns3/network-module.h"
@@ -25,6 +26,7 @@
 #include "ns3/internet-module.h"
 #include "ns3/yans-wifi-helper.h"
 #include "ns3/ssid.h"
+#include "ns3/vector.h"
 #include "ns3/yans-error-rate-model.h"
 #include "ns3/wifi-mac-header.h"
 #include "ns3/wifi-net-device.h"
@@ -388,6 +390,59 @@ int ParseTopologyFile (std::string filename){
   return (int) node_index_map.size();
 }
 
+void GenerateTopology(int staNum, int apNum, int distance, int packetSize, std::__cxx11::string flowInterval){
+
+  Ptr<UniformRandomVariable> randPosChooser = CreateObject<UniformRandomVariable> ();
+
+  for (int i=0; i < staNum; i++)
+  {
+    int sta_id = i;
+    Station sta (sta_id);
+    stas_list.push_back(sta);
+    node_position_map.insert(std::make_pair(sta_id, Vector(randPosChooser->GetValue(0,distance), randPosChooser->GetValue(0,distance), 0)));
+  }
+
+  Ptr<UniformRandomVariable> randChannelChooser = CreateObject<UniformRandomVariable> ();
+
+  std::list<int> valid_channels_list;
+  for (int c=1; c <= 11; c += 5){
+    std::cout << c << std::endl;
+    valid_channels_list.push_back(c);
+  }
+
+  std::cout << " Size: "<< valid_channels_list.size() << std::endl;
+
+  for (int j = staNum; j < staNum + apNum; j++)
+  {
+    int ap_id = j;
+    auto ap_ch_it = valid_channels_list.begin();
+    int chosen_ch = randChannelChooser->GetInteger(0, valid_channels_list.size() - 1);
+    //std::cout << "Chosen Channel Index: " << chosen_ch << std::endl;
+    std::advance(ap_ch_it, chosen_ch);
+    int ap_channel = *ap_ch_it;
+    AccessPnt ap (ap_id, ap_channel);
+    aps_list.push_back(ap);
+    node_position_map.insert(std::make_pair(ap_id, Vector(randPosChooser->GetValue(0,distance), randPosChooser->GetValue(0,distance), 0)));
+  }
+
+  for (std::list<Station>::iterator sta_it = stas_list.begin(); sta_it != stas_list.end(); sta_it++) {
+      Vector sta_pos = node_position_map.at(sta_it->id);
+      
+      double min_distance = (Vector(distance,distance,distance) - Vector3D(0,0,0)).GetLength();
+      int closer_ap = -1;
+      for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
+        Vector ap_pos = node_position_map.at(ap_it->id);
+        double sta_ap_distance = (sta_pos - ap_pos).GetLength();
+        if(min_distance > sta_ap_distance){
+          min_distance = sta_ap_distance;
+          closer_ap = ap_it->id;
+        }
+      }
+      Flow f (sta_it->id, closer_ap, packetSize, flowInterval);
+      flows_list.push_back(f);
+  }
+}
+
 Ipv4InterfaceContainer assignIpAddress(std::string base, Ptr<NetDevice> device, int node_index){
   NS_LOG_INFO ("Specifically Assign an IPv4 Address.");
   Ptr<Node> node = device->GetNode ();
@@ -582,16 +637,17 @@ void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, s
         Simulator::Schedule(Seconds(start), &EnableSniffing, j);
         Simulator::Schedule(Seconds(end), &DisableSniffing, j);
 
-        //float rate = ((packetSize * 8) / std::stod(interval)) / 1000000.0;
-        //std::cout << "Setting flow " << nodesInterfaces.GetAddress(i) << "->" << nodesInterfaces.GetAddress(j) << " - UDP Rate:" << rate << " Mbps " 
-        //<< "Start: " << start << " End: " << end << std::endl;
+        float rate = ((packetSize * 8) / std::stod(interval)) / 1000000.0;
+        std::cout << "Setting flow " << nodesInterfaces.GetAddress(i) << "->" << nodesInterfaces.GetAddress(j) << " - UDP Rate:" << rate << " Mbps " 
+        << "Start: " << start << " End: " << end << std::endl;
         start = end;
     }
   }
 
   serverApps.Stop (Seconds (end));
   serverApps.Add(server.Install (wifiNodes));
-
+  
+  ShowProgress progress (Seconds (10), std::cerr);
   Simulator::Stop (Seconds (end));
 
   if (tracing == true) phy_helper.EnablePcapAll ("wifi-etx-phase", true);
@@ -759,6 +815,9 @@ int main (int argc, char *argv[])
   bool randomPos = false;
   bool tracing = false;
   bool combine = false;
+  bool autoGenerate = false;
+  int apNum = 0;
+  int staNum = 0;
   //bool createAfterFile = false;
   bool etxOnly = false;
   packetSize = 1000; // bytes
@@ -776,6 +835,8 @@ int main (int argc, char *argv[])
   //std::string controlTxMode = "ErpOfdmRate54Mbps";
   std::string controlTxMode = "ErpOfdmRate6Mbps";
 
+  std::__cxx11::string intervalAutoGen = "0.0004";
+
   CommandLine cmd (__FILE__);
   cmd.AddValue ("verbose", "Tell echo applications to log if true", verbose);
   cmd.AddValue ("random", "Ignore node position in file and use random box allocation", randomPos);
@@ -788,6 +849,11 @@ int main (int argc, char *argv[])
   cmd.AddValue ("createTopoFile", "Creates AFTER topology file", afterFilePath);
   cmd.AddValue ("etxOnly", "Simulate only the ETX phase, without considering flows", etxOnly);
   cmd.AddValue ("setRun", "Set run number to replicate randomness", setRun);
+  cmd.AddValue ("autoGenerate", "Generates a node topology automatically.", autoGenerate);
+  cmd.AddValue ("apNum", "Number of APs when generating topology with --autoGenerate option.", apNum);
+  cmd.AddValue ("staNum", "Number of STAs when generating topology with --autoGenerate option.", staNum);
+  cmd.AddValue ("packetSize", "Flows packet size when generating topology with --autoGenerate option.", packetSize);
+  cmd.AddValue ("interval", "Flow interval when generating topology with --autoGenerate option.", intervalAutoGen);
 
   cmd.Parse (argc, argv);
 
@@ -804,13 +870,21 @@ int main (int argc, char *argv[])
       LogComponentEnable ("UdpEchoServerApplication", LOG_LEVEL_INFO);
     }
 
-  int nodeNumber = ParseTopologyFile(filename);
+
+  int nodeNumber = 0;
+
+  if (autoGenerate){
+    GenerateTopology(staNum, apNum, distance, packetSize, intervalAutoGen);
+    nodeNumber = staNum+apNum;
+  } else {
+    nodeNumber = ParseTopologyFile(filename);
+  }
 
   std::list<std::list<Flow>> allCombinations;
 
   getEtxOfLinks(nodeNumber, distance, standardMode, controlTxMode, tracing, verbose, randomPos, afterFilePath);
 
-  SeedManager::SetRun (7);
+  //SeedManager::SetRun (7);
 
   //GenerateAfterFile();
   if (etxOnly) return 0;
