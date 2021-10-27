@@ -1011,7 +1011,7 @@ fflush(stdout);
 	printCombination(graph, heuristicBestExpComb);
 	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated Throughput: %f\n", N, alpha, heuristicBestExpectedResult);
 
-	if(enableAfter){
+	if(enableAfter && enableExaustiveSearch){
 		printf("E-SIM Best Combination:\n");
 		printCombination(graph, partialAfterBestComb);
 		printf("E-SIM (Partitioned) Aggregated Throughput: %f\n", partialAfterBestThroughput);
