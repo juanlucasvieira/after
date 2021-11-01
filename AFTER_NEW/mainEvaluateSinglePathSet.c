@@ -91,6 +91,38 @@ t_list * buildCombinations(t_array * staArray, int sta_index, t_array * apArray,
 	return combinations;
 }
 
+void buildSubGraph(t_graph * graph, t_array * combination, t_array * stasToConsider){
+	t_array * nodesToConsider = arrayNew(graph->numberOfNodes);
+	arrayClear(nodesToConsider);
+	for (int i=0; i < arrayLength(stasToConsider); i++){
+		if(arrayGet(stasToConsider,i) == 1) {
+			arraySet(nodesToConsider, (int) arrayGet(arrayGet(combination, i), 0), 1);
+			arraySet(nodesToConsider, (int) arrayGet(arrayGet(combination, i), 1), 1);
+		}
+	}
+	printf("Nodes to consider: ");
+	for (int j = 0; j < arrayLength(nodesToConsider); j++) {
+		if(arrayGet(nodesToConsider, j) == 1){
+			printf("%d, ",j);
+		}
+	}
+	printf("\n");
+
+	for (int j = 0; j < arrayLength(nodesToConsider) - 1; j++) {
+		if(arrayGet(nodesToConsider, j) == 1){
+			//printf("BEFORE Neighbors size: %d\n", listLength(graphGetNeighbors(graph, j)));
+			for (int k = j + 1; k < arrayLength(nodesToConsider); k++) {
+				if(arrayGet(nodesToConsider, k) == 0 && graphGetCost(graph,j,k) < GRAPH_INFINITY){
+					//printf("Disabling link: %d <-> %d\n", j, k);
+					graphDisableLink(graph, j, k);
+					graphDisableLink(graph, k, j);
+				}
+			}
+			//printf("AFTER Neighbors size: %d\n", listLength(graphGetNeighbors(graph, j)));
+		}
+	}	
+}
+
 void disableLinksInDifferentChannels(t_graph * graph, t_array * combination){
 	for (int i=0; i < arrayLength(combination) - 1;i++){
 		for (int j=i+1; j < arrayLength(combination); j++){
@@ -318,8 +350,9 @@ void runPartialSimulation(float * result, t_graph * graph, t_array * combination
 				printf("%d, ",(int) arrayGet(arrayGet(subPaths,i),0));
 			}
 		}
-		printf("] >");
+		printf("] >\n");
 	}
+	//buildSubGraph(graph, combination, changed_indexes);
 	if(arrayLength(subPaths) > 0){
 		r = simulationSimulate(graph, subPaths, subArray(flowTimes, changed_indexes), subArray(txDurations, changed_indexes));
 		int result_index = 0;
@@ -340,6 +373,7 @@ void runPartialSimulation(float * result, t_graph * graph, t_array * combination
 	}
 	freeArrayWithArray(paths);
 	free(paths);
+	//graphReenableAll(graph);
 }
 
 void quick_sort(float * a, int * b, int l, int u) {
@@ -1018,7 +1052,7 @@ fflush(stdout);
 	}
 
 	printf("Difference(%%) GRH-SIM GRH-EXP: %f\n", ((heuristicBestSimResult*100.0) / (float) heuristicBestExpectedResult) - 100.0);
-	if(enableAfter){
+	if(enableAfter && enableExaustiveSearch){
 		printf("Difference(%%) GRH-SIM E-SIM: %f\n", ((partialAfterBestThroughput*100.0) / (float) heuristicBestSimResult) - 100.0);
 		printf("Difference(%%) GRH-EXP E-SIM: %f\n", ((partialAfterBestThroughput*100.0) / (float) heuristicBestExpectedResult) - 100.0);
 	}

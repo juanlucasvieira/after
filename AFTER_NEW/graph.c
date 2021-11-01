@@ -115,17 +115,19 @@ void graphReenableAll(t_graph * graph) {
 
 	int i;
 	for (i = 0; i < graph->numberOfNodes; i++) {
-		t_list * disabledElements = setGetElements(graph->neighborDisabled[i]);
-		for (int disabledNeighbor = listBegin(disabledElements); disabledNeighbor; disabledNeighbor = listNext(disabledElements)) {
-			//printf("Adding neighbor %d on node %d\n", disabledNeighbor - 1, i);
-			int * node;
-			MALLOC(node, sizeof(int));
-			* node = disabledNeighbor - 1;
-			listAdd(graph->neighborhood[i], node);
+		if(setSize(graph->neighborDisabled[i]) > 0){
+			t_list * disabledElements = setGetElements(graph->neighborDisabled[i]);
+			for (int disabledNeighbor = listBegin(disabledElements); disabledNeighbor; disabledNeighbor = listNext(disabledElements)) {
+				//printf("Adding neighbor %d on node %d\n", disabledNeighbor - 1, i);
+				int * node;
+				MALLOC(node, sizeof(int));
+				* node = disabledNeighbor - 1;
+				listAdd(graph->neighborhood[i], node);
+			}
+			listFree(disabledElements);
+			free(disabledElements);
+			setClear(graph->neighborDisabled[i]);
 		}
-		listFree(disabledElements);
-		free(disabledElements);
-		setClear(graph->neighborDisabled[i]);
 	}
 }
 
