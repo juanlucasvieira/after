@@ -1317,8 +1317,15 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 							long total_delivered = (long) arrayGet(permanentDeliveredPacketsFlows, f) / (float) GRAPH_MULTIPLIER;
 							long total_sent = (long) arrayGet(permanentSentPacketsFlows, f);
 							//printf("Flow %d - Time: %ld Total Sent: %ld Total Delivered: %ld\n",f,time, total_sent, total_delivered);
-							r->meanIntervalPerFlow[f] = time / total_delivered;
-							r->packetsLossPerFlow[f] = 100 * (1 - (total_delivered / total_sent));	
+							if(total_delivered > 0){
+								r->meanIntervalPerFlow[f] = time / total_delivered;
+								r->packetsLossPerFlow[f] = 100 * (1 - (total_delivered / total_sent));	
+							} else {
+								// None delivered, All packets lost.
+								r->meanIntervalPerFlow[f] = (float) GRAPH_INFINITY;
+								r->packetsLossPerFlow[f] = 100; 
+							}
+							
 							//r->delayFlows[f] = meanDelayFlows[f] / meanDeliveryPerFlow[f];	
 						}
 						r->isOptimal = 0;
