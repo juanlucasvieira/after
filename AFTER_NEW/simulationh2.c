@@ -1304,18 +1304,29 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 //printf("setting targetTime to %lu\n", targetTime);
 					continue ;
 				}
-#ifdef OLD				
+//#ifdef OLD				
 				else {
 
 					numberOfStates++;
-#define MAX_NUMBER_OF_STATES	1000
+#define MAX_NUMBER_OF_STATES	100000
 					if (numberOfStates >= MAX_NUMBER_OF_STATES) {
-					
-						meanInterval = (float) time / (float) deliveredPackets;
-						break ;
+
+
+						for (int f = 0; f < numberOfFlows; f++) {
+
+							long total_delivered = (long) arrayGet(permanentDeliveredPacketsFlows, f) / (float) GRAPH_MULTIPLIER;
+							long total_sent = (long) arrayGet(permanentSentPacketsFlows, f);
+							//printf("Flow %d - Time: %ld Total Sent: %ld Total Delivered: %ld\n",f,time, total_sent, total_delivered);
+							r->meanIntervalPerFlow[f] = time / total_delivered;
+							r->packetsLossPerFlow[f] = 100 * (1 - (total_delivered / total_sent));	
+							//r->delayFlows[f] = meanDelayFlows[f] / meanDeliveryPerFlow[f];	
+						}
+						r->isOptimal = 0;
+						printf("#States=%d MAX! ", numberOfStates);
+						break;
 					}
 				}
-#endif				
+//#endif				
 			}
 			else {
 				// printf("State was not saved\n");
@@ -1401,6 +1412,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 							//printf("Flow: %d - Mean Delivery: %ld - Mean Interval: %ld\n", j, (long) arrayGet(meanDeliveryPerFlow, j), (long) arrayGet(meanIntervalPerFlow, j));
 						}
 						r->isOptimal = 0;
+						printf("#States=%d ", numberOfStates);
 						break ;
 					}
 
@@ -1485,6 +1497,8 @@ printf("meanInterval = %f\n", meanInterval);
 
 //printf("DeliveredPackets = %f\n", deliveredPackets);
 //printf("meanInterval = %f\n", meanInterval);
+
+				printf("#States=%d ", numberOfStates);
 
 				break ;
 			}
