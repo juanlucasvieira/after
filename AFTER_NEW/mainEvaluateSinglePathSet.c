@@ -582,6 +582,14 @@ float fillIfBestThroughput(t_array * bestCombination, float bestThroughput, t_ar
 	return bestThroughput;
 }
 
+float getAggregatedResult(float * resultPerFlow, int numberOfFlows){
+	float aggResult = 0;
+	for (int f = 0; f < numberOfFlows; f++) {
+		aggResult += resultPerFlow[f];
+	}
+	return aggResult;
+}
+
 int main(int argc, char ** argv) {
 
 	int N = 10;
@@ -858,6 +866,10 @@ fflush(stdout);
 	for (int r = 0; r < N; r++) {
 		t_sgraph * sGraph = sGraphNew(staArray);
 		time_spent_w_sim_grh += greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose);
+		float grh_sim = getAggregatedResult(greedyRandomSimResult, arrayLength(comb));
+		float grh_exp = getAggregatedResult(greedyRandomExpResult, arrayLength(comb));
+		printf("Result GRH-SIM: %f | ", grh_sim);
+		printf("GRH-EXP: %f | Diff: %f\n", grh_exp, (grh_sim*100 / grh_exp) - 100.0);
 		heuristicBestSimResult = fillIfBestThroughput(heuristicBestSimComb, heuristicBestSimResult, comb, greedyRandomSimResult);
 		heuristicBestExpectedResult = fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult);
 		sGraphFree(sGraph);
