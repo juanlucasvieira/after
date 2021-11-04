@@ -391,6 +391,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	int scheduleTime;
 	t_array * idPacketFlows, * delayFlows;
 	t_array * permanentDeliveredPacketsFlows, * permanentSentPacketsFlows;
+	int flowStarved = 0;
 	
 	t_return * r;
 
@@ -1029,6 +1030,37 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 					if (graphGetCost(graph, node, node2) < CONFLICT_LIMIAR) break ;
 				}
 
+				//Starvation detection
+
+				/*
+				if((unsigned long) arrayGet(deliveredPacketsFlows, packet->flow) == 0){
+					long total_delivered = (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow) / (float) GRAPH_MULTIPLIER;
+					if (total_delivered > 0){
+						float interval = time / total_delivered;
+						if(interval > airTime[simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop)]
+						 && (total_delivered * (float) GRAPH_MULTIPLIER)/time < 0.0000001) {
+							 exit(0);
+						}
+					}
+				}
+				*/
+
+				if((unsigned long) arrayGet(deliveredPacketsFlows, packet->flow) == 0){
+					long total_delivered = (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow) / (float) GRAPH_MULTIPLIER;
+					if (total_delivered > 0){
+						float interval = packet->waitingSince / total_delivered;
+						if(time / total_delivered > packet->waitingSince / total_delivered * 100) {
+							//printf("Flow %d starved!\n",packet->flow);
+							//printf("Delivered: ");
+							//for (i = 0; i < numberOfFlows; i++) {
+							//	printf("F%d=%ld|",i, (unsigned long) arrayGet(deliveredPacketsFlows, i));
+							//}
+							//printf("\n");
+							flowStarved = 1;
+						}
+					}
+				}
+
 				if (otherPacket) continue ;
 
 				if (delta > packet->ETA) {
@@ -1137,6 +1169,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 * of the first flow, in which case, we have to save this state.
 			 */
 			if (packet->currentHop == 0 && packet->flow == 0 && packet->retries == 0) haveToSaveState = 1;
+			//if (packet->currentHop == 0 && packet->retries == 0) haveToSaveState = 1;
 			// printf("CURRENT HOP: %d FLOW: %d RETRIES: %d\n",packet->currentHop, packet->flow, packet->retries);
 
 			/*
@@ -1248,6 +1281,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			
 		}
 
+		//printf("\n");
+
 		//printf(">>>>> END OF Iteration of Waiting Nodes\n");
 
 
@@ -1341,9 +1376,37 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				free(state);
 			}
 //#ifdef OLD
+
+
+			if(flowStarved){
+				for (int f = 0; f < numberOfFlows; f++) {
+					long total_delivered = (long) arrayGet(permanentDeliveredPacketsFlows, f) / (float) GRAPH_MULTIPLIER;
+					long total_sent = (long) arrayGet(permanentSentPacketsFlows, f);
+					//printf("Flow %d - Time: %ld Total Sent: %ld Total Delivered: %ld\n",f,time, total_sent, total_delivered);
+					if(total_delivered > 0){
+						r->meanIntervalPerFlow[f] = time / total_delivered;
+						r->packetsLossPerFlow[f] = 100 * (1 - (total_delivered / total_sent));	
+					} else {
+						// None delivered, All packets lost.
+						r->meanIntervalPerFlow[f] = (float) GRAPH_INFINITY;
+						r->packetsLossPerFlow[f] = 100; 
+					}	
+				}
+				r->isOptimal = 0;
+				printf("#States=%d Starvation! ", numberOfStates);
+				break;
+			}
 			/*
 			 * Check if our time constraint has been reached.
 			 */
+
+			/*
+			printf("Delivered: ");
+			for (i = 0; i < numberOfFlows; i++) {
+				printf("F%d=%ld|",i, (unsigned long) arrayGet(deliveredPacketsFlows, i));
+			}
+			printf("\n");
+			*/
 			
 			for (i = 0; i < numberOfFlows; i++) {
 			//	printf(">>>> Flow %d: %d pkts delivered\n",i,(unsigned long) arrayGet(deliveredPacketsFlows, i));
