@@ -556,13 +556,13 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 	return time_spent_sim_grh;
 }
 
-float fillIfBestThroughput(t_array * bestCombination, float bestThroughput, t_array * combination, float * resultPerFlow){
+int fillIfBestThroughput(t_array * bestCombination, float * bestThroughput, t_array * combination, float * resultPerFlow){
 	float aggResult = 0;
 	for (int f = 0; f < arrayLength(combination); f++) {
 		aggResult += resultPerFlow[f];
 	}
-	if(aggResult > bestThroughput){
-		bestThroughput = aggResult;
+	if(aggResult > *bestThroughput){
+		* bestThroughput = aggResult;
 		//t_array * aux = arrayNew(arrayLength(combination));
 		//arrayCopy(aux, combination);
 		//printf("NEW BEST\n");
@@ -578,8 +578,10 @@ float fillIfBestThroughput(t_array * bestCombination, float bestThroughput, t_ar
 			//arraySet(bestCombination,f, newArray);
 			arraySet(bestCombination,f,arrayGet(combination,f));
 		}
+		return 1;
 	}
-	return bestThroughput;
+	return 0;
+	//return bestThroughput;
 }
 
 float getAggregatedResult(float * resultPerFlow, int numberOfFlows){
@@ -839,7 +841,9 @@ fflush(stdout);
 
 	float * partialAfterResult;
 	MALLOC(partialAfterResult, sizeof(float) * arrayLength(flowTimes));
-	float partialAfterBestThroughput = 0;
+	float * partialAfterBestThroughput;
+	MALLOC(partialAfterBestThroughput, sizeof(float));
+	* partialAfterBestThroughput = 0;
 	t_array * partialAfterBestComb = arrayNew(arrayLength(staArray));
 
 
@@ -858,9 +862,14 @@ fflush(stdout);
 
 	t_array * comb = arrayNew(arrayLength(staArray));
 	t_array * heuristicBestSimComb = arrayNew(arrayLength(staArray));
-	float heuristicBestSimResult = 0;
+	float * heuristicBestSimResult;
+	MALLOC(heuristicBestSimResult, sizeof(float));
+	* heuristicBestSimResult = 0;
 	t_array * heuristicBestExpComb = arrayNew(arrayLength(staArray));
-	float heuristicBestExpectedResult = 0;
+	float * heuristicBestExpectedResult;
+	MALLOC(heuristicBestExpectedResult, sizeof(float));
+	* heuristicBestExpectedResult = 0;
+	float grh_exp_comparison_w_sim = 0;
 	printf("Running Greedy Random Heuristic...\n");
 	clock_t begin = clock();
 	for (int r = 0; r < N; r++) {
@@ -870,8 +879,10 @@ fflush(stdout);
 		float grh_exp = getAggregatedResult(greedyRandomExpResult, arrayLength(comb));
 		printf("Result GRH-SIM: %f | ", grh_sim);
 		printf("GRH-EXP: %f | Diff: %f\n", grh_exp, (grh_sim*100 / grh_exp) - 100.0);
-		heuristicBestSimResult = fillIfBestThroughput(heuristicBestSimComb, heuristicBestSimResult, comb, greedyRandomSimResult);
-		heuristicBestExpectedResult = fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult);
+		fillIfBestThroughput(heuristicBestSimComb, heuristicBestSimResult, comb, greedyRandomSimResult);
+		if (fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult) ){
+			grh_exp_comparison_w_sim = grh_sim;
+		}
 		sGraphFree(sGraph);
 	}
 	clock_t end = clock();
@@ -978,7 +989,7 @@ fflush(stdout);
 			}
 			if(verbose) printf("Aggreg. Result - P-Exp: %f | Full-Exp: %f | P-Sim: %f | Full-Sim: %f\n", aggPartialExp, aggFullExp, aggPartialSim, aggFullSim);
 			
-			partialAfterBestThroughput = fillIfBestThroughput(partialAfterBestComb, partialAfterBestThroughput, combination, partialAfterResult);
+			fillIfBestThroughput(partialAfterBestComb, partialAfterBestThroughput, combination, partialAfterResult);
 
 			previous_combination = combination;
 
@@ -1051,22 +1062,23 @@ fflush(stdout);
 
 	printf("GRH-SIM Best Combination:\n");
 	printCombination(graph, heuristicBestSimComb);
-	printf("GRH-SIM (N=%d,Alpha=%.1f) Aggregated Throughput: %f\n", N, alpha, heuristicBestSimResult);
+	printf("GRH-SIM (N=%d,Alpha=%.1f) Aggregated Throughput: %f\n", N, alpha, *heuristicBestSimResult);
 
 	printf("GRH-EXP Best Combination:\n");
 	printCombination(graph, heuristicBestExpComb);
-	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated Throughput: %f\n", N, alpha, heuristicBestExpectedResult);
+	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated EXP Throughput: %f\n", N, alpha, *heuristicBestExpectedResult);
+	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated SIM Throughput: %f\n", N, alpha, grh_exp_comparison_w_sim);
 
 	if(enableAfter && enableExaustiveSearch){
 		printf("E-SIM Best Combination:\n");
 		printCombination(graph, partialAfterBestComb);
-		printf("E-SIM (Partitioned) Aggregated Throughput: %f\n", partialAfterBestThroughput);
+		printf("E-SIM (Partitioned) Aggregated Throughput: %f\n", *partialAfterBestThroughput);
 	}
 
-	printf("Difference(%%) GRH-SIM GRH-EXP: %f\n", ((heuristicBestSimResult*100.0) / (float) heuristicBestExpectedResult) - 100.0);
+	printf("Difference(%%) GRH-SIM GRH-EXP: %f\n", ((*heuristicBestSimResult * 100.0) / (float) *heuristicBestExpectedResult) - 100.0);
 	if(enableAfter && enableExaustiveSearch){
-		printf("Difference(%%) GRH-SIM E-SIM: %f\n", ((partialAfterBestThroughput*100.0) / (float) heuristicBestSimResult) - 100.0);
-		printf("Difference(%%) GRH-EXP E-SIM: %f\n", ((partialAfterBestThroughput*100.0) / (float) heuristicBestExpectedResult) - 100.0);
+		printf("Difference(%%) GRH-SIM E-SIM: %f\n", ((*partialAfterBestThroughput * 100.0) / (float) *heuristicBestSimResult) - 100.0);
+		printf("Difference(%%) GRH-EXP E-SIM: %f\n", ((*partialAfterBestThroughput * 100.0) / (float) *heuristicBestExpectedResult) - 100.0);
 	}
 
 	printf("GRH-SIM (N=%d,Alpha=%.1f) Time: %lf\n", N, alpha, time_spent_heuristic);
