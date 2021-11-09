@@ -1364,7 +1364,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 							//r->delayFlows[f] = meanDelayFlows[f] / meanDeliveryPerFlow[f];	
 						}
 						r->isOptimal = 0;
-						printf("#States=%d MAX! ", numberOfStates);
+						//printf("#States=%d MAX! ", numberOfStates);
 						break;
 					}
 				}
@@ -1393,7 +1393,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 					}	
 				}
 				r->isOptimal = 0;
-				printf("#States=%d Starvation! ", numberOfStates);
+				//printf("#States=%d Starvation! ", numberOfStates);
 				break;
 			}
 			/*
@@ -1482,7 +1482,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 							//printf("Flow: %d - Mean Delivery: %ld - Mean Interval: %ld\n", j, (long) arrayGet(meanDeliveryPerFlow, j), (long) arrayGet(meanIntervalPerFlow, j));
 						}
 						r->isOptimal = 0;
-						printf("#States=%d ", numberOfStates);
+						//printf("#States=%d ", numberOfStates);
 						break ;
 					}
 
@@ -1568,7 +1568,7 @@ printf("meanInterval = %f\n", meanInterval);
 //printf("DeliveredPackets = %f\n", deliveredPackets);
 //printf("meanInterval = %f\n", meanInterval);
 
-				printf("#States=%d ", numberOfStates);
+				//printf("#States=%d ", numberOfStates);
 
 				break ;
 			}
