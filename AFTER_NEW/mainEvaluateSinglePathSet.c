@@ -434,7 +434,34 @@ void runFullSimulation(float * result, t_graph * graph, t_array * combination, t
 	graphReenableAll(graph);
 }
 
-double greedyRandomizedHeuristic(float * simulationResult, float * expectedResult, t_array * combination, float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose){
+void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combination, t_array * staArray, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose){
+	t_sgraph * sGraph = sGraphNew(staArray);
+	t_list * unprocessed_stas = listNew();
+	for (int j = 0; j < arrayLength(combination); j++) {
+		listAdd(unprocessed_stas, (int *) (j + 1));
+		updateSTAAssociation(topoGraph, sGraph, combination, j, linksParameters, packetSizes, txDurations);
+	}
+
+	t_array * conflicting_associations = arrayNew(arrayLength(staArray));
+	arrayClear(conflicting_associations);
+	while(listLength(unprocessed_stas) > 0){
+		listBegin(unprocessed_stas);
+		int sta_index = ((int) listCurrent(unprocessed_stas)) - 1;
+		listDelCurrent(unprocessed_stas);
+		sGraphMarkConflictArray(conflicting_associations, sGraph, sta_index); // STAMP Conflict array with conflicts
+		runPartialSimulation(simulationResult, topoGraph, combination, packetSizes, txDurations, flowTimes, conflicting_associations, verbose); //CALL AFTER FOR NEW CONFLICTING SET
+		for (int j = 0; j < arrayLength(conflicting_associations); j++) {
+			if(arrayGet(conflicting_associations,j) == 1) {
+				listDel(unprocessed_stas, (int *) (j + 1));
+			}
+		}
+		arrayClear(conflicting_associations);
+	}
+	arrayFree(conflicting_associations);
+	listFreeWithData(unprocessed_stas);
+}
+
+double greedyRandomizedHeuristic(float * simulationResult, float * expectedResult, t_array * combination, float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose, int enableAfter){
 	t_list * unallocated_stas = listNew(); // S set
 	for (int j = 0; j < arrayLength(staArray); j++) {
 		listAdd(unallocated_stas, (int *) (j + 1)); //Initialize list with all stations
@@ -527,6 +554,10 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 		printCombination(topoGraph, combination);
 	}
 
+	if(!enableAfter){
+		return 0;
+	}
+	
 	t_array * conflicting_associations = arrayNew(arrayLength(staArray));
 	arrayClear(conflicting_associations);
 
@@ -595,6 +626,7 @@ float getAggregatedResult(float * resultPerFlow, int numberOfFlows){
 int main(int argc, char ** argv) {
 
 	int N = 10;
+	int grh_sim_N_limit = -1;
 	float alpha = 0.3;
 	int enableAfter = 0;
 	int enableAfterFull = 0;
@@ -659,7 +691,18 @@ int main(int argc, char ** argv) {
     				fprintf(stderr, "Number of repetitions must be an integer. Invalid parameter: %s\n",argv[token_index]);
 					exit(-1);
 				}
-                if (intvar > 0) N = intvar;
+                if (intvar > 0) {
+					N = intvar;
+					if (grh_sim_N_limit < 0) grh_sim_N_limit = N;
+				}
+            } else if (argv[token_index][1] == 'g' && argv[token_index][2] == 's' && argv[token_index][3] == 'l') {
+				token_index++;
+				int intvar = -1;
+				if (token_index < argc && sscanf (argv[token_index], "%i", &intvar) != 1) {
+    				fprintf(stderr, "GRH-SIM N limit must be an integer. Invalid parameter: %s\n",argv[token_index]);
+					exit(-1);
+				}
+                if (intvar > 0) grh_sim_N_limit = intvar;
             } else if (argv[token_index][1] == 'a') {
 				token_index++;
 				float floatvar = -1;
@@ -829,8 +872,8 @@ fflush(stdout);
 		}
 	}
 
-	double time_spent_sgraph = 0, time_spent_recalculation = 0, time_spent_partial_after = 0, time_spent_full_after = 0, time_spent_heuristic = 0;
-	double time_spent_w_sim_grh = 0;
+	double time_spent_sgraph = 0, time_spent_recalculation = 0, time_spent_partial_after = 0, time_spent_full_after = 0;
+	double time_spent_w_sim_grh = 0, time_spent_w_exp_grh = 0;
 
 	t_sgraph * summationGraph = sGraphNew(staArray);
 
@@ -871,22 +914,38 @@ fflush(stdout);
 	* heuristicBestExpectedResult = 0;
 	float grh_exp_comparison_w_sim = 0;
 	printf("Running Greedy Random Heuristic...\n");
-	clock_t begin = clock();
+	//clock_t begin = clock();
 	for (int r = 0; r < N; r++) {
 		t_sgraph * sGraph = sGraphNew(staArray);
-		time_spent_w_sim_grh += greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose);
-		float grh_sim = getAggregatedResult(greedyRandomSimResult, arrayLength(comb));
-		float grh_exp = getAggregatedResult(greedyRandomExpResult, arrayLength(comb));
-		printf("Result GRH-SIM: %f | ", grh_sim);
-		printf("GRH-EXP: %f | Diff: %f\n", grh_exp, (grh_sim*100 / grh_exp) - 100.0);
-		fillIfBestThroughput(heuristicBestSimComb, heuristicBestSimResult, comb, greedyRandomSimResult);
-		if (fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult) ){
-			grh_exp_comparison_w_sim = grh_sim;
+
+		clock_t begin = clock();
+		double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < grh_sim_N_limit ? enableAfter:0);
+		clock_t end = clock();
+		double total_time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
+
+		//float grh_exp = getAggregatedResult(greedyRandomExpResult, arrayLength(comb));
+		
+		//printf("Result GRH-EXP: %f | ", grh_exp);
+		
+		//float grh_sim;
+		if(enableAfter && r < grh_sim_N_limit){
+			time_spent_w_sim_grh += total_time_spent_heuristic;
+			fillIfBestThroughput(heuristicBestSimComb, heuristicBestSimResult, comb, greedyRandomSimResult);
+			printf("N=%d GRH-SIM Best Throughput So Far: %f\n",r+1,* heuristicBestSimResult);
+
+			//grh_sim = getAggregatedResult(greedyRandomSimResult, arrayLength(comb));
+			//printf("GRH-SIM: %f | Diff: %f\n", grh_sim, (grh_sim*100 / grh_exp) - 100.0);
 		}
+		time_spent_w_exp_grh += (total_time_spent_heuristic - time_spent_after);
+		fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult);
+		printf("N=%d GRH-EXP Best Throughput So Far: %f\n",r+1,* heuristicBestExpectedResult);
+		//if (fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult) ){
+		//	if(enableAfter) grh_exp_comparison_w_sim = grh_sim;
+		//}
 		sGraphFree(sGraph);
 	}
-	clock_t end = clock();
-	time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
+	//clock_t end = clock();
+	//time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
 	//exit(0);
 
 	if(enableExaustiveSearch){
@@ -1060,14 +1119,21 @@ fflush(stdout);
 		}
 	}
 
-	printf("GRH-SIM Best Combination:\n");
-	printCombination(graph, heuristicBestSimComb);
-	printf("GRH-SIM (N=%d,Alpha=%.1f) Aggregated Throughput: %f\n", N, alpha, *heuristicBestSimResult);
+	if(enableAfter){
+		printf("GRH-SIM Best Combination:\n");
+		printCombination(graph, heuristicBestSimComb);
+		printf("GRH-SIM (N=%d,Alpha=%.1f) Aggregated Throughput: %f\n", (grh_sim_N_limit < 0) ? N : grh_sim_N_limit, alpha, *heuristicBestSimResult);
+	}
 
 	printf("GRH-EXP Best Combination:\n");
 	printCombination(graph, heuristicBestExpComb);
 	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated EXP Throughput: %f\n", N, alpha, *heuristicBestExpectedResult);
-	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated SIM Throughput: %f\n", N, alpha, grh_exp_comparison_w_sim);
+	//if(enableAfter) printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated SIM Throughput: %f\n", N, alpha, grh_exp_comparison_w_sim);
+
+	float * greedyRandomExpSimComparisson;
+	MALLOC(greedyRandomExpSimComparisson, sizeof(float) * arrayLength(flowTimes));
+	buildSGraphAndRunPartialAfter(greedyRandomExpSimComparisson, heuristicBestExpComb, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose);
+	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated SIM STANDALONE Throughput: %f\n", N, alpha, getAggregatedResult(greedyRandomExpSimComparisson, arrayLength(comb)));
 
 	if(enableAfter && enableExaustiveSearch){
 		printf("E-SIM Best Combination:\n");
@@ -1075,14 +1141,16 @@ fflush(stdout);
 		printf("E-SIM (Partitioned) Aggregated Throughput: %f\n", *partialAfterBestThroughput);
 	}
 
-	printf("Difference(%%) GRH-SIM GRH-EXP: %f\n", ((*heuristicBestSimResult * 100.0) / (float) *heuristicBestExpectedResult) - 100.0);
-	if(enableAfter && enableExaustiveSearch){
-		printf("Difference(%%) GRH-SIM E-SIM: %f\n", ((*partialAfterBestThroughput * 100.0) / (float) *heuristicBestSimResult) - 100.0);
-		printf("Difference(%%) GRH-EXP E-SIM: %f\n", ((*partialAfterBestThroughput * 100.0) / (float) *heuristicBestExpectedResult) - 100.0);
+	if(enableAfter){
+		printf("Difference(%%) GRH-SIM GRH-EXP: %f\n", ((*heuristicBestSimResult * 100.0) / (float) *heuristicBestExpectedResult) - 100.0);
+		if(enableExaustiveSearch){
+			printf("Difference(%%) GRH-SIM E-SIM: %f\n", ((*partialAfterBestThroughput * 100.0) / (float) *heuristicBestSimResult) - 100.0);
+			printf("Difference(%%) GRH-EXP E-SIM: %f\n", ((*partialAfterBestThroughput * 100.0) / (float) *heuristicBestExpectedResult) - 100.0);
+		}
 	}
 
-	printf("GRH-SIM (N=%d,Alpha=%.1f) Time: %lf\n", N, alpha, time_spent_heuristic);
-	printf("GRH-EXP (N=%d,Alpha=%.1f) Time: %lf\n", N, alpha, time_spent_heuristic - time_spent_w_sim_grh);
+	if(enableAfter) printf("GRH-SIM (N=%d,Alpha=%.1f) Time: %lf\n", (grh_sim_N_limit < 0) ? N : grh_sim_N_limit, alpha, time_spent_w_sim_grh);
+	printf("GRH-EXP (N=%d,Alpha=%.1f) Time: %lf\n", N, alpha, time_spent_w_exp_grh);
 	if(enableExaustiveSearch){
 		printf("E-EXP (Partitioned) Time: %lf\n",time_spent_sgraph);
 		printf("E-EXP (Full) Time: %lf\n",time_spent_recalculation);
