@@ -461,7 +461,47 @@ void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combinati
 	listFreeWithData(unprocessed_stas);
 }
 
-double greedyRandomizedHeuristic(float * simulationResult, float * expectedResult, t_array * combination, float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose, int enableAfter){
+void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes){
+	float bestThroughput = 0;
+	for (int f = 0; f < arrayLength(staArray); f++) {
+		bestThroughput += sGraphGetSTAExpectedThroughput(sGraph, f, linksParameters);
+	}
+		
+	for (int j = 0; j < arrayLength(staArray); j++) {
+		int selected_sta_index = j;
+		int selected_sta_id = arrayGet(staArray,j);
+		//printf("Selected STA: %d\n", selected_sta_id);
+		int bestAp = sGraphGetCurrentAssociation(sGraph, selected_sta_index);
+		int bestApCh = sGraphGetCurrentChannel(sGraph, selected_sta_index);
+		for (int k = 0; k < arrayLength(apArray); k++) {
+			if(k != bestAp){
+				int ap_id = arrayGet(arrayGet(apArray,k),0);
+				int ch_num = arrayGet(arrayGet(apArray,k),1);
+				if(linksParameters[selected_sta_id][ap_id]->zvalue < 0){
+					calculateLinkParameters(topoGraph, selected_sta_id, ap_id, (int) arrayGet(packetSizes, selected_sta_index), (int) arrayGet(txDurations, selected_sta_index), linksParameters);
+				}
+				sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, ap_id, ch_num, linksParameters);
+				float aggThroughput = 0;
+				for (int f = 0; f < arrayLength(staArray); f++) {
+					aggThroughput += sGraphGetSTAExpectedThroughput(sGraph, f, linksParameters);
+				}
+				if(aggThroughput > bestThroughput){
+					//printf("New Best found! STA:%d AP:%d -> %d | %f -> %f\n",selected_sta_id, bestAp, ap_id, bestThroughput, aggThroughput);
+					bestThroughput = aggThroughput;
+					bestAp = ap_id;
+					bestApCh = ch_num;
+					if (j > 0){
+						j = -1; //Start over
+					}
+				}
+			}
+		}
+		sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, bestAp, bestApCh, linksParameters);
+			
+	}
+}
+
+double greedyRandomizedHeuristic(float * simulationResult, float * expectedResult, t_array * combination, float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose, int enableAfter, int enableLocalSearch){
 	t_list * unallocated_stas = listNew(); // S set
 	for (int j = 0; j < arrayLength(staArray); j++) {
 		listAdd(unallocated_stas, (int *) (j + 1)); //Initialize list with all stations
@@ -525,6 +565,10 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 		listDelCurrent(unallocated_stas);
 	}
 	listFree(unallocated_stas);
+
+	if(enableLocalSearch){
+		localSearch(staArray, apArray, sgraph, topoGraph, linksParameters, packetSizes, txDurations, flowTimes);
+	}
 
 	//float agg = 0;
 	for (int f = 0; f < arrayLength(staArray); f++) {
@@ -632,6 +676,7 @@ int main(int argc, char ** argv) {
 	int enableAfter = 0;
 	int enableAfterFull = 0;
 	int enableExaustiveSearch = 0;
+	int enableLocalSearch = 0;
 	int * currentNode;
 	int i, j;
 	t_graph * graph;
@@ -706,6 +751,8 @@ int main(int argc, char ** argv) {
                 if (intvar > 0) grh_sim_N_limit = intvar;
             } else if (argv[token_index][1] == 'h' && argv[token_index][2] == 't' && argv[token_index][3] == 'l') {
                 timeLimitedGRHExpHeuristic = 1;
+            } else if (argv[token_index][1] == 'l' && argv[token_index][2] == 's') {
+                enableLocalSearch = 1;
             } else if (argv[token_index][1] == 'a') {
 				token_index++;
 				float floatvar = -1;
@@ -747,6 +794,7 @@ int main(int argc, char ** argv) {
 
 	printf("Seed: %lu\n", seed);
 	printf("Heuristic Parameters: N=%d, Alpha=%.1f\n",N,alpha);
+	if(enableLocalSearch) printf("Local Search Enabled\n");
 	printf("Topology File Location: %s\n",fileName);
 
 	//exit(0);
@@ -923,7 +971,7 @@ fflush(stdout);
 			t_sgraph * sGraph = sGraphNew(staArray);
 
 			clock_t begin = clock();
-			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < grh_sim_N_limit ? enableAfter:0);
+			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < grh_sim_N_limit ? enableAfter:0, enableLocalSearch);
 			clock_t end = clock();
 			double total_time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
 
@@ -954,7 +1002,7 @@ fflush(stdout);
 			t_sgraph * sGraph = sGraphNew(staArray);
 
 			clock_t begin = clock();
-			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < N ? enableAfter:0);
+			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < N ? enableAfter:0, enableLocalSearch);
 			clock_t end = clock();
 			double total_time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
 
