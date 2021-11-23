@@ -9,4 +9,5 @@ mkdir -p executions-grh-exp
 #./evaluateSinglePathSetH2 -n ${n} -a ${a} -ea auto-topology.top >> executions/exec_${n}_${a}_r${r}.txt
 #./evaluateSinglePathSetH2 -n ${n} -a ${a} ${topo} >> executions-grh-exp/exec_${n}_${a}_r${r}-grh-exp.txt
 #./evaluateSinglePathSetH2 -n ${z} -a ${a} -ea -gsl ${n} ${topo} >> executions-grh-exp/exec_${n}_${a}_r${r}-grh-exp.txt
-./evaluateSinglePathSetH2 -n ${n} -a ${a} -ea -htl ${topo} >> executions-grh-exp/exec_${n}_${a}_r${r}-grh-exp.txt
+#./evaluateSinglePathSetH2 -n ${n} -a ${a} -ea -htl ${topo} >> executions-grh-exp/exec_${n}_${a}_r${r}-grh-exp.txt
+./evaluateSinglePathSetH2 -n ${n} -a ${a} -ea -ls ${topo} >> executions-grh-exp/exec_${n}_${a}_r${r}-grh-exp.txt
