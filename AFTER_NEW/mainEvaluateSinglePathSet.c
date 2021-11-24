@@ -462,46 +462,51 @@ void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combinati
 }
 
 void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes){
+	//clock_t begin = clock();
 	float bestThroughput = 0;
 	for (int f = 0; f < arrayLength(staArray); f++) {
 		bestThroughput += sGraphGetSTAExpectedThroughput(sGraph, f, linksParameters);
 	}
-		
-	for (int j = 0; j < arrayLength(staArray); j++) {
-		int selected_sta_index = j;
-		int selected_sta_id = arrayGet(staArray,j);
-		//printf("Selected STA: %d\n", selected_sta_id);
-		int bestAp = sGraphGetCurrentAssociation(sGraph, selected_sta_index);
-		int bestApCh = sGraphGetCurrentChannel(sGraph, selected_sta_index);
-		for (int k = 0; k < arrayLength(apArray); k++) {
-			if(k != bestAp){
-				int ap_id = arrayGet(arrayGet(apArray,k),0);
-				int ch_num = arrayGet(arrayGet(apArray,k),1);
-				if(linksParameters[selected_sta_id][ap_id]->zvalue < 0){
-					calculateLinkParameters(topoGraph, selected_sta_id, ap_id, (int) arrayGet(packetSizes, selected_sta_index), (int) arrayGet(txDurations, selected_sta_index), linksParameters);
-				}
-				sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, ap_id, ch_num, linksParameters);
-				float aggThroughput = 0;
-				for (int f = 0; f < arrayLength(staArray); f++) {
-					aggThroughput += sGraphGetSTAExpectedThroughput(sGraph, f, linksParameters);
-				}
-				if(aggThroughput > bestThroughput){
-					//printf("New Best found! STA:%d AP:%d -> %d | %f -> %f\n",selected_sta_id, bestAp, ap_id, bestThroughput, aggThroughput);
-					bestThroughput = aggThroughput;
-					bestAp = ap_id;
-					bestApCh = ch_num;
-					if (j > 0){
-						j = -1; //Start over
+	
+	int hasChanged = 1;
+	while (hasChanged) {
+		hasChanged = 0;
+		for (int j = 0; j < arrayLength(staArray); j++) {
+			int selected_sta_index = j;
+			int selected_sta_id = arrayGet(staArray,j);
+			//printf("Selected STA: %d\n", selected_sta_id);
+			int bestAp = sGraphGetCurrentAssociation(sGraph, selected_sta_index);
+			int bestApCh = sGraphGetCurrentChannel(sGraph, selected_sta_index);
+			for (int k = 0; k < arrayLength(apArray); k++) {
+				if(k != bestAp){
+					int ap_id = arrayGet(arrayGet(apArray,k),0);
+					int ch_num = arrayGet(arrayGet(apArray,k),1);
+					if(linksParameters[selected_sta_id][ap_id]->zvalue < 0){
+						calculateLinkParameters(topoGraph, selected_sta_id, ap_id, (int) arrayGet(packetSizes, selected_sta_index), (int) arrayGet(txDurations, selected_sta_index), linksParameters);
+					}
+					sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, ap_id, ch_num, linksParameters);
+					float aggThroughput = 0;
+					for (int f = 0; f < arrayLength(staArray); f++) {
+						aggThroughput += sGraphGetSTAExpectedThroughput(sGraph, f, linksParameters);
+					}
+					if(aggThroughput > bestThroughput){
+						//printf("New Best found! STA:%d AP:%d -> %d | %f -> %f\n",selected_sta_id, bestAp, ap_id, bestThroughput, aggThroughput);
+						bestThroughput = aggThroughput;
+						bestAp = ap_id;
+						bestApCh = ch_num;
+						hasChanged = 1;
 					}
 				}
 			}
+			sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, bestAp, bestApCh, linksParameters);	
 		}
-		sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, bestAp, bestApCh, linksParameters);
-			
 	}
+	//printf("Time Local Search: %lf\n",(double)(clock() - begin) / CLOCKS_PER_SEC);
 }
 
 double greedyRandomizedHeuristic(float * simulationResult, float * expectedResult, t_array * combination, float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose, int enableAfter, int enableLocalSearch){
+	//clock_t begin2 = clock();
+	
 	t_list * unallocated_stas = listNew(); // S set
 	for (int j = 0; j < arrayLength(staArray); j++) {
 		listAdd(unallocated_stas, (int *) (j + 1)); //Initialize list with all stations
@@ -575,6 +580,8 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 		expectedResult[f] = sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
 		//agg += expectedResult[f];
 	}
+	//clock_t end2 = clock();
+	//printf("Time GRH-EXP: %fs , %f clocks\n",(double)(end2 - begin2) / CLOCKS_PER_SEC, (double)(end2 - begin2));
 	//printf("AGG GRH-EXP %f\n", agg);
 
 	// Here, all STAs should be assigned to an AP.
@@ -988,6 +995,8 @@ fflush(stdout);
 				//grh_sim = getAggregatedResult(greedyRandomSimResult, arrayLength(comb));
 				//printf("GRH-SIM: %f | Diff: %f\n", grh_sim, (grh_sim*100 / grh_exp) - 100.0);
 			}
+
+			//printf("Times: Total: %lf | AFTER: %lf | GRH-EXP: %lf\n", total_time_spent_heuristic, time_spent_after, (total_time_spent_heuristic - time_spent_after));
 			time_spent_w_exp_grh += (total_time_spent_heuristic - time_spent_after);
 			fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult);
 			printf("N=%d GRH-EXP Best Throughput So Far: %f\n",r+1,* heuristicBestExpectedResult);
