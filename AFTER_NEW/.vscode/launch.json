@@ -9,7 +9,7 @@
             "type": "cppdbg",
             "request": "launch",
             "program": "/mnt/c/Users/Juan Lucas Vieira/after/AFTER_NEW/evaluateSinglePathSetH2",
-            "args": ["-n", "50", "-a", "0.3", "-v", "-s", "1635919796", "auto-topology-50-sta-10-ap.top"],
+            "args": ["-n", "50", "-a", "0.3", "-s", "1635919796", "auto-topology-50-sta-10-ap.top"],
             "stopAtEntry": false,
             "cwd": "/mnt/c/Users/Juan Lucas Vieira/after/AFTER_NEW/",
             "environment": [],

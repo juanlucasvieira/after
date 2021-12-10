@@ -9,6 +9,7 @@
 #include <math.h>
 
 #include "graph.h"
+#include "state.h"
 #include "sgraph.h"
 #include "parserOnlyPaths.h"
 #include "prefixTree.h"
@@ -17,6 +18,7 @@
 #include "simulationh2.h"
 #include "memory.h"
 #include "float.h"
+#include "eliteset.h"
 
 #include "heuristics.h"
 #include "dijkstra.h"
@@ -790,8 +792,10 @@ float getAggregatedResult(float * resultPerFlow, int numberOfFlows){
 	return aggResult;
 }
 
-int main(int argc, char ** argv) {
 
+
+int main(int argc, char ** argv) {
+	int hashSize = 39887;
 	int N = 10;
 	int grh_sim_N_limit = -1;
 	int timeLimitedGRHExpHeuristic = 0;
@@ -1081,6 +1085,8 @@ fflush(stdout);
 	float * greedyRandomExpResult;
 	MALLOC(greedyRandomExpResult, sizeof(float) * arrayLength(flowTimes));
 
+	t_eliteSet * grhExpEliteSet = eliteSetNew((int) floor(N*0.2),hashSize);
+
 	t_array * comb = arrayNew(arrayLength(staArray));
 	t_array * heuristicBestSimComb = arrayNew(arrayLength(staArray));
 	float * heuristicBestSimResult;
@@ -1118,6 +1124,8 @@ fflush(stdout);
 
 			//printf("Times: Total: %lf | AFTER: %lf | GRH-EXP: %lf\n", total_time_spent_heuristic, time_spent_after, (total_time_spent_heuristic - time_spent_after));
 			time_spent_w_exp_grh += (total_time_spent_heuristic - time_spent_after);
+			
+			eliteSetStore(grhExpEliteSet, comb, arrayLength(apArray), getAggregatedResult(greedyRandomExpResult, arrayLength(comb)));
 			fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult);
 			printf("N=%d GRH-EXP Best Throughput So Far: %f\n",r+1,* heuristicBestExpectedResult);
 			//if (fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult) ){
