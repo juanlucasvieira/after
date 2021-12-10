@@ -35,6 +35,7 @@ void listFree(t_list * list);
 void listFreeWithData(t_list * list);
 void listPrint(t_list * list);
 void listAddAtBegin(t_list * list, void * element);
+void listAddAtIndex(t_list * list, void * element, int index);
 int listGetIndex(t_list * list);
 
 #endif
