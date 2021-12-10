@@ -116,6 +116,23 @@ def main():
     print(diff_df)
 
     plot_comparison(diff_df.xs(('GRH-EXP-NO-LS|GRH-EXP-WITH-LS'), axis=1, level=2), 'GRH-EXP-NO-LS|GRH-EXP-WITH-LS')
+
+    values2 = df[df[3]=="Throughput"].rename(columns={4: "Throughput"})
+    values2 = values2.drop(values2.columns[[0, 2, 3]], axis=1)
+    values2['Config.'] = values2['n'].astype(str) + ", " + values2['alpha'].astype(str)
+    values2 = values2.sort_values(["round","n","alpha"])
+    print(values2)
+
+    ax = sb.barplot(data=values2, x='Config.', y='Throughput', hue='algorithm', ci=95, capsize=.15, errwidth=1)
+    ax.set(xlabel='Configuration', ylabel='Average Aggregated Throughput')
+    plt.legend(loc='center right')
+    figure = plt.gcf()
+    figure.set_size_inches(18, 6)
+    #plt.xticks(rotation=45)
+    plt.savefig('avg_throughput.png', dpi=100, bbox_inches='tight')
+    plt.clf()
+
+
     
 
 
