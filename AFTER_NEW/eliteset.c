@@ -55,41 +55,61 @@ void eliteSetStore(t_eliteSet * eliteSet, t_array * combination, int apArraySize
 
 	unsigned long hash = combinationHash % eliteSet->hashStorage->hashSize;
 
-	printf("NEW Combination Hash:%lu -> Result: %f\n",hash, combinationResult);
+	//printf("NEW Combination Hash:%lu -> Result: %f\n",hash, combinationResult);
 	hashEntry = arrayGet(eliteSet->hashStorage->hashTable, hash);
 	if (hashEntry) {
 		for (pCombination = listBegin(hashEntry); pCombination; pCombination = listNext(hashEntry)) {
 			if(checkSameCombination(combination, pCombination)){
-				printf("It is the same!\n");
+				printf("Same combination detected in elite set!\n");
 				return;
 			}
 		}
 	} 
 
+	/*
 	int idx = 0;
 	t_eliteSetValueEntry * eliteValue = listBegin(eliteSet->values);
-	while (eliteValue && eliteValue->value > combinationResult){ //Percorrer ao contrário
+	while (eliteValue && eliteValue->value > combinationResult){ 
 		eliteValue = listNext(eliteSet->values);
 		idx++;
 	}
+	*/
 
-	if(listLength(eliteSet->values) == 0 || idx < listLength(eliteSet->values)){ //IF TRUE, SHOULD ADD
+	
+	int idx = listLength(eliteSet->values);
+	t_eliteSetValueEntry * eliteValue = listEnd(eliteSet->values);
+	while (eliteValue && eliteValue->value < combinationResult){
+		eliteValue = listPrev(eliteSet->values);
+		idx--;
+	}
+
+
+
+	if(idx == listLength(eliteSet->values) && eliteSet->size == eliteSet->max_size){
+		return;
+	}
+
+	t_array * combinationCopy = arrayNew(arrayLength(combination));
+	arrayCopy(combinationCopy, combination);
+
+	if(idx >= 0) { //IF TRUE, SHOULD ADD
 		t_eliteSetValueEntry * newValueEntry = eliteSetValueEntryNew();
 		newValueEntry->hash = hash;
 		newValueEntry->value = combinationResult;
-		newValueEntry->combination = combination;
+		newValueEntry->combination = combinationCopy;
 		listAddAtIndex(eliteSet->values, newValueEntry, idx);
 		if(!hashEntry){
 			hashEntry = listNew();
 			arraySet(eliteSet->hashStorage->hashTable, hash, hashEntry);
 			setAdd(eliteSet->hashStorage->usedSlots, hash);
 		}
-		listAdd(hashEntry, combination);
+		listAdd(hashEntry, combinationCopy);
 		if(eliteSet->size == eliteSet->max_size){ //IF TRUE, DELETE WORST VALUE
 			t_eliteSetValueEntry * worstElite = listEnd(eliteSet->values);
 			t_array * worstCombination = worstElite->combination;
 			unsigned long worstHash = worstElite->hash;
 			t_list * hashEntryWithWorst = arrayGet(eliteSet->hashStorage->hashTable, worstElite->hash);
+			arrayFree(worstCombination);
 			if (hashEntryWithWorst) {
 				listDel(hashEntryWithWorst, worstCombination);
 				if(listLength(hashEntryWithWorst) == 0){
@@ -102,7 +122,7 @@ void eliteSetStore(t_eliteSet * eliteSet, t_array * combination, int apArraySize
 			eliteSet->size = eliteSet->size + 1;
 		}
 	}
-	eliteSetPrintValues(eliteSet);
+	//eliteSetPrintValues(eliteSet);
 }
 
 void eliteSetPrintValues(t_eliteSet * eliteSet){
