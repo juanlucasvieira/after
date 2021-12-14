@@ -149,7 +149,7 @@ void listAddAtIndex(t_list * list, void * element, int index) {
 
 	if(index == 0){
 		listAddAtBegin(list, element);
-	} else if(index == list->num_elements - 1){
+	} else if(index == list->num_elements){
 		listAdd(list, element);
 	} else {
 		t_list_node * newNode;
