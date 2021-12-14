@@ -801,6 +801,7 @@ int main(int argc, char ** argv) {
 	int timeLimitedGRHExpHeuristic = 0;
 	int timeLimitedLSC = 0;
 	float alpha = 0.3;
+	float eliteSetSizeFactor = 0;
 	int enableAfter = 0;
 	int enableAfterFull = 0;
 	int enableExaustiveSearch = 0;
@@ -896,6 +897,18 @@ int main(int argc, char ** argv) {
 					fprintf(stderr, "Alpha factor must be a number between 0 and 1! Invalid parameter: %s\n",argv[token_index]);
 					exit(-1);
 				}
+			} else if (argv[token_index][1] == 'e' && argv[token_index][2] == 's' && argv[token_index][3] == 'f') {
+				token_index++;
+				float floatvar = -1;
+				if (token_index < argc && sscanf (argv[token_index], "%f", &floatvar) != 1) {
+    				fprintf(stderr, "Elite set size factor must be a float! Invalid parameter: %s\n",argv[token_index]);
+					exit(-1);
+				}
+                if (floatvar >= 0 && floatvar <= 1) eliteSetSizeFactor = floatvar;
+				else {
+					fprintf(stderr, "Elite set size factor must be a number between 0 and 1! Invalid parameter: %s\n",argv[token_index]);
+					exit(-1);
+				}
             } else if (argv[token_index][1] == 'e' && argv[token_index][2] == 'a') {
                 enableAfter = 1;
             } else if (argv[token_index][1] == 'e' && argv[token_index][2] == 's') {
@@ -925,6 +938,7 @@ int main(int argc, char ** argv) {
 
 	printf("Seed: %lu\n", seed);
 	printf("Heuristic Parameters: N=%d, Alpha=%.1f\n",N,alpha);
+	if(eliteSetSizeFactor > 0) printf("Elite Set Enabled. Size Factor=%.1f\n",eliteSetSizeFactor);
 	if(enableLocalSearch) printf("Local Search Enabled\n");
 	printf("Topology File Location: %s\n",fileName);
 
@@ -1078,6 +1092,7 @@ fflush(stdout);
 	float * thresholds;
 	MALLOC(thresholds, sizeof(float) * arrayLength(flowTimes));
 
+	double time_spent_elite = 0;
 
 	float * greedyRandomSimResult;
 	MALLOC(greedyRandomSimResult, sizeof(float) * arrayLength(flowTimes));
@@ -1085,7 +1100,7 @@ fflush(stdout);
 	float * greedyRandomExpResult;
 	MALLOC(greedyRandomExpResult, sizeof(float) * arrayLength(flowTimes));
 
-	t_eliteSet * grhExpEliteSet = eliteSetNew((int) floor(N*0.2),hashSize);
+	t_eliteSet * grhExpEliteSet = eliteSetNew((int) floor(N*eliteSetSizeFactor),hashSize);
 
 	t_array * comb = arrayNew(arrayLength(staArray));
 	t_array * heuristicBestSimComb = arrayNew(arrayLength(staArray));
@@ -1125,7 +1140,11 @@ fflush(stdout);
 			//printf("Times: Total: %lf | AFTER: %lf | GRH-EXP: %lf\n", total_time_spent_heuristic, time_spent_after, (total_time_spent_heuristic - time_spent_after));
 			time_spent_w_exp_grh += (total_time_spent_heuristic - time_spent_after);
 			
-			eliteSetStore(grhExpEliteSet, comb, arrayLength(apArray), getAggregatedResult(greedyRandomExpResult, arrayLength(comb)));
+			if(eliteSetSizeFactor > 0) {
+				clock_t begin = clock();
+				eliteSetStore(grhExpEliteSet, comb, arrayLength(apArray), getAggregatedResult(greedyRandomExpResult, arrayLength(comb)));
+				time_spent_elite += (double)(clock() - begin) / CLOCKS_PER_SEC;
+			}
 			fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult);
 			printf("N=%d GRH-EXP Best Throughput So Far: %f\n",r+1,* heuristicBestExpectedResult);
 			//if (fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult) ){
@@ -1215,6 +1234,36 @@ fflush(stdout);
 		printf("GRH-EXP-NO-LS (N=%d,Alpha=%.1f) Aggregated SIM STANDALONE Throughput: %f\n", N, alpha, getAggregatedResult(greedyRandomNoLSComparisson, arrayLength(bestNoLSComb)));
 
 		return 0;
+	}
+
+	//GRH-EXP Hybrid
+	if(eliteSetSizeFactor > 0) {
+		//eliteSetPrintValues(grhExpEliteSet);
+		t_array * grh_exp_hybrid_best_comb = arrayNew(arrayLength(staArray));
+
+		float * grh_exp_hybrid_best_result;
+		MALLOC(grh_exp_hybrid_best_result, sizeof(float));
+
+		float * grh_exp_hybrid_elite_result;
+		MALLOC(grh_exp_hybrid_elite_result, sizeof(float) * arrayLength(flowTimes));
+
+		t_list * elite_list = grhExpEliteSet->values;
+		t_eliteSetValueEntry * eliteElement;
+
+		for (eliteElement = listBegin(elite_list); eliteElement; eliteElement = listNext(elite_list)) {
+			t_array * eliteCombination = eliteElement->combination;
+			//printCombination(graph,eliteCombination);
+			clock_t begin = clock();
+			buildSGraphAndRunPartialAfter(grh_exp_hybrid_elite_result, eliteCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose);
+			time_spent_elite += (double)(clock() - begin) / CLOCKS_PER_SEC;
+			//printf("GRH-EXP-HYBRID (N=%d,Alpha=%.1f) Throughput: %f (SIM) vs %f (EXP)\n", N, alpha, getAggregatedResult(grh_exp_hybrid_elite_result, arrayLength(eliteCombination)), eliteElement->value);
+			fillIfBestThroughput(grh_exp_hybrid_best_comb, grh_exp_hybrid_best_result, eliteCombination, grh_exp_hybrid_elite_result);
+		}
+
+		printf("GRH-EXP-HYBRID Best Combination:\n");
+		printCombination(graph, grh_exp_hybrid_best_comb);
+		printf("GRH-EXP-HYBRID (N=%d,Alpha=%.1f) Aggregated SIM Throughput: %f\n", N, alpha, *grh_exp_hybrid_best_result);
+		printf("GRH-EXP-HYBRID (N=%d,Alpha=%.1f) Time: %lf\n", N, alpha, time_spent_elite + time_spent_w_exp_grh);
 	}
 
 	//clock_t end = clock();
