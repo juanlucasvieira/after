@@ -1100,7 +1100,7 @@ fflush(stdout);
 	float * greedyRandomExpResult;
 	MALLOC(greedyRandomExpResult, sizeof(float) * arrayLength(flowTimes));
 
-	t_eliteSet * grhExpEliteSet = eliteSetNew((int) floor(N*eliteSetSizeFactor),hashSize);
+	t_eliteSet * grhExpEliteSet = eliteSetNew((int) ceil(N*eliteSetSizeFactor),hashSize);
 
 	t_array * comb = arrayNew(arrayLength(staArray));
 	t_array * heuristicBestSimComb = arrayNew(arrayLength(staArray));
@@ -1238,7 +1238,7 @@ fflush(stdout);
 
 	//GRH-EXP Hybrid
 	if(eliteSetSizeFactor > 0) {
-		//eliteSetPrintValues(grhExpEliteSet);
+		eliteSetPrintValues(grhExpEliteSet);
 		t_array * grh_exp_hybrid_best_comb = arrayNew(arrayLength(staArray));
 
 		float * grh_exp_hybrid_best_result;
