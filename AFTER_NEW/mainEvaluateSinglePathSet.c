@@ -1243,6 +1243,7 @@ fflush(stdout);
 
 		float * grh_exp_hybrid_best_result;
 		MALLOC(grh_exp_hybrid_best_result, sizeof(float));
+		* grh_exp_hybrid_best_result = 0;
 
 		float * grh_exp_hybrid_elite_result;
 		MALLOC(grh_exp_hybrid_elite_result, sizeof(float) * arrayLength(flowTimes));
