@@ -23,6 +23,20 @@ def plot_comparison(data, name):
     plt.savefig('percentage_plot_'+str(name).replace('|',"_")+'.png', dpi=100, bbox_inches='tight')
     plt.clf()
 
+def plot_scatter(values_df, alg1, alg2):
+    multi_idx = values_df.columns
+    for n in multi_idx.levels[0]:
+        for a in multi_idx.levels[1]:
+                data_n_a=values_df.xs((n,a),axis=1)
+                sb.scatterplot(data=data_n_a, x=alg1, y=alg2)
+                plt.title("Aggregated Throughput with N="+str(n)+", a="+str(a))
+                min_value = data_n_a.min()
+                max_value = data_n_a.max()
+                plt.plot([min_value,max_value], [min_value,max_value], color='r')
+                plt.savefig('scatter_'+str(alg1)+'_'+str(alg2)+'_'+str(n)+"_"+str(a)+'.png', dpi=100, bbox_inches='tight')
+                plt.clf()
+
+
 def main():
     parser = argparse.ArgumentParser(description='Mobility Dataset Script')
     requiredArgs = parser.add_argument_group('required arguments')
@@ -30,6 +44,8 @@ def main():
                         help='Directory that contains the dataset files.', required=True)
     parser.add_argument('-ns', '--nosim', action='store_true', default=False, dest='nosim',
                         help='Process results without simulation values (E-SIM).')
+    parser.add_argument('-H', '--hybrid', action='store_true', default=False, dest='hybrid',
+                        help='Process results of GRH-EXP-Hybrid values.')
     parser.add_argument('-a', '--absolute', action='store_true', default=False, dest='absolute',
                         help='Consider absolute difference between values.')
     args = parser.parse_args()
@@ -64,21 +80,22 @@ def main():
 
     #print(values_df.columns)
 
+    plot_scatter(values_df,"GRH-EXP","GRH-SIM")
+    plot_scatter(values_df,"GRH-EXP-HYBRID","GRH-SIM")
+    plot_scatter(values_df,"GRH-EXP-HYBRID","GRH-EXP")
+
     multi_idx = values_df.columns
 
-    for n in multi_idx.levels[0]:
-        for a in multi_idx.levels[1]:
-                data_n_a=values_df.xs((n,a),axis=1)
-                sb.scatterplot(data=data_n_a, x="GRH-EXP", y="GRH-SIM")
-                plt.title("Aggregated Throughput with N="+str(n)+", a="+str(a))
-                min_value = data_n_a.min()
-                max_value = data_n_a.max()
-                plt.plot([min_value,max_value], [min_value,max_value], color='r')
-                plt.savefig('scatter_grh_exp_grh_sim_'+str(n)+"_"+str(a)+'.png', dpi=100, bbox_inches='tight')
-                plt.clf()
-
-    #multi_idx.levels[-1] = ["aux"]
-    #multi_idx.names[-1] = ["comparison"]
+    #for n in multi_idx.levels[0]:
+    #    for a in multi_idx.levels[1]:
+    #            data_n_a=values_df.xs((n,a),axis=1)
+    #            sb.scatterplot(data=data_n_a, x="GRH-EXP", y="GRH-SIM")
+    #            plt.title("Aggregated Throughput with N="+str(n)+", a="+str(a))
+    #            min_value = data_n_a.min()
+    #            max_value = data_n_a.max()
+    #            plt.plot([min_value,max_value], [min_value,max_value], color='r')
+    #            plt.savefig('scatter_grh_exp_grh_sim_'+str(n)+"_"+str(a)+'.png', dpi=100, bbox_inches='tight')
+    #            plt.clf()
 
     diff_df = pd.DataFrame(columns=pd.MultiIndex.from_product(multi_idx.levels, names=multi_idx.names))
 
@@ -86,12 +103,17 @@ def main():
         for a in multi_idx.levels[1]:
                 if not args.nosim:
                      esim_values = values_df.xs((n,a), axis=1)['E-SIM']
+                if args.hybrid:
+                    grh_exp_hybrid_values = values_df.xs((n,a), axis=1)['GRH-EXP-HYBRID']
                 grh_exp_values = values_df.xs((n,a), axis=1)['GRH-EXP']
                 grh_sim_values = values_df.xs((n,a), axis=1)['GRH-SIM']
                 if not args.nosim:
                     diff_df[(n,a,'GRH-SIM|E-SIM')] = percentage_change(grh_sim_values, esim_values, absolute=args.absolute)
                     diff_df[(n,a,'GRH-EXP|E-SIM')] = percentage_change(grh_exp_values, esim_values, absolute=args.absolute)
                 diff_df[(n,a,'GRH-EXP|GRH-SIM')] = percentage_change(grh_exp_values, grh_sim_values, absolute=args.absolute)
+                if args.hybrid:
+                    diff_df[(n,a,'GRH-EXP-HYBRID|GRH-EXP')] = percentage_change( grh_exp_hybrid_values, grh_exp_values, absolute=args.absolute)
+                    diff_df[(n,a,'GRH-EXP-HYBRID|GRH-SIM')] = percentage_change(grh_exp_hybrid_values, grh_sim_values, absolute=args.absolute)
                 #diff_list.append({"n":n,"a":a,"alg":"GRH-SIM_v_E-SIM%", "%":percentage_change(grh_sim_values, esim_values)})
                 #diff_list.append({"n":n,"a":a,"GRH-EXP_v_E-SIM%":percentage_change(grh_exp_values, esim_values)})
                 #diff_list.append({"n":n,"a":a,"GRH-EXP_v_GRH-SIM%":percentage_change(grh_exp_values, grh_sim_values)})
@@ -118,11 +140,29 @@ def main():
     plt.savefig('execution_times.png', dpi=100, bbox_inches='tight')
     plt.clf()
 
+    values2 = df[df[3]=="Throughput"].rename(columns={4: "Throughput"})
+    values2 = values2.drop(values2.columns[[0, 2, 3]], axis=1)
+    values2['Config.'] = values2['n'].astype(str) + ", " + values2['alpha'].astype(str)
+    values2 = values2.sort_values(["round","n","alpha"])
+    print(values2)
+
+    ax = sb.barplot(data=values2, x='Config.', y='Throughput', hue='algorithm', ci=95, capsize=.15, errwidth=1)
+    ax.set(xlabel='Configuration', ylabel='Average Aggregated Throughput')
+    plt.legend(loc='center right')
+    figure = plt.gcf()
+    figure.set_size_inches(18, 6)
+    #plt.xticks(rotation=45)
+    plt.savefig('avg_throughput.png', dpi=100, bbox_inches='tight')
+    plt.clf()
+
     print(diff_df)
 
     if not args.nosim:
         plot_comparison(diff_df.xs(('GRH-SIM|E-SIM'), axis=1, level=2), 'GRH-SIM|E-SIM')
         plot_comparison(diff_df.xs(('GRH-EXP|E-SIM'), axis=1, level=2), 'GRH-EXP|E-SIM')
+    if args.hybrid:
+        plot_comparison(diff_df.xs(('GRH-EXP-HYBRID|GRH-EXP'), axis=1, level=2), 'GRH-EXP-HYBRID|GRH-EXP')
+        plot_comparison(diff_df.xs(('GRH-EXP-HYBRID|GRH-SIM'), axis=1, level=2), 'GRH-EXP-HYBRID|GRH-SIM')
     plot_comparison(diff_df.xs(('GRH-EXP|GRH-SIM'), axis=1, level=2), 'GRH-EXP|GRH-SIM')
     
 
