@@ -24,6 +24,7 @@ void eliteSetPrintValues(t_eliteSet * eliteSet);
 void eliteSetStore(t_eliteSet * eliteSet, t_array * combination, int apArraySize, float combinationResult);
 t_eliteSet * eliteSetNew(int maxSize, int hashSize);
 t_eliteSetValueEntry * eliteSetValueEntryNew();
+long getCombinationHash(t_array * combination, int apArraySize);
 
 #endif
 

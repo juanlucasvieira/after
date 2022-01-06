@@ -175,6 +175,16 @@ void printCombination(t_graph * graph, t_array * combination){
 	printf("********\n");
 }
 
+void printCombinationWithResults(t_graph * graph, t_array * combination, float * resultExp, float * resultSim){
+	printf("********\n");
+	for (int j = 0; j < arrayLength(combination); j++) {
+		int src = (int) arrayGet(arrayGet(combination, j), 0);
+		int dst = (int) arrayGet(arrayGet(combination, j), 1);
+		printf("%d -> %d | CH%d | Prob=%.4lf | GRH-EXP=%.4f | GRH-SIM=%.4f | Diff=%.4f\n", src, dst, (int) arrayGet(arrayGet(combination, j), 2), (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph,src,dst), resultExp[j], resultSim[j], resultExp[j] - resultSim[j]);
+	}
+	printf("********\n");
+}
+
 void calculateLinkParameters(t_graph * graph, int src, int dst, int packetSize, int txDuration, t_link_params *** linksParams){
 	double p = (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, src, dst);
 	double nr = ((p * (1 + (1-p) * (2 + (1-p) * 3))) + 4 * (1-p) * (1-p) * (1-p));
@@ -193,6 +203,21 @@ void calculateLinkParameters(t_graph * graph, int src, int dst, int packetSize, 
 	linksParams[dst][src]->zvalue = (float) z;
 	linksParams[dst][src]->airtime = (float) airtime;
 	//printf("%d -> %d - Z: %f, AT: %f\n", src, dst, linksParams[src][dst]->zvalue, linksParams[src][dst]->airtime);
+}
+
+float getGenerationRate(int flow, t_array * packetSizes, t_array * txDurations, t_array * flowTimes){
+	int packetSize = arrayGet(packetSizes, flow);
+	int txDuration = arrayGet(txDurations, flow);
+	int flowTime = arrayGet(flowTimes, flow);
+	float rate = ((float) packetSize/(float) (flowTime * txDuration)) * (float) GRAPH_MULTIPLIER;
+	//printf("Flow %d Generation Rate: %f", flow, rate);
+}
+
+float getExpectedThroughputLimitedByGenerationRate(int flow, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, t_sgraph * sgraph, t_link_params *** linksParameters){
+	float expectedResult = sGraphGetSTAExpectedThroughput(sgraph, flow, linksParameters);
+	float genRate = getGenerationRate(flow,packetSizes,txDurations,flowTimes);
+	//printf("Flow %d | Calculated Throughput: %f | Generation Rate: %f\n", flow ,expectedResult, genRate);
+	return (genRate < expectedResult) ? genRate : expectedResult; //Use Generation Rate if Maximum Achievable Throughput is above Generation
 }
 
 double getAttemptsTotalAirTime(t_graph * graph, t_array * link, int txDuration){
@@ -467,7 +492,8 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, t_gra
 	//clock_t begin = clock();
 	float bestThroughput = 0;
 	for (int f = 0; f < arrayLength(staArray); f++) {
-		bestThroughput += sGraphGetSTAExpectedThroughput(sGraph, f, linksParameters);
+		//bestThroughput += sGraphGetSTAExpectedThroughput(sGraph, f, linksParameters);
+		bestThroughput += getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sGraph, linksParameters);
 	}
 	
 	int hasChanged = 1;
@@ -489,7 +515,8 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, t_gra
 					sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, ap_id, ch_num, linksParameters);
 					float aggThroughput = 0;
 					for (int f = 0; f < arrayLength(staArray); f++) {
-						aggThroughput += sGraphGetSTAExpectedThroughput(sGraph, f, linksParameters);
+						//aggThroughput += sGraphGetSTAExpectedThroughput(sGraph, f, linksParameters);
+						aggThroughput += getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sGraph, linksParameters);
 					}
 					if(aggThroughput > bestThroughput){
 						//printf("New Best found! STA:%d AP:%d -> %d | %f -> %f\n",selected_sta_id, bestAp, ap_id, bestThroughput, aggThroughput);
@@ -542,7 +569,8 @@ double * alternativeGreedyRandomizedHeuristicLocalSearchComparison(float * withL
 			//SAVE AGG THROUGHPUT TO LIST
 			float aggThroughput = 0;
 			for (int f = 0; f < arrayLength(staArray); f++) {
-				aggThroughput += sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
+				//aggThroughput += sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
+				aggThroughput += getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sgraph, linksParameters);
 			}
 			results[k] = aggThroughput;
 			ap_indexes[k] = k;
@@ -582,7 +610,8 @@ double * alternativeGreedyRandomizedHeuristicLocalSearchComparison(float * withL
 	double time_spent_no_local_search = 0;
 	begin = clock();
 	for (int f = 0; f < arrayLength(staArray); f++) {
-		noLocalSearchResult[f] = sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
+		//noLocalSearchResult[f] = sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
+		noLocalSearchResult[f] = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sgraph, linksParameters);
 	}
 
 	for (int j = 0; j < arrayLength(staArray); j++) {
@@ -602,7 +631,8 @@ double * alternativeGreedyRandomizedHeuristicLocalSearchComparison(float * withL
 		localSearch(staArray, apArray, sgraph, topoGraph, linksParameters, packetSizes, txDurations, flowTimes);
 	
 		for (int f = 0; f < arrayLength(staArray); f++) {
-			withLocalSearchResult[f] = sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
+			//withLocalSearchResult[f] = sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
+			withLocalSearchResult[f] = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sgraph, linksParameters);
 		}
 		for (int j = 0; j < arrayLength(staArray); j++) {
 			t_array * association = arrayNew(3);
@@ -654,7 +684,8 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 			//SAVE AGG THROUGHPUT TO LIST
 			float aggThroughput = 0;
 			for (int f = 0; f < arrayLength(staArray); f++) {
-				aggThroughput += sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
+				//aggThroughput += sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
+				aggThroughput += getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sgraph, linksParameters);
 			}
 			results[k] = aggThroughput;
 			ap_indexes[k] = k;
@@ -695,7 +726,9 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 
 	//float agg = 0;
 	for (int f = 0; f < arrayLength(staArray); f++) {
-		expectedResult[f] = sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
+		//expectedResult[f] = sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
+		expectedResult[f] = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sgraph, linksParameters);
+
 		//agg += expectedResult[f];
 	}
 	//clock_t end2 = clock();
@@ -1147,6 +1180,10 @@ fflush(stdout);
 			}
 			fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult);
 			printf("N=%d GRH-EXP Best Throughput So Far: %f\n",r+1,* heuristicBestExpectedResult);
+
+			if (verbose) printCombinationWithResults(graph,comb,greedyRandomExpResult,greedyRandomSimResult);
+
+			if (verbose) printf("N=%d CID=%ld GRH-EXP=%f GRH-SIM=%f\n", r+1, ((unsigned long)((unsigned long) getCombinationHash(comb, arrayLength(apArray))) % grhExpEliteSet->hashStorage->hashSize), getAggregatedResult(greedyRandomExpResult, arrayLength(comb)), getAggregatedResult(greedyRandomSimResult, arrayLength(comb)));
 			//if (fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult) ){
 			//	if(enableAfter) grh_exp_comparison_w_sim = grh_sim;
 			//}
@@ -1354,7 +1391,8 @@ fflush(stdout);
 			//PRINT RESULTS;
 			for (int f = 0; f < arrayLength(flowTimes); f++) {
 				clock_t begin = clock();
-				float partialExp = sGraphGetSTAExpectedThroughput(summationGraph, f, linksParameters);
+				//float partialExp = sGraphGetSTAExpectedThroughput(summationGraph, f, linksParameters);
+				float partialExp = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, summationGraph, linksParameters);
 				clock_t end = clock();
 				time_spent_sgraph += (double)(end - begin) / CLOCKS_PER_SEC;
 				aggPartialExp += partialExp;
