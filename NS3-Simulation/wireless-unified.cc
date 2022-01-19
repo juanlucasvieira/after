@@ -300,14 +300,15 @@ int ParseTopologyFile (std::string filename){
   while (std::getline(infile, line))
   {
     //std::cout << line << std::endl;
-    if (line == "stations") parser_state = 1;
-    else if (line == "aps") parser_state = 2;
-    else if (line == "flows") parser_state = 3;
+    if (line == "Stations") parser_state = 1;
+    else if (line == "APs") parser_state = 2;
+    else if (line == "Flows") parser_state = 3;
     else {
       std::istringstream iss(line);
       switch (parser_state){
         case 1: // STA
-          int sta_id, sta_x, sta_y, sta_z;
+          int sta_id;
+          double sta_x, sta_y, sta_z;
           if ((iss >> sta_id >> sta_x >> sta_y >> sta_z)) {
                 if(node_index_map.count(sta_id) > 0){
                   std::cerr << "Node already defined! - Line: " << line << std::endl;
@@ -325,7 +326,8 @@ int ParseTopologyFile (std::string filename){
           }
           break;
         case 2: // AP
-          int ap_id, ap_channel, ap_x, ap_y, ap_z;
+          int ap_id, ap_channel;
+          double ap_x, ap_y, ap_z;
           if ((iss >> ap_id >> ap_channel >> ap_x >> ap_y >> ap_z)) {
                 if(node_index_map.count(ap_id) > 0){
                   std::cerr << "Node already defined! - Line: " << line << std::endl;
@@ -390,7 +392,32 @@ int ParseTopologyFile (std::string filename){
   return (int) node_index_map.size();
 }
 
-void GenerateTopology(int staNum, int apNum, int distance, int packetSize, std::__cxx11::string flowInterval){
+void SaveGeneratedTopology(std::list<Station> stas_list, std::list<AccessPnt> aps_list, std::list<Flow> flows_list, std::map<int, Vector> node_position_map, std::string filePath){
+  std::ofstream file;
+  file.open (filePath, std::ios::out | std::ios::trunc);
+  if(file.is_open()){
+    file << "Stations\n";
+    for (std::list<Station>::iterator sta_it = stas_list.begin(); sta_it != stas_list.end(); sta_it++) {
+      Vector sta_pos = node_position_map.at(sta_it->id);
+      file << sta_it->id << " " << sta_pos.x << " " << sta_pos.y << " " << sta_pos.z << "\n";
+    }
+    file << "APs\n";
+    for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
+      Vector ap_pos = node_position_map.at(ap_it->id);
+      file << ap_it->id << " " << ap_it->channel << " " << ap_pos.x << " " << ap_pos.y << " " << ap_pos.z << "\n";
+    }
+    file << "Flows\n";
+    for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
+      //double frameTxDuration = GetTxDuration(fit->packetSize, n, txVectorSample, WIFI_PHY_BAND_2_4GHZ);
+      //double simTimeInterval = GetSimTimeInterval(frameTxDuration, fit->packetSize, std::stod(fit->interval), 10000);
+
+      file << fit->originIndex << " " << fit->destIndex << " " << (int) fit->packetSize << " " << fit->interval << "\n";
+    }
+  }
+  file.close();
+}
+
+void GenerateTopology(int staNum, int apNum, int distance, int packetSize, std::__cxx11::string flowInterval, std::string generatedTopoFilePath){
 
   Ptr<UniformRandomVariable> randPosChooser = CreateObject<UniformRandomVariable> ();
 
@@ -440,6 +467,10 @@ void GenerateTopology(int staNum, int apNum, int distance, int packetSize, std::
       }
       Flow f (sta_it->id, closer_ap, packetSize, flowInterval);
       flows_list.push_back(f);
+  }
+
+  if(generatedTopoFilePath != ""){
+      SaveGeneratedTopology(stas_list, aps_list, flows_list, node_position_map, generatedTopoFilePath);
   }
 }
 
@@ -816,10 +847,12 @@ int main (int argc, char *argv[])
   bool tracing = false;
   bool combine = false;
   bool autoGenerate = false;
+  //bool saveGenerated = false;
   int apNum = 0;
   int staNum = 0;
   //bool createAfterFile = false;
   bool etxOnly = false;
+  bool flowsOnly = false;
   packetSize = 1000; // bytes
   //uint32_t port = 9;
   //double numberOfNodes = 3;
@@ -830,6 +863,7 @@ int main (int argc, char *argv[])
   double simulationTime = 10;
   std::string filename;
   std::string afterFilePath;
+  std::string generatedTopoFilePath = "";
   WifiStandard standardMode = WIFI_STANDARD_80211g;
   dataTxMode = "ErpOfdmRate54Mbps"; //DataRate: 54 Mbps
   //std::string controlTxMode = "ErpOfdmRate54Mbps";
@@ -848,12 +882,14 @@ int main (int argc, char *argv[])
   cmd.AddValue ("combine", "Simulate all possible combinations for STAs and APs.", combine);
   cmd.AddValue ("createTopoFile", "Creates AFTER topology file", afterFilePath);
   cmd.AddValue ("etxOnly", "Simulate only the ETX phase, without considering flows", etxOnly);
+  cmd.AddValue ("flowsOnly", "Simulate only the Flows phase, ignoring ETX calculation.", flowsOnly);
   cmd.AddValue ("setRun", "Set run number to replicate randomness", setRun);
   cmd.AddValue ("autoGenerate", "Generates a node topology automatically.", autoGenerate);
   cmd.AddValue ("apNum", "Number of APs when generating topology with --autoGenerate option.", apNum);
   cmd.AddValue ("staNum", "Number of STAs when generating topology with --autoGenerate option.", staNum);
   cmd.AddValue ("packetSize", "Flows packet size when generating topology with --autoGenerate option.", packetSize);
   cmd.AddValue ("interval", "Flow interval when generating topology with --autoGenerate option.", intervalAutoGen);
+  cmd.AddValue ("saveGenerated", "Save generated topology to file (--autoGenerate enabled).", generatedTopoFilePath);
 
   cmd.Parse (argc, argv);
 
@@ -874,7 +910,7 @@ int main (int argc, char *argv[])
   int nodeNumber = 0;
 
   if (autoGenerate){
-    GenerateTopology(staNum, apNum, distance, packetSize, intervalAutoGen);
+    GenerateTopology(staNum, apNum, distance, packetSize, intervalAutoGen, generatedTopoFilePath);
     nodeNumber = staNum+apNum;
   } else {
     nodeNumber = ParseTopologyFile(filename);
@@ -882,7 +918,9 @@ int main (int argc, char *argv[])
 
   std::list<std::list<Flow>> allCombinations;
 
-  getEtxOfLinks(nodeNumber, distance, standardMode, controlTxMode, tracing, verbose, randomPos, afterFilePath);
+  if(!flowsOnly){
+    getEtxOfLinks(nodeNumber, distance, standardMode, controlTxMode, tracing, verbose, randomPos, afterFilePath);
+  }
 
   //SeedManager::SetRun (7);
 
