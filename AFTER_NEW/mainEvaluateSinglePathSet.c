@@ -175,6 +175,28 @@ void printCombination(t_graph * graph, t_array * combination){
 	printf("********\n");
 }
 
+void writeBestCombinationToFile(t_graph * graph, t_array * combination, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, char * filepath){
+	FILE *fptr;
+	printf("Writing best combination to file: %s\n",filepath);
+	fptr = fopen(filepath,"w");
+	if(fptr == NULL) {
+      printf("Error writing best combination to file!");   
+      exit(1);             
+   	}
+	fprintf(fptr,"Flows\n");
+	for (int j = 0; j < arrayLength(combination); j++) {
+		int src = (int) arrayGet(arrayGet(combination, j), 0);
+		int dst = (int) arrayGet(arrayGet(combination, j), 1);
+		int packetSize = ((int) arrayGet(packetSizes, j)) / 8;
+		int txDuration = arrayGet(txDurations, j);
+		int flowTime = arrayGet(flowTimes, j);
+		double packetIntervalInSeconds = flowTime * txDuration / ((double) GRAPH_MULTIPLIER * 1000000);
+		fprintf(fptr, "%d %d %d %lf\n", src, dst, packetSize, packetIntervalInSeconds);
+	}
+	fclose(fptr);
+	free(filepath);
+}
+
 void printCombinationWithResults(t_graph * graph, t_array * combination, float * resultExp, float * resultSim){
 	printf("********\n");
 	for (int j = 0; j < arrayLength(combination); j++) {
@@ -268,8 +290,9 @@ void calculateUpperThresholds(float * upperThresholds, t_graph * graph, t_array 
 	//return upperThresholds;
 }
 
-t_list * singleSimulation(t_array * currentPaths, t_array * apArray) {
-	t_list * combinations = listNew();
+//t_list * singleSimulation(t_array * currentPaths, t_array * apArray) {
+t_array * singleSimulation(t_array * currentPaths, t_array * apArray) {
+	//t_list * combinations = listNew();
 	t_array * linksArray = arrayNew(arrayLength(currentPaths));
 	for (int j = 0; j < arrayLength(currentPaths); j++) {
 		int sta = (int) arrayGet(arrayGet(currentPaths,j),0);
@@ -285,8 +308,9 @@ t_list * singleSimulation(t_array * currentPaths, t_array * apArray) {
 			}
 		}
 	}
-	listAdd(combinations, linksArray);
-	return combinations;
+	//listAdd(combinations, linksArray);
+	//return combinations;
+	return linksArray;
 }
 
 t_array * subArray(t_array * array, t_array * changed_indexes){
@@ -348,6 +372,24 @@ int checkWhichLinkHasChanged(t_array * prev_combination, t_array * combination){
 		}
 	}
 	return -1;
+}
+
+char * concatString(char * str1, char * str2){
+	char * filename;
+	int max_size = sizeof(char) * 128;
+	MALLOC(filename, max_size);
+	if (max_size < strlen(str1) + 1 ) {
+        printf(stderr, "Name '%s' is too long\n", str1);
+        return NULL;
+    }
+	strncpy(filename, str1, max_size);
+	if (max_size < (strlen(filename) + strlen(str2) + 1) ) {
+        fprintf(stderr, "Final size of filename is too long!\n");
+        return NULL;
+    }
+	strncat(filename, str2, (max_size - strlen(filename)));
+	//printf("Concatenated: %s\n", filename);
+	return filename;
 }
 
 int isChangeWithinSameChannel(t_array * prev_combination, t_array * combination, int changedIndex){
@@ -866,8 +908,11 @@ int main(int argc, char ** argv) {
 	t_array * linksArray;
 	t_list * allCombinations;
 
-	char * fileName;
-	int fileSet = 0;
+	char * topoFileName;
+	int topoFileSet = 0;
+
+	char * resultPath;
+	int resultPathSet = 0;
 
 	int verbose = 0;
 
@@ -878,11 +923,16 @@ int main(int argc, char ** argv) {
 	int token_index = 1;
 	while(token_index < argc){
 		if (token_index == argc - 1) {
-			fileName = argv[token_index];
-			fileSet = 1;
+			topoFileName = argv[token_index];
+			topoFileSet = 1;
 		} else if (argv[token_index][0] == '-') {
+			//if (argv[token_index][0] == '-') {
 			//printf("%s\n",argv[token_index]);
-            if (argv[token_index][1] == 'v') {
+			if (argv[token_index][1] == 'p') {
+				token_index++;
+				resultPath = argv[token_index];
+				resultPathSet = 1;
+            } else if (argv[token_index][1] == 'v') {
 				verbose = 1;
 			} else if (argv[token_index][1] == 's') {
 				token_index++;
@@ -963,7 +1013,7 @@ int main(int argc, char ** argv) {
 
 	srand(seed); // Initialize with seed
 
-	if (!fileSet) {
+	if (!topoFileSet) {
 		printf("Topology file must be specified!\n");
 		fprintf(stderr, "Use: %s [-n <NumberOfRepetitions] [-a <AlphaFactor>] [-ea] [-efa] <topo-file>\n", argv[0]);
 		exit(1);
@@ -973,11 +1023,11 @@ int main(int argc, char ** argv) {
 	printf("Heuristic Parameters: N=%d, Alpha=%.1f\n",N,alpha);
 	if(eliteSetSizeFactor > 0) printf("Elite Set Enabled. Size Factor=%.1f\n",eliteSetSizeFactor);
 	if(enableLocalSearch) printf("Local Search Enabled\n");
-	printf("Topology File Location: %s\n",fileName);
+	printf("Topology File Location: %s\n",topoFileName);
 
 	//exit(0);
 
-	graph = parserParse(fileName, & stas, & aps, & parsedPathList, & flt, & ftx, & psizes);
+	graph = parserParse(topoFileName, & stas, & aps, & parsedPathList, & flt, & ftx, & psizes);
 
 	staArray = arrayNew(listLength(stas));
 	apArray = arrayNew(listLength(aps));
@@ -1300,6 +1350,7 @@ fflush(stdout);
 
 		printf("GRH-EXP-HYBRID Best Combination:\n");
 		printCombination(graph, grh_exp_hybrid_best_comb);
+		if (resultPathSet) writeBestCombinationToFile(graph, grh_exp_hybrid_best_comb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_hybrid"));
 		printf("GRH-EXP-HYBRID (N=%d,Alpha=%.1f) Aggregated SIM Throughput: %f\n", N, alpha, *grh_exp_hybrid_best_result);
 		printf("GRH-EXP-HYBRID (N=%d,Alpha=%.1f) Time: %lf\n", N, alpha, time_spent_elite + time_spent_w_exp_grh);
 	}
@@ -1480,14 +1531,23 @@ fflush(stdout);
 		}
 	}
 
+	t_array * baseCombination = singleSimulation(currentPaths, apArray); //ENABLE TO RUN ONLY ONE SIMULATION, WITHOUT COMBINING
+	float * baseCombinationResult;
+	MALLOC(baseCombinationResult, sizeof(float) * arrayLength(flowTimes));
+	buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose);
+	//printCombinationWithResults(graph, baseCombination, baseCombinationResult);
+	printf("Baseline Combination SIM STANDALONE Throughput: %f\n", getAggregatedResult(baseCombinationResult, arrayLength(comb)));
+
 	if(enableAfter){
 		printf("GRH-SIM Best Combination:\n");
 		printCombination(graph, heuristicBestSimComb);
+		if (resultPathSet) writeBestCombinationToFile(graph, heuristicBestSimComb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_sim"));
 		printf("GRH-SIM (N=%d,Alpha=%.1f) Aggregated Throughput: %f\n", (grh_sim_N_limit < 0) ? N : grh_sim_N_limit, alpha, *heuristicBestSimResult);
 	}
 
 	printf("GRH-EXP Best Combination:\n");
 	printCombination(graph, heuristicBestExpComb);
+	if (resultPathSet) writeBestCombinationToFile(graph, heuristicBestExpComb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_exp"));
 	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated EXP Throughput: %f\n", N, alpha, *heuristicBestExpectedResult);
 	//if(enableAfter) printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated SIM Throughput: %f\n", N, alpha, grh_exp_comparison_w_sim);
 
