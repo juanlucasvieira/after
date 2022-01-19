@@ -16,7 +16,7 @@ cd $NS3_PATH
 #./waf --run "scratch/wireless-unified.cc --distance=50 --autoGenerate=true --staNum=50 --apNum=10 --packetSize=1000 --interval=0.0004 --tracing=false --createTopoFile=${SCRIPT_PATH}/$AFTERTOPO --saveGenerated=${SCRIPT_PATH}/$NS3TOPO --etxOnly --setRun=$RUN" 
 
 echo "Generating random topology using NS3..."
-./waf --run "scratch/wireless-unified.cc --distance=50 --autoGenerate=true --staNum=10 --apNum=5 --packetSize=1000 --interval=0.0004 --tracing=false --createTopoFile=${SCRIPT_PATH}/$AFTERTOPO --saveGenerated=${SCRIPT_PATH}/$NS3TOPO --etxOnly --setRun=$RUN" > /dev/null 2>&1
+./waf --run "scratch/wireless-unified.cc --distance=50 --autoGenerate=true --staNum=50 --apNum=10 --packetSize=1000 --interval=0.0004 --tracing=false --createTopoFile=${SCRIPT_PATH}/$AFTERTOPO --saveGenerated=${SCRIPT_PATH}/$NS3TOPO --etxOnly --setRun=$RUN" > /dev/null 2>&1
 
 cd $SCRIPT_PATH
 
