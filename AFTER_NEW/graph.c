@@ -37,6 +37,7 @@ void graphAddLink(t_graph * graph, int src, int dst, float cost) {
 
 		MALLOC(node, sizeof(int));
 		* node = dst;
+		if(cost > COST_LIMIT) cost = COST_LIMIT;
 		graph->adj[src][dst] = (t_weight) GRAPH_MULTIPLIER * cost;
 		listAdd(graph->neighborhood[src], node);
 	}
@@ -44,6 +45,7 @@ void graphAddLink(t_graph * graph, int src, int dst, float cost) {
 
 		MALLOC(node, sizeof(int));
 		* node = dst;
+		if(cost > COST_LIMIT) cost = COST_LIMIT;
 		graph->adj[src][dst] = (t_weight) GRAPH_MULTIPLIER * cost;
 		listAdd(graph->neighborhood[src], node);
 	}

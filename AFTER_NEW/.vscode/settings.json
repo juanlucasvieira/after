@@ -3,6 +3,7 @@
         "simulationh2.h": "c",
         "unordered_map": "c",
         "graph.h": "c",
-        "array.h": "c"
+        "array.h": "c",
+        "typeinfo": "c"
     }
 }

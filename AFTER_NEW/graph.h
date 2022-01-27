@@ -25,6 +25,7 @@
 	#define WEIGHT_FORMAT	"%.2f"
 	#define GRAPH_MULTIPLIER 1.0
 #endif
+#define COST_LIMIT 100000000000
 
 typedef struct {
 

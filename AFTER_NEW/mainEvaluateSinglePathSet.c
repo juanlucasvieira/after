@@ -208,7 +208,12 @@ void printCombinationWithResults(t_graph * graph, t_array * combination, float *
 }
 
 void calculateLinkParameters(t_graph * graph, int src, int dst, int packetSize, int txDuration, t_link_params *** linksParams){
-	double p = (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, src, dst);
+	double cost = (double) graphGetCost(graph, src, dst);
+	if(cost < GRAPH_MULTIPLIER){
+		printf("Error: Cost is less than the GRAPH_MULTIPLIER - Src: %d Dst: %d Cost: %lf\n", src, dst, cost);
+		exit(1);
+	}
+	double p = (double) GRAPH_MULTIPLIER / cost;
 	double nr = ((p * (1 + (1-p) * (2 + (1-p) * 3))) + 4 * (1-p) * (1-p) * (1-p));
 	double tmp = (1-sqrt(p));
 	double z = (packetSize * (1 - (tmp)*(tmp)*(tmp)*(tmp)))/round(nr);
@@ -224,7 +229,7 @@ void calculateLinkParameters(t_graph * graph, int src, int dst, int packetSize, 
 	linksParams[src][dst]->airtime = (float) airtime;
 	linksParams[dst][src]->zvalue = (float) z;
 	linksParams[dst][src]->airtime = (float) airtime;
-	//printf("%d -> %d - Z: %f, AT: %f\n", src, dst, linksParams[src][dst]->zvalue, linksParams[src][dst]->airtime);
+	//printf("%d -> %d - P: %f,  Z: %f, AT: %f\n", src, dst, p, linksParams[src][dst]->zvalue, linksParams[src][dst]->airtime);
 }
 
 float getGenerationRate(int flow, t_array * packetSizes, t_array * txDurations, t_array * flowTimes){
