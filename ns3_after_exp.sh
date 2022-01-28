@@ -16,12 +16,12 @@ cd $NS3_PATH
 #./waf --run "scratch/wireless-unified.cc --distance=50 --autoGenerate=true --staNum=50 --apNum=10 --packetSize=1000 --interval=0.0004 --tracing=false --createTopoFile=${SCRIPT_PATH}/$AFTERTOPO --saveGenerated=${SCRIPT_PATH}/$NS3TOPO --etxOnly --setRun=$RUN" 
 
 echo "Generating random topology using NS3..."
-./waf --run "scratch/wireless-unified.cc --distance=50 --autoGenerate=true --staNum=50 --apNum=10 --packetSize=1000 --interval=0.0004 --tracing=false --createTopoFile=${SCRIPT_PATH}/$AFTERTOPO --saveGenerated=${SCRIPT_PATH}/$NS3TOPO --etxOnly --setRun=$RUN" > /dev/null 2>&1
+./waf --run "scratch/wireless-unified.cc --distance=50 --autoGenerate=true --staNum=50 --apNum=10 --packetSize=1000 --interval=0.0004 --tracing=false --createTopoFile=${SCRIPT_PATH}/$AFTERTOPO --saveGenerated=${SCRIPT_PATH}/$NS3TOPO --etxOnly --setRun=$RUN" > ${SCRIPT_PATH}/proposal-results/debug_log_ns3_r${RUN}.txt 2>&1
 
 cd $SCRIPT_PATH
 
 echo "Evaluating best solution using GRH algorithms..."
-${SIM_PATH}/evaluateSinglePathSetH2 -n 30 -a 0.2 -ls -esf 0.2 -ea -p proposal-results/best_solution_r${RUN}. $AFTERTOPO > proposal-results/sim_results_r${RUN}.txt
+${SIM_PATH}/evaluateSinglePathSetH2 -n 30 -a 0.2 -ls -esf 0.2 -ea -v -p proposal-results/best_solution_r${RUN}. $AFTERTOPO > proposal-results/sim_results_r${RUN}.txt
 
 
 matchtext=Flows
