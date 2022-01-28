@@ -57,15 +57,17 @@ class AccessPnt {
 class Flow {
   public:
     int originIndex, destIndex;
-    uint32_t packetSize;
+    uint32_t flowPacketSize;
     std::__cxx11::string interval;
   Flow (int originNode, int destinationNode, uint32_t pcktSize, std::__cxx11::string packetInterval){
       originIndex = originNode;
       destIndex = destinationNode;
-      packetSize = pcktSize;
+      flowPacketSize = pcktSize;
       interval = packetInterval;
   }
 };
+
+int maxPacketsEtx;
 
 class LinkStats {
   public:
@@ -94,15 +96,22 @@ class LinkStats {
       return (1.0/std::pow(psrAvg,2));
     }
 
+    double getSamplesBasedETX (){
+      double psr = samples / maxPacketsEtx;
+      //double psr = (psrAvg * samples) / maxPacketsEtx;
+      return (1.0/std::pow(psr,2));
+    }
+
     void print (std::ostream &os) {
-      os << source << " -> " << destination << " SignalAvg: " << signalAvg << " NoiseAvg: " << noiseAvg << " SNR: " << getSNR() << " PSR:" << psrAvg << " ETX: " << getETX() << " SAMPLES: " << samples << std::endl;
+      os << source << " -> " << destination << " SignalAvg: " << signalAvg << " NoiseAvg: " << noiseAvg << " SNR: " << getSNR() << " PSR:" << psrAvg << " ETX: " << getETX() << " SAMPLES: " << samples << " ETX (SAMPLE BASED): " << getSamplesBasedETX() << std::endl;
     }
 };
 
 NS_LOG_COMPONENT_DEFINE ("ThirdScriptExample"); 
 
 uint32_t packetSize;
-std::string dataTxMode = "HtMcs7";
+//std::string dataTxMode = "HtMcs7";
+std::string dataTxMode;
 
 std::map<std::string, LinkStats> linksStats;
 
@@ -112,6 +121,8 @@ std::list<Station> stas_list;
 std::list<AccessPnt> aps_list;
 std::list<Flow> flows_list;
 std::map<int, Vector> node_position_map;
+
+
 
 
 void MonitorSniffRx (Ptr<const Packet> packet,
@@ -150,7 +161,9 @@ void MonitorSniffRx (Ptr<const Packet> packet,
   Ptr <YansErrorRateModel> yans = CreateObject<YansErrorRateModel> ();
   double snrLinear = std::pow (10.0, (signalNoise.signal-signalNoise.noise) / 10.0);
   //double psr = yans->GetChunkSuccessRate(WifiMode ("HtMcs7"), txVector, snrLinear, packet->GetSize ()*8);
-  double psr = yans->GetChunkSuccessRate(WifiMode ("HtMcs7"), txVector, snrLinear, packetSize);
+
+  double psr = yans->GetChunkSuccessRate(txVector.GetMode(), txVector, snrLinear, packetSize * 8);
+  //double psr = yans->GetChunkSuccessRate(WifiMode (dataTxMode), txVector, snrLinear, packetSize * 8);
   
   if (source != Mac48Address("00:00:00:00:00:00") && dest != Mac48Address("FF:FF:FF:FF:FF:FF") && txVector.GetMode () == WifiMode(dataTxMode)){
     std::stringstream idstream;
@@ -238,8 +251,8 @@ double GetTxDuration(int payloadSize, NodeContainer node, WifiTxVector txVector,
   Time IFS = SIFS + DIFS;
   //Time ackTime = wifiPhy->GetAckTxTime();
   Time ackTime = GetAckEstimatedTime(txVector);
-  int packetSize = payloadSize + 60;
-  Time packetTxDuration = WifiPhy::CalculateTxDuration(packetSize, txVector, band);
+  int payloadAndHeaderSize = payloadSize + 60;
+  Time packetTxDuration = WifiPhy::CalculateTxDuration(payloadAndHeaderSize, txVector, band);
   
   Time totalTxDuration = packetTxDuration + IFS + ackTime;
   std::cout << "Packet Tx Duration: " << packetTxDuration << " SIFS: " << SIFS << " DIFS: " << DIFS << " ACK TIME: " << ackTime << " TOTAL TX DURATION:" << totalTxDuration.GetSeconds() * 1000000 << std::endl;
@@ -262,8 +275,10 @@ void GenerateAfterFile(NodeContainer n, std::string filePath){
     file << "Links\n";
     for (std::map<std::string, LinkStats>::iterator it = linksStats.begin(); it != linksStats.end(); it++) {
       std::stringstream dst;
-      file << MacToInt(it->second.source) - 1 << " " << MacToInt(it->second.destination) - 1 << " " << std::fixed << it->second.getETX() << "\n";
-      file << MacToInt(it->second.destination) - 1 << " " << MacToInt(it->second.source) - 1 << " " << std::fixed << it->second.getETX() << "\n";
+      file << MacToInt(it->second.source) - 1 << " " << MacToInt(it->second.destination) - 1 << " " << std::fixed << it->second.getSamplesBasedETX() << "\n";
+      file << MacToInt(it->second.destination) - 1 << " " << MacToInt(it->second.source) - 1 << " " << std::fixed << it->second.getSamplesBasedETX() << "\n";
+      //file << MacToInt(it->second.source) - 1 << " " << MacToInt(it->second.destination) - 1 << " " << std::fixed << it->second.getETX() << "\n";
+      //file << MacToInt(it->second.destination) - 1 << " " << MacToInt(it->second.source) - 1 << " " << std::fixed << it->second.getETX() << "\n";
     }
     file << "Stations\n";
     for (std::list<Station>::iterator sta_it = stas_list.begin(); sta_it != stas_list.end(); sta_it++) {
@@ -276,10 +291,10 @@ void GenerateAfterFile(NodeContainer n, std::string filePath){
     }
     file << "Flows\n";
     for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
-      double frameTxDuration = GetTxDuration(fit->packetSize, n, txVectorSample, WIFI_PHY_BAND_2_4GHZ);
-      double simTimeInterval = GetSimTimeInterval(frameTxDuration, fit->packetSize, std::stod(fit->interval), 10000);
+      double frameTxDuration = GetTxDuration(fit->flowPacketSize, n, txVectorSample, WIFI_PHY_BAND_2_4GHZ);
+      double simTimeInterval = GetSimTimeInterval(frameTxDuration, fit->flowPacketSize, std::stod(fit->interval), 10000);
 
-      file << fit->originIndex << " " << fit->destIndex << " ? " << (int) simTimeInterval << " " << (int) frameTxDuration << " " << ((fit->packetSize)*8) << "\n";
+      file << fit->originIndex << " " << fit->destIndex << " ? " << (int) simTimeInterval << " " << (int) frameTxDuration << " " << ((fit->flowPacketSize)*8) << "\n";
     }
   }
   file.close();
@@ -408,16 +423,16 @@ void SaveGeneratedTopology(std::list<Station> stas_list, std::list<AccessPnt> ap
     }
     file << "Flows\n";
     for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
-      //double frameTxDuration = GetTxDuration(fit->packetSize, n, txVectorSample, WIFI_PHY_BAND_2_4GHZ);
-      //double simTimeInterval = GetSimTimeInterval(frameTxDuration, fit->packetSize, std::stod(fit->interval), 10000);
+      //double frameTxDuration = GetTxDuration(fit->flowPacketSize, n, txVectorSample, WIFI_PHY_BAND_2_4GHZ);
+      //double simTimeInterval = GetSimTimeInterval(frameTxDuration, fit->flowPacketSize, std::stod(fit->interval), 10000);
 
-      file << fit->originIndex << " " << fit->destIndex << " " << (int) fit->packetSize << " " << fit->interval << "\n";
+      file << fit->originIndex << " " << fit->destIndex << " " << (int) fit->flowPacketSize << " " << fit->interval << "\n";
     }
   }
   file.close();
 }
 
-void GenerateTopology(int staNum, int apNum, int distance, int packetSize, std::__cxx11::string flowInterval, std::string generatedTopoFilePath){
+void GenerateTopology(int staNum, int apNum, int distance, int packetSizeBytes, std::__cxx11::string flowInterval, std::string generatedTopoFilePath){
 
   Ptr<UniformRandomVariable> randPosChooser = CreateObject<UniformRandomVariable> ();
 
@@ -465,7 +480,7 @@ void GenerateTopology(int staNum, int apNum, int distance, int packetSize, std::
           closer_ap = ap_it->id;
         }
       }
-      Flow f (sta_it->id, closer_ap, packetSize, flowInterval);
+      Flow f (sta_it->id, closer_ap, packetSizeBytes, flowInterval);
       flows_list.push_back(f);
   }
 
@@ -528,7 +543,7 @@ std::list<std::list<Flow>> buildCombinations(int sta_index, std::list<Flow> asso
     for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
       if(i == sta_index){
         //std::cout << fit->originIndex << " -> " << ap_it->id <<  std::endl;
-        Flow f (fit->originIndex, ap_it->id, fit->packetSize, fit->interval);
+        Flow f (fit->originIndex, ap_it->id, fit->flowPacketSize, fit->interval);
         assoc_list.push_back(f);
         break;
       }
@@ -590,7 +605,7 @@ void installRandomBoxLocation(NodeContainer wifiNodes, double maxPosition){
 
 void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, std::string controlTxMode, bool tracing, bool verbose, bool randomPos, std::string afterFilePath) {
   
-  std::__cxx11::string interval = "0.010";
+  std::__cxx11::string interval = "0.005";
 
   NodeContainer wifiNodes;
   wifiNodes.Create(nodeNumber);
@@ -646,6 +661,8 @@ void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, s
   double start = 0.0;
   double end = 0.0;
 
+  maxPacketsEtx = (1/std::stod(interval)) * trafficTime;
+
   u_int16_t udpPort = 5000;
 
   UdpServerHelper server (udpPort-1);
@@ -656,7 +673,8 @@ void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, s
   for (uint32_t i=0; i < nodesInterfaces.GetN(); i++){
     for (uint32_t j=i+1; j < nodesInterfaces.GetN(); j++){
         UdpClientHelper client (nodesInterfaces.GetAddress(j), udpPort-1);
-        client.SetAttribute ("MaxPackets", UintegerValue (4294967295u));
+        //client.SetAttribute ("MaxPackets", UintegerValue (4294967295u));
+        client.SetAttribute ("MaxPackets", UintegerValue (maxPacketsEtx));
         client.SetAttribute ("Interval", TimeValue (Time (interval))); //packets/s
         client.SetAttribute ("PacketSize", UintegerValue (packetSize)); //bytes
 
@@ -670,7 +688,7 @@ void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, s
 
         float rate = ((packetSize * 8) / std::stod(interval)) / 1000000.0;
         std::cout << "Setting flow " << nodesInterfaces.GetAddress(i) << "->" << nodesInterfaces.GetAddress(j) << " - UDP Rate:" << rate << " Mbps " 
-        << "Start: " << start << " End: " << end << std::endl;
+        << "Start: " << start << " End: " << end << " Max Packets:" << maxPacketsEtx << std::endl;
         start = end;
     }
   }
@@ -797,10 +815,10 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
     UdpClientHelper client (infraNodesInterfaces.GetAddress(fit->destIndex), fit->originIndex+1);
     client.SetAttribute ("MaxPackets", UintegerValue (4294967295u));
     client.SetAttribute ("Interval", TimeValue (Time (fit->interval))); //packets/s
-    client.SetAttribute ("PacketSize", UintegerValue (fit->packetSize)); //bytes
+    client.SetAttribute ("PacketSize", UintegerValue (fit->flowPacketSize)); //bytes
     clientApps2phase.Add(client.Install (wifiNodes.Get(fit->originIndex)));
 
-    float rate = ((fit->packetSize * 8) / std::stod(fit->interval)) / 1000000.0;
+    float rate = ((fit->flowPacketSize * 8) / std::stod(fit->interval)) / 1000000.0;
     std::cout << "Setting UDP flow: " << infraNodesInterfaces.GetAddress(fit->originIndex) << "->" << infraNodesInterfaces.GetAddress(fit->destIndex) << " - Rate:" << rate << " Mbps" << std::endl;
   }
 
@@ -827,7 +845,7 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
             //std::cout << portNum.Get() << std::endl;
             uint64_t totalPacketsThrough = udpServer->GetReceived();
             uint32_t totalPacketsLosts = udpServer->GetLost ();
-            double throughput = totalPacketsThrough * fit->packetSize * 8 / (simulationTime * 1000000.0); //Mbit/s
+            double throughput = totalPacketsThrough * fit->flowPacketSize * 8 / (simulationTime * 1000000.0); //Mbit/s
             results.push_back(throughput);
             std::cout << infraNodesInterfaces.GetAddress(fit->originIndex) << " -> " << infraNodesInterfaces.GetAddress(fit->destIndex) << ":" << (int)portNum.Get() << " Throughput: " << throughput << " Mbit/s (" << totalPacketsThrough << " Pckts Delivered / " << totalPacketsLosts << " Lost)" << std::endl;
           }
