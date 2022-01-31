@@ -140,6 +140,12 @@ void MonitorSniffRx (Ptr<const Packet> packet,
   Mac48Address dest = header.GetAddr1 ();
   Mac48Address source = header.GetAddr2 ();
 
+  if(header.IsRetry()){ //Stop if a retransmissions is received!
+    std::cout << "Retransmission!" << std::endl;
+    exit(0);
+    return;
+  }
+
   if(header.IsAck()){ //If it is an ACK, return
     return;
   }
@@ -632,7 +638,9 @@ void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, s
   
   wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
                                  "DataMode", StringValue (dataTxMode),
-                                 "ControlMode", StringValue (controlTxMode));
+                                 "ControlMode", StringValue (controlTxMode),
+                                 "MaxSsrc", UintegerValue(0),  //Disable retransmission
+                                 "MaxSlrc", UintegerValue(0)); //Disable retransmission
   
   NetDeviceContainer unifiedNetDevices;
   WifiMacHelper ad_hoc;
@@ -661,8 +669,8 @@ void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, s
   double start = 0.0;
   double end = 0.0;
 
-  maxPacketsEtx = (1/std::stod(interval)) * trafficTime;
-
+  maxPacketsEtx = (int) ((1/std::stod(interval)) * trafficTime);
+  //maxPacketsEtx = 100;
   u_int16_t udpPort = 5000;
 
   UdpServerHelper server (udpPort-1);
