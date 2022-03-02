@@ -92,6 +92,10 @@ class LinkStats {
       return signalAvg - noiseAvg;
     }
 
+    double getSignal(){
+      return signalAvg;
+    }
+
     double getETX (){
       return (1.0/std::pow(psrAvg,2));
     }
@@ -112,6 +116,7 @@ NS_LOG_COMPONENT_DEFINE ("ThirdScriptExample");
 uint32_t packetSize;
 //std::string dataTxMode = "HtMcs7";
 std::string dataTxMode;
+std::string qdataTxMode;
 
 std::map<std::string, LinkStats> linksStats;
 
@@ -363,7 +368,7 @@ void MonitorSniffRx (Ptr<const Packet> packet,
   double psr = yans->GetChunkSuccessRate(txVector.GetMode(), txVector, snrLinear, packetSize * 8);
   //double psr = yans->GetChunkSuccessRate(WifiMode (dataTxMode), txVector, snrLinear, packetSize * 8);
   
-  if (source != Mac48Address("00:00:00:00:00:00") && dest != Mac48Address("FF:FF:FF:FF:FF:FF") && txVector.GetMode () == WifiMode(dataTxMode)){
+  if (source != Mac48Address("00:00:00:00:00:00") && dest != Mac48Address("FF:FF:FF:FF:FF:FF") && txVector.GetMode () == WifiMode(qdataTxMode)){
     std::stringstream idstream;
     idstream << source << "-" << dest;
     std::string id = idstream.str();
@@ -473,8 +478,13 @@ void GenerateAfterFile(NodeContainer n, std::string filePath){
     file << "Links\n";
     for (std::map<std::string, LinkStats>::iterator it = linksStats.begin(); it != linksStats.end(); it++) {
       std::stringstream dst;
-      file << MacToInt(it->second.source) - 1 << " " << MacToInt(it->second.destination) - 1 << " " << std::fixed << it->second.getSamplesBasedETX() << "\n";
-      file << MacToInt(it->second.destination) - 1 << " " << MacToInt(it->second.source) - 1 << " " << std::fixed << it->second.getSamplesBasedETX() << "\n";
+
+      file << MacToInt(it->second.source) - 1 << " " << MacToInt(it->second.destination) - 1 << " " << std::fixed << it->second.getSignal() << "\n";
+      file << MacToInt(it->second.destination) - 1 << " " << MacToInt(it->second.source) - 1 << " " << std::fixed << it->second.getSignal() << "\n";
+
+      //file << MacToInt(it->second.source) - 1 << " " << MacToInt(it->second.destination) - 1 << " " << std::fixed << it->second.getSamplesBasedETX() << "\n";
+      //file << MacToInt(it->second.destination) - 1 << " " << MacToInt(it->second.source) - 1 << " " << std::fixed << it->second.getSamplesBasedETX() << "\n";
+
       //file << MacToInt(it->second.source) - 1 << " " << MacToInt(it->second.destination) - 1 << " " << std::fixed << it->second.getETX() << "\n";
       //file << MacToInt(it->second.destination) - 1 << " " << MacToInt(it->second.source) - 1 << " " << std::fixed << it->second.getETX() << "\n";
     }
@@ -487,8 +497,12 @@ void GenerateAfterFile(NodeContainer n, std::string filePath){
     for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
       file << ap_it->id << " " << ap_it->channel << "\n";
     }
+    //WifiTxVector sampleTxVector;
+    //sampleTxVector.SetMode(dataTxMode);
+    txVectorSample.SetMode(dataTxMode);
     file << "Flows\n";
     for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
+      //double frameTxDuration = GetTxDuration(fit->flowPacketSize, n, txVectorSample, WIFI_PHY_BAND_2_4GHZ);
       double frameTxDuration = GetTxDuration(fit->flowPacketSize, n, txVectorSample, WIFI_PHY_BAND_2_4GHZ);
       double simTimeInterval = GetSimTimeInterval(frameTxDuration, fit->flowPacketSize, std::stod(fit->interval), 10000);
 
@@ -801,7 +815,7 @@ void installRandomBoxLocation(NodeContainer wifiNodes, double maxPosition){
   printNodePositions(wifiNodes);
 }
 
-void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, std::string controlTxMode, bool tracing, bool verbose, bool randomPos, std::string afterFilePath) {
+void getQualityOfLinks(int nodeNumber, double distance, WifiStandard standardMode, std::string qDataTxMode, std::string qControlTxMode, uint32_t qPacketSize, bool tracing, bool verbose, bool randomPos, std::string afterFilePath) {
   
   std::__cxx11::string interval = "0.005";
   //std::__cxx11::string interval = "0.0004";
@@ -830,9 +844,12 @@ void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, s
   // HtMcs7 - DataRate: 65 Mbps
   //std::string controlTxMode = "HtMcs0";
   
+
+
+
   wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
-                                 "DataMode", StringValue (dataTxMode),
-                                 "ControlMode", StringValue (controlTxMode),
+                                 "DataMode", StringValue (qDataTxMode),
+                                 "ControlMode", StringValue (qControlTxMode),
                                  "MaxSsrc", UintegerValue(0),  //Disable retransmission
                                  "MaxSlrc", UintegerValue(0)); //Disable retransmission
   
@@ -878,7 +895,7 @@ void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, s
         //client.SetAttribute ("MaxPackets", UintegerValue (4294967295u));
         client.SetAttribute ("MaxPackets", UintegerValue (maxPacketsEtx));
         client.SetAttribute ("Interval", TimeValue (Time (interval))); //packets/s
-        client.SetAttribute ("PacketSize", UintegerValue (packetSize)); //bytes
+        client.SetAttribute ("PacketSize", UintegerValue (qPacketSize)); //bytes
 
         end = start + trafficTime;
         ApplicationContainer clientApps = client.Install (wifiNodes.Get(i));
@@ -888,7 +905,7 @@ void getEtxOfLinks(int nodeNumber, double distance, WifiStandard standardMode, s
         Simulator::Schedule(Seconds(start), &EnableSniffing, j);
         Simulator::Schedule(Seconds(end), &DisableSniffing, j);
 
-        float rate = ((packetSize * 8) / std::stod(interval)) / 1000000.0;
+        float rate = ((qPacketSize * 8) / std::stod(interval)) / 1000000.0;
         std::cout << "Setting flow " << nodesInterfaces.GetAddress(i) << "->" << nodesInterfaces.GetAddress(j) << " - UDP Rate:" << rate << " Mbps " 
         << "Start: " << start << " End: " << end << " Max Packets:" << maxPacketsEtx << std::endl;
         start = end;
@@ -1170,7 +1187,11 @@ int main (int argc, char *argv[])
   std::list<std::list<Flow>> allCombinations;
 
   if(!flowsOnly){
-    getEtxOfLinks(nodeNumber, distance, standardMode, controlTxMode, tracing, verbose, randomPos, afterFilePath);
+    //getQualityOfLinks(nodeNumber, distance, standardMode, controlTxMode, tracing, verbose, randomPos, afterFilePath);
+    std::string lowestRateMode = "ErpOfdmRate6Mbps"; //Use lowest mode for RSSI gathering phase
+    qdataTxMode = lowestRateMode;
+    uint32_t qPcktSize = 20;
+    getQualityOfLinks(nodeNumber, distance, standardMode, lowestRateMode, lowestRateMode, qPcktSize, tracing, verbose, randomPos, afterFilePath);
   }
 
   //SeedManager::SetRun (7);
