@@ -13,7 +13,7 @@
 #include <stdint.h>
 
 #ifdef USE_INT_WEIGHT
-	typedef uint64_t t_weight;
+	//typedef uint64_t t_weight;
 	#define GRAPH_INFINITY	UINT64_MAX
         #ifdef __LP64__
                 #define WEIGHT_FORMAT   "%lu"

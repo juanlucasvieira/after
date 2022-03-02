@@ -4,6 +4,8 @@
 #include "graph.h"
 #include "array.h"
 
+#define TIME_INFINITY UINT64_MAX
+
 typedef struct {
         float * packetDeliveredBetweenStates;
         float * packetSentBetweenStates;
@@ -24,6 +26,8 @@ typedef struct {
 t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTimes, t_array * txDurations);
 
 t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIndexBase);
+
+double getLinkSuccessProbability(t_graph * graph, int packetsize, int src, int dst);
 
 #endif
 

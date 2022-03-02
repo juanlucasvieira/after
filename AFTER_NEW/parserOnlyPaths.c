@@ -30,6 +30,7 @@ typedef enum {
 #define IS_COMMENT(ch) (ch == '#')
 #define IS_EOF(ch) (ch == EOF)
 #define IS_INTERROGATION(ch) (ch == '?')
+#define IS_HYPHEN(ch) (ch == '-')
 
 int currLine = 1;
 
@@ -54,8 +55,7 @@ t_token parserNextToken(FILE * in, char ** secToken) {
 
 			case 0:
 
-				if (IS_DIGIT(ch) || IS_DOT(ch)) {
-
+				if (IS_DIGIT(ch) || IS_DOT(ch) || IS_HYPHEN(ch)) {
 					state = 1;
 					usefullString[0] = ch;
 					usefullString[1] = 0;
@@ -581,6 +581,8 @@ t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** 
 		graphAddLink(graph, newLink->linkHead, newLink->linkTail, newLink->linkWeight);
 		free(newLink);
 	}
+
+	graphPrint(graph);
 
 	listFree(links);
 	free(links);

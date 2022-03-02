@@ -131,11 +131,19 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 }
 
 int checkConflict(t_graph * graph, int headL1, int tailL1, int headL2, int tailL2){
-	#define CONFLICT_LIMIAR		(GRAPH_MULTIPLIER / 0.01)
+	//#define CONFLICT_LIMIAR		(GRAPH_MULTIPLIER / 0.01)
+	/*
 	if ((graphGetCost(graph, headL1, headL2) < CONFLICT_LIMIAR) || 
 	   (graphGetCost(graph, headL2, headL1) < CONFLICT_LIMIAR) || 
 	   (graphGetCost(graph, headL2, tailL1) < CONFLICT_LIMIAR) || 
 	   (graphGetCost(graph, headL1, tailL2) < CONFLICT_LIMIAR)) {
+		   return 1;
+	}
+	*/
+	if ((graphCheckLinkConflict(graph, headL1, headL2)) || 
+	   (graphCheckLinkConflict(graph, headL2, headL1)) || 
+	   (graphCheckLinkConflict(graph, headL2, tailL1)) || 
+	   (graphCheckLinkConflict(graph, headL1, tailL2))) {
 		   return 1;
 	}
 	return 0;

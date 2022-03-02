@@ -22,7 +22,7 @@ t_graph * graphNew(int numberOfNodes) {
 		for (j = 0; j < numberOfNodes; j++) {
 		
 			if (i == j) graph->adj[i][j] = 0;
-			else graph->adj[i][j] = GRAPH_INFINITY;
+			else graph->adj[i][j] = GRAPH_WORST_WEIGHT;
 		}
 	}
 
@@ -33,11 +33,14 @@ void graphAddLink(t_graph * graph, int src, int dst, float cost) {
 
 	int * node;
 
-	if (graph->adj[src][dst] == GRAPH_INFINITY) {
+	if (graph->adj[src][dst] == GRAPH_WORST_WEIGHT) {
 
 		MALLOC(node, sizeof(int));
 		* node = dst;
+#ifndef USE_SIGNAL_METRIC
 		if(cost > COST_LIMIT) cost = COST_LIMIT;
+#endif
+		t_weight w = (t_weight) GRAPH_MULTIPLIER * cost;
 		graph->adj[src][dst] = (t_weight) GRAPH_MULTIPLIER * cost;
 		listAdd(graph->neighborhood[src], node);
 	}
@@ -45,7 +48,9 @@ void graphAddLink(t_graph * graph, int src, int dst, float cost) {
 
 		MALLOC(node, sizeof(int));
 		* node = dst;
+#ifndef USE_SIGNAL_METRIC
 		if(cost > COST_LIMIT) cost = COST_LIMIT;
+#endif
 		graph->adj[src][dst] = (t_weight) GRAPH_MULTIPLIER * cost;
 		listAdd(graph->neighborhood[src], node);
 	}
@@ -63,7 +68,7 @@ int graphSize(t_graph * graph) {
 
 t_weight graphGetCost(t_graph * graph, int src, int dst) {
 
-	if(graphIsDisabled(graph,src,dst)) return GRAPH_INFINITY;
+	if(graphIsDisabled(graph,src,dst)) return GRAPH_WORST_WEIGHT;
 
 	return(graph->adj[src][dst]);
 }
@@ -108,8 +113,13 @@ void graphDisableNode(t_graph * graph, int node) {
 	for (i = 0; i < graph->numberOfNodes; i++) {
 
 		if (i == node) continue ;
-		if (graph->adj[i][node] < GRAPH_INFINITY) 
+#ifdef USE_SIGNAL_METRIC
+		if (graph->adj[i][node] > GRAPH_WORST_WEIGHT) 
 			setAdd(graph->neighborDisabled[i], node);
+#else
+		if (graph->adj[i][node] < GRAPH_WORST_WEIGHT) 
+			setAdd(graph->neighborDisabled[i], node);
+#endif
 	}
 }
 
@@ -147,10 +157,17 @@ void graphPrint(t_graph * graph) {
 	for (i = 0; i < graph->numberOfNodes; i++) {
 		for (j = 0; j < graph->numberOfNodes; j++) {
 
-			if (graphGetCost(graph,i,j) == GRAPH_INFINITY)
+			
+#ifdef USE_SIGNAL_METRIC
+			printf(WEIGHT_FORMAT " ", graphGetCost(graph,i,j) / GRAPH_MULTIPLIER);
+#else
+			if (graphGetCost(graph,i,j) == GRAPH_WORST_WEIGHT)
 				printf("inf ");
 			else
 				printf(WEIGHT_FORMAT " ", graphGetCost(graph,i,j));
+#endif
+
+
 		}
 		printf("\n");
 	}
@@ -165,6 +182,17 @@ void graphPrint(t_graph * graph) {
 		}
 		printf("\n");
 	}
+}
+
+int graphCheckLinkConflict(t_graph * graph, int src, int dst){
+#ifdef USE_SIGNAL_METRIC
+	#define CONFLICT_LIMIAR		(-76.956 * GRAPH_MULTIPLIER)  //Based on SNR (dB) of 17.01, which gives a Signal of -76.956 using a Noise of -93.966
+	return graphGetCost(graph, src, dst) > CONFLICT_LIMIAR;
+#else
+	#define CONFLICT_LIMIAR		(GRAPH_MULTIPLIER / 0.01)
+	//#define CONFLICT_LIMIAR		GRAPH_INFINITY
+	return graphGetCost(graph, src, dst) < CONFLICT_LIMIAR;
+#endif
 }
 
 

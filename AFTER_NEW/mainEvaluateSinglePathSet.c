@@ -158,19 +158,20 @@ t_array * buildPaths(t_array * combination){
 	return paths;
 }
 
-void printAllCombinations(t_graph * graph, t_list * combinations){
+void printAllCombinations(t_graph * graph, t_list * combinations, t_array * packetSizes){
 	t_array * combination;
 	for (combination = listBegin(combinations); combination; combination = listNext(combinations)) { 
-		printCombination(graph, combination);
+		printCombination(graph, combination, packetSizes);
 	}
 }
 
-void printCombination(t_graph * graph, t_array * combination){
+void printCombination(t_graph * graph, t_array * combination, t_array * packetSizes){
 	printf("********\n");
 	for (int j = 0; j < arrayLength(combination); j++) {
 		int src = (int) arrayGet(arrayGet(combination, j), 0);
 		int dst = (int) arrayGet(arrayGet(combination, j), 1);
-		printf("Link: %d -> %d - CH%d - TX Prob: %lf\n", src, dst, (int) arrayGet(arrayGet(combination, j), 2), (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph,src,dst));
+		int packetSize = (int) arrayGet(packetSizes, j);
+		printf("Link: %d -> %d - CH%d - TX Prob: %lf\n", src, dst, (int) arrayGet(arrayGet(combination, j), 2), getLinkSuccessProbability(graph, packetSize, src, dst));
 	}
 	printf("********\n");
 }
@@ -197,23 +198,25 @@ void writeBestCombinationToFile(t_graph * graph, t_array * combination, t_array 
 	free(filepath);
 }
 
-void printCombinationWithResults(t_graph * graph, t_array * combination, float * resultExp, float * resultSim){
+void printCombinationWithResults(t_graph * graph, t_array * combination, float * resultExp, float * resultSim, t_array * packetSizes){
 	printf("********\n");
 	for (int j = 0; j < arrayLength(combination); j++) {
 		int src = (int) arrayGet(arrayGet(combination, j), 0);
 		int dst = (int) arrayGet(arrayGet(combination, j), 1);
-		printf("%d -> %d | CH%d | Prob=%.4lf | GRH-EXP=%.4f | GRH-SIM=%.4f | Diff=%.4f\n", src, dst, (int) arrayGet(arrayGet(combination, j), 2), (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph,src,dst), resultExp[j], resultSim[j], resultExp[j] - resultSim[j]);
+		int packetSize = (int) arrayGet(packetSizes, j);
+		printf("%d -> %d | CH%d | Prob=%.4lf | GRH-EXP=%.4f | GRH-SIM=%.4f | Diff=%.4f\n", src, dst, (int) arrayGet(arrayGet(combination, j), 2), getLinkSuccessProbability(graph, packetSize, src, dst), resultExp[j], resultSim[j], resultExp[j] - resultSim[j]);
 	}
 	printf("********\n");
 }
 
 void calculateLinkParameters(t_graph * graph, int src, int dst, int packetSize, int txDuration, t_link_params *** linksParams){
-	double cost = (double) graphGetCost(graph, src, dst);
-	if(cost < GRAPH_MULTIPLIER){
-		printf("Error: Cost is less than the GRAPH_MULTIPLIER - Src: %d Dst: %d Cost: %lf\n", src, dst, cost);
-		exit(1);
-	}
-	double p = (double) GRAPH_MULTIPLIER / cost;
+	//double cost = (double) graphGetCost(graph, src, dst);
+	//if(cost < GRAPH_MULTIPLIER){
+	//	printf("Error: Cost is less than the GRAPH_MULTIPLIER - Src: %d Dst: %d Cost: %lf\n", src, dst, cost);
+	//	exit(1);
+	//}
+	//double p = (double) GRAPH_MULTIPLIER / cost;
+	double p = getLinkSuccessProbability(graph, packetSize, src, dst);
 	double nr = ((p * (1 + (1-p) * (2 + (1-p) * 3))) + 4 * (1-p) * (1-p) * (1-p));
 	double tmp = (1-sqrt(p));
 	double z = (packetSize * (1 - (tmp)*(tmp)*(tmp)*(tmp)))/round(nr);
@@ -247,10 +250,11 @@ float getExpectedThroughputLimitedByGenerationRate(int flow, t_array * packetSiz
 	return (genRate < expectedResult) ? genRate : expectedResult; //Use Generation Rate if Maximum Achievable Throughput is above Generation
 }
 
-double getAttemptsTotalAirTime(t_graph * graph, t_array * link, int txDuration){
+double getAttemptsTotalAirTime(t_graph * graph, t_array * link, int txDuration, int packetSize){
 	int src = arrayGet(link, 0);
 	int dst = arrayGet(link, 1);
-	double p = (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, src, dst);
+	//double p = (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, src, dst);
+	double p = getLinkSuccessProbability(graph, packetSize, src, dst);
 	double nr = ((p * (1 + (1-p) * (2 + (1-p) * 3))) + 4 * (1-p) * (1-p) * (1-p));
 	double airtime = (txDuration/1000000.0) * (nr/round(nr));
 	//printf("P: %lf, NR: %lf, Air: %lf, TOTAL: %lf\n", p, nr, airtime, airtime*round(nr));
@@ -279,10 +283,11 @@ void calculateUpperThresholds(float * upperThresholds, t_graph * graph, t_array 
 		
 		double airtimesSum = 0;
 		for (link = listBegin(neighbors); link; link = listNext(neighbors)) {
-			airtimesSum += getAttemptsTotalAirTime(graph, arrayGet(paths, *link), arrayGet(txDurations, *link));
+			airtimesSum += getAttemptsTotalAirTime(graph, arrayGet(paths, *link), arrayGet(txDurations, *link), packetSize);
 		}
 
-		double p = (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, (int) arrayGet(arrayGet(paths, i),0), (int) arrayGet(arrayGet(paths, i),1));
+		//double p = (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, (int) arrayGet(arrayGet(paths, i),0), (int) arrayGet(arrayGet(paths, i),1));
+		double p = getLinkSuccessProbability(graph, packetSize, (int) arrayGet(arrayGet(paths, i),0), (int) arrayGet(arrayGet(paths, i),1));
 		double nr = ((p * (1 + (1-p) * (2 + (1-p) * 3))) + 4 * (1-p) * (1-p) * (1-p));
 
 		//double uppT = ((packetSize / airtimesSum) * (1 - ((1-p)*(1-p)*(1-p)*(1-p))));
@@ -800,7 +805,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 
 	if(verbose){
 		printf("Generated combination:\n");
-		printCombination(topoGraph, combination);
+		printCombination(topoGraph, combination, packetSizes);
 	}
 
 	if(!enableAfter){
@@ -1236,7 +1241,7 @@ fflush(stdout);
 			fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult);
 			printf("N=%d GRH-EXP Best Throughput So Far: %f\n",r+1,* heuristicBestExpectedResult);
 
-			if (verbose) printCombinationWithResults(graph,comb,greedyRandomExpResult,greedyRandomSimResult);
+			if (verbose) printCombinationWithResults(graph,comb,greedyRandomExpResult,greedyRandomSimResult, packetSizes);
 
 			if (verbose) printf("N=%d CID=%ld GRH-EXP=%f GRH-SIM=%f\n", r+1, ((unsigned long)((unsigned long) getCombinationHash(comb, arrayLength(apArray))) % grhExpEliteSet->hashStorage->hashSize), getAggregatedResult(greedyRandomExpResult, arrayLength(comb)), getAggregatedResult(greedyRandomSimResult, arrayLength(comb)));
 			//if (fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult) ){
@@ -1307,9 +1312,9 @@ fflush(stdout);
 		} 
 
 		printf("GRH-EXP-WITH-LS Best Combination:\n");
-		printCombination(graph, bestLSComb);
+		printCombination(graph, bestLSComb, packetSizes);
 		printf("GRH-EXP-NO-LS Best Combination:\n");
-		printCombination(graph, bestNoLSComb);
+		printCombination(graph, bestNoLSComb, packetSizes);
 
 		printf("GRH-EXP-WITH-LS (N=%d,Alpha=%.1f) Aggregated Throughput: %f\n", N , alpha, *bestLocalSearchResult);
 		printf("GRH-EXP-WITH-LS (N=%d,Alpha=%.1f) Time: %lf\n", N, alpha, time_spent_w_ls);
@@ -1354,7 +1359,7 @@ fflush(stdout);
 		}
 
 		printf("GRH-EXP-HYBRID Best Combination:\n");
-		printCombination(graph, grh_exp_hybrid_best_comb);
+		printCombination(graph, grh_exp_hybrid_best_comb, packetSizes);
 		if (resultPathSet) writeBestCombinationToFile(graph, grh_exp_hybrid_best_comb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_hybrid"));
 		printf("GRH-EXP-HYBRID (N=%d,Alpha=%.1f) Aggregated SIM Throughput: %f\n", N, alpha, *grh_exp_hybrid_best_result);
 		printf("GRH-EXP-HYBRID (N=%d,Alpha=%.1f) Time: %lf\n", N, alpha, time_spent_elite + time_spent_w_exp_grh);
@@ -1374,7 +1379,7 @@ fflush(stdout);
 
 			if(verbose){
 				printf("Trying combination %d...\n", iterationNum);
-				printCombination(graph, combination);
+				printCombination(graph, combination, packetSizes);
 			}
 
 			int changedIndex = -1; 
@@ -1545,13 +1550,13 @@ fflush(stdout);
 
 	if(enableAfter){
 		printf("GRH-SIM Best Combination:\n");
-		printCombination(graph, heuristicBestSimComb);
+		printCombination(graph, heuristicBestSimComb, packetSizes);
 		if (resultPathSet) writeBestCombinationToFile(graph, heuristicBestSimComb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_sim"));
 		printf("GRH-SIM (N=%d,Alpha=%.1f) Aggregated Throughput: %f\n", (grh_sim_N_limit < 0) ? N : grh_sim_N_limit, alpha, *heuristicBestSimResult);
 	}
 
 	printf("GRH-EXP Best Combination:\n");
-	printCombination(graph, heuristicBestExpComb);
+	printCombination(graph, heuristicBestExpComb, packetSizes);
 	if (resultPathSet) writeBestCombinationToFile(graph, heuristicBestExpComb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_exp"));
 	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated EXP Throughput: %f\n", N, alpha, *heuristicBestExpectedResult);
 	//if(enableAfter) printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated SIM Throughput: %f\n", N, alpha, grh_exp_comparison_w_sim);
@@ -1563,7 +1568,7 @@ fflush(stdout);
 
 	if(enableAfter && enableExaustiveSearch){
 		printf("E-SIM Best Combination:\n");
-		printCombination(graph, partialAfterBestComb);
+		printCombination(graph, partialAfterBestComb, packetSizes);
 		printf("E-SIM (Partitioned) Aggregated Throughput: %f\n", *partialAfterBestThroughput);
 	}
 

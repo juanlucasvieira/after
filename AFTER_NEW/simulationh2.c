@@ -11,6 +11,11 @@
 #include "array.h"
 #include "stack.h"
 #include "stateh2.h"
+#include "errormodel.h"
+
+
+#define NOISE -93.966
+#define CHUNKSIZE 8000
 
 typedef struct {
 
@@ -97,6 +102,26 @@ void queuesAddPaths(t_queues * queues, t_array * paths) {
 			queuesAddNode(queues, (unsigned long) arrayGet(path, j), numberOfPaths);
 		}
 	}
+}
+
+double getLinkSuccessProb(t_graph * graph, int src, int dst){
+	return getLinkSuccessProbability(graph, CHUNKSIZE, src, dst);
+}
+
+double getLinkSuccessProbability(t_graph * graph, int packetsize, int src, int dst){
+#ifdef USE_SIGNAL_METRIC
+	double signal = graphGetCost(graph, src, dst) / (double) GRAPH_MULTIPLIER;
+	double snrDB = signal - NOISE;
+	double linearSNR =  pow (10.0, (snrDB) / 10.0);
+	double successRate = GetSuccessRate(linearSNR, packetsize, ErpOfdmRate54Mbps);
+	if (successRate < 0 || successRate > 1) {
+		printf("Error! Success Rate has a invalid value: %ld (Params: Signal=%ld, ChunkSize=%ld, Src=%d, Dst=%d)\n", successRate, signal, packetsize, src, dst);
+		exit(1);
+	}
+	return successRate;
+#else
+	return (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, src, dst);
+#endif
 }
 
 void queuesFree(t_queues * queues) {
@@ -206,7 +231,7 @@ return(NULL);
 
 		prevHopP2 = (unsigned long) arrayGet(arrayGet(paths, p->flow), p->currentHop - 1);
 		if (prevHopP2 != nextHopP1)
-			* successProb1 = sqrt((double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, prevHopP2, nextHopP1));
+			* successProb1 = sqrt(getLinkSuccessProb(graph, prevHopP2, nextHopP1));
 		else
 			* successProb1 = 1;
 		if (* successProb1 < 0.8) continue ;
@@ -214,7 +239,7 @@ return(NULL);
 
 		nextHopP2 = (unsigned long) arrayGet(arrayGet(paths, p->flow), p->currentHop + 1);
 		if (prevHopP1 != nextHopP2)
-			* successProb2 = sqrt((double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, prevHopP1, nextHopP2));
+			* successProb2 = sqrt(getLinkSuccessProb(graph, prevHopP1, nextHopP2));
 		else
 			* successProb2 = 1;
 		if (* successProb2 < 0.8) continue ;
@@ -263,11 +288,9 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 
 					head2 = (long) arrayGet(path2, l);
 					tail2 = (long) arrayGet(path2, l+1);
-#define CONFLICT_LIMIAR		(GRAPH_MULTIPLIER / 0.01)
-//#define CONFLICT_LIMIAR		GRAPH_INFINITY
+
 					//printf("H1:%ld T1:%ld H2:%ld T2:%ld\n", head1, tail1, head2, tail2);
-					if (graphGetCost(graph, head1, head2) < CONFLICT_LIMIAR) {
-//					if (graphGetCost(graph, head1, head2) < GRAPH_INFINITY) {
+					if (graphCheckLinkConflict(graph, head1, head2)) {
 						//printf("%d <-> %d CONFLICTS!!!\n", head1, head2);
 						graphAddLink(conflict, 
 							simulationConflictNodeIndex(linkIndexBase, i, j),
@@ -278,8 +301,7 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 							simulationConflictNodeIndex(linkIndexBase, i, j),
 							1);
 					}
-					else if (graphGetCost(graph, head2, head1) < CONFLICT_LIMIAR) {
-//					else if (graphGetCost(graph, head2, head1) < GRAPH_INFINITY) {
+					else if (graphCheckLinkConflict(graph, head2, head1)) {
 						//printf("%d <-> %d CONFLICTS!!!\n", head2, head1);
 						graphAddLink(conflict, 
 							simulationConflictNodeIndex(linkIndexBase, i, j),
@@ -290,8 +312,7 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 							simulationConflictNodeIndex(linkIndexBase, i, j),
 							1);
 					}
-					else if (graphGetCost(graph, head2, tail1) < CONFLICT_LIMIAR) {
-//					else if (graphGetCost(graph, head2, tail1) < GRAPH_INFINITY) {
+					else if (graphCheckLinkConflict(graph, head2, tail1)) {
 						//printf("%d <-> %d CONFLICTS!!!\n", head2, tail1);
 						graphAddLink(conflict, 
 							simulationConflictNodeIndex(linkIndexBase, i, j),
@@ -302,8 +323,7 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 							simulationConflictNodeIndex(linkIndexBase, i, j),
 							1);
 					}
-					else if (graphGetCost(graph, head1, tail2) < CONFLICT_LIMIAR) {
-//					else if (graphGetCost(graph, head1, tail2) < GRAPH_INFINITY) {
+					else if (graphCheckLinkConflict(graph, head1, tail2)) {
 						//printf("%d <-> %d CONFLICTS!!!\n", head1, tail2);
 						graphAddLink(conflict, 
 							simulationConflictNodeIndex(linkIndexBase, i, j),
@@ -385,7 +405,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	unsigned char * numberOfRetries;
 	int numberOfLinks = 0;
 	double successProb1, successProb2;
-	t_weight targetTime = GRAPH_INFINITY;
+	t_weight targetTime = TIME_INFINITY;
 	t_list * activeNodes;
 	t_array * scheduleFlowTime;
 	int scheduleTime;
@@ -468,7 +488,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 			lastNode = (long) arrayGet(arrayGet(paths, i), j - 1);
 			node = (long) arrayGet(arrayGet(paths, i), j);
-			tmp = (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, lastNode, node);
+			tmp = getLinkSuccessProb(graph, lastNode, node);
 			airTime[k] = GRAPH_MULTIPLIER * ((tmp * (1 + (1-tmp) * (2 + (1-tmp) * 3))) + 4 * (1-tmp) * (1-tmp) * (1-tmp));
 			numberOfRetries[k] = round((double) airTime[k] / (double) GRAPH_MULTIPLIER);
 			// backoffUnit[k] = ((tmp * (15.5 + (1-tmp) * (47 + (1-tmp) * 110.5))) + 238 * (1-tmp) * (1-tmp) * (1-tmp)); //802.11b
@@ -522,7 +542,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	 * until the next event. Since we don't know
 	 * the value beforehand, we must computed.
 	 */
-	delta = GRAPH_INFINITY;
+	delta = TIME_INFINITY;
 
 	/*
 	 * Finally, we keep track of the number of
@@ -631,7 +651,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			newPacket->currentHop = -1;
 //printf("Acessing pos %d with value %lu\n", simulationConflictNodeIndex(linkIndexBase, i, 0), airTime[simulationConflictNodeIndex(linkIndexBase, i, 0)]);
 			newPacket->ETA = airTime[simulationConflictNodeIndex(linkIndexBase, i, 0)];
-			tmp = 1 - sqrt((double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, (long) arrayGet(path, 0), (long) arrayGet(path, 1)));
+			tmp = 1 - sqrt(getLinkSuccessProb(graph, (long) arrayGet(path, 0), (long) arrayGet(path, 1)));
 			newPacket->deliveryProbability *= (1 - tmp * tmp * tmp * tmp);
 
 			/*
@@ -727,7 +747,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 		 */
 		time += delta;
 		oldDelta = delta;
-		delta = GRAPH_INFINITY;
+		delta = TIME_INFINITY;
 		// printf("Simulation time: %ld\n",time);
 		/*
 		 * Update backoffs.
@@ -757,7 +777,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 				//printf(">>>> N1: %d, N2: %d, GRAPH COST: %d, CONFLICT LIMIAR: %f\n", node, node2, graphGetCost(graph, node, node2), CONFLICT_LIMIAR);
 				
-				if (graphGetCost(graph, node, node2) < CONFLICT_LIMIAR) {
+				if (graphCheckLinkConflict(graph, node, node2)) {
 					//printf("%d <-> %d CONFLICTS!\n", node, node2);
 					break;
 				} 
@@ -1027,7 +1047,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 					node2 = (long) arrayGet(arrayGet(paths, otherPacket->flow), -otherPacket->currentHop - 1);
 
-					if (graphGetCost(graph, node, node2) < CONFLICT_LIMIAR) break ;
+					if (graphCheckLinkConflict(graph, node, node2)) break ;
 				}
 
 				//Starvation detection
@@ -1202,7 +1222,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 */
 			//if (codedPacket) {
 			if (0) {
-				tmp = sqrt((double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, (long) arrayGet(path, -packet->currentHop - 1),
+				tmp = sqrt(getLinkSuccessProb(graph, (long) arrayGet(path, -packet->currentHop - 1),
 				                                        (long) arrayGet(path, -packet->currentHop)));
 				packet->deliveryProbability *= tmp * successProb1;
 				packet->ETA = GRAPH_MULTIPLIER;
@@ -1229,7 +1249,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 //printf("Acessing pos %d with value %lu\n", simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop), airTime[simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop)]);
 //				packet->ETA = airTime[simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop)];
-				tmp = sqrt((double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, (long) arrayGet(path, packet->currentHop),
+				tmp = sqrt(getLinkSuccessProb(graph, (long) arrayGet(path, packet->currentHop),
 				                                        (long) arrayGet(path, packet->currentHop + 1)));
 				packet->deliveryProbability *= tmp * successProb2;
 				packet->ETA = GRAPH_MULTIPLIER;
@@ -1262,7 +1282,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 				if (packet->retries == 0) {
 
-					tmp = 1 - sqrt((double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, (long) arrayGet(path, -packet->currentHop - 1),
+					tmp = 1 - sqrt(getLinkSuccessProb(graph, (long) arrayGet(path, -packet->currentHop - 1),
 										(long) arrayGet(path, -packet->currentHop)));
 					packet->deliveryProbability *= (1 - tmp * tmp * tmp * tmp);
 				}
@@ -1306,11 +1326,11 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			}
 		}
 
-//if (targetTime != GRAPH_INFINITY) {
+//if (targetTime != TIME_INFINITY) {
 //printf("At " WEIGHT_FORMAT ":", time);
 //statePrint(state);
 //}
-		if (targetTime == GRAPH_INFINITY) {
+		if (targetTime == TIME_INFINITY) {
 
 			if (haveToSaveState) {
 				stateSetCurrentTime(state, time);
@@ -1357,7 +1377,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 								r->packetsLossPerFlow[f] = 100 * (1 - (total_delivered / total_sent));	
 							} else {
 								// None delivered, All packets lost.
-								r->meanIntervalPerFlow[f] = (float) GRAPH_INFINITY;
+								r->meanIntervalPerFlow[f] = (float) TIME_INFINITY;
 								r->packetsLossPerFlow[f] = 100; 
 							}
 							
@@ -1388,7 +1408,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 						r->packetsLossPerFlow[f] = 100 * (1 - (total_delivered / total_sent));	
 					} else {
 						// None delivered, All packets lost.
-						r->meanIntervalPerFlow[f] = (float) GRAPH_INFINITY;
+						r->meanIntervalPerFlow[f] = (float) TIME_INFINITY;
 						r->packetsLossPerFlow[f] = 100; 
 					}	
 				}
@@ -1536,7 +1556,7 @@ printf("meanInterval = %f\n", meanInterval);
 							//printf(">>>> DeliveredPacketsFlowsBetweenStates = %.4f (%.4f-%.4f)\n", deliveredPacketsFlowsBetweenStates, (((long) arrayGet(permanentDeliveredPacketsFlows,f)) / (float) GRAPH_MULTIPLIER) , (((long) arrayGet(stateGetDeliveredPacketsFlows(oldState),f)) / (float) GRAPH_MULTIPLIER));
 							//printf(">>>> TimeBetweenStates = %.0f (%.0f - %.0f)\n", timeBetweenStates, (float) time, (float) stateGetCurrentTime(oldState));
 						} else {
-						    r->meanIntervalPerFlow[f] = GRAPH_INFINITY;
+						    r->meanIntervalPerFlow[f] = TIME_INFINITY;
 							r->packetsLossPerFlow[f] = 100; // None delivered, All packets lost.
 							r->delayFlows[f] = 0;
 						}
@@ -1553,13 +1573,13 @@ printf("meanInterval = %f\n", meanInterval);
 						meanInterval = ((float) (time - stateGetCurrentTime(oldState))) / deliveredPacketsBetweenStates;
 					else {
 
-							meanInterval = GRAPH_INFINITY;
+							meanInterval = TIME_INFINITY;
 					}
 					*/
 //printf("DeliveredPackets = %f, deliveredPacketsBetweenStates = %f\n", deliveredPackets, deliveredPacketsBetweenStates);
 				}
 				else 
-					meanInterval = GRAPH_INFINITY;
+					meanInterval = TIME_INFINITY;
 				stateFree(state);
 				free(state);
 				stateFree(oldState);
