@@ -582,7 +582,7 @@ t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** 
 		free(newLink);
 	}
 
-	graphPrint(graph);
+	//graphPrint(graph);
 
 	listFree(links);
 	free(links);
