@@ -1413,85 +1413,13 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				delta = packet->ETA;
 			}
 
-			/*
-			 * If there is a coding partner, do the same with it.
-			 */
-			//if (codedPacket) {
+			if (packet->retries == 0) {
 
-		/*
-			if (0) {
-				tmp = sqrt(getLinkSuccessProb(graph, (long) arrayGet(path, -packet->currentHop - 1),
-				                                        (long) arrayGet(path, -packet->currentHop)));
-				packet->deliveryProbability *= tmp * successProb1;
-				packet->ETA = GRAPH_MULTIPLIER;
-				stateAddTransmission(state, simulationConflictNodeIndex(linkIndexBase, packet->flow, -packet->currentHop - 1), packet->ETA, 0, packet->retries, time - packet->waitingSince);
-				packet->maxRetries = 1;
+				tmp = 1 - sqrt(getLinkSuccessProb(graph, (long) arrayGet(path, -packet->currentHop - 1),
+									(long) arrayGet(path, -packet->currentHop)));
+				packet->deliveryProbability *= (1 - tmp * tmp * tmp * tmp);
 
-				packet = codedPacket;
-				path = arrayGet(paths, packet->flow);
-				queuesDelPacket(queues, packet, (unsigned long) arrayGet(path, packet->currentHop));
-
-				// Block links.
-
-				neighbors = graphGetNeighbors(conflict, simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop));
-				for (link = listBegin(neighbors); link; link = listNext(neighbors)) {
-
-					arrayInc(blockedLinks, * link);
-				}
-
-				neighbors = graphGetNeighbors(graph, node); //Transmittion directly blocked! (Different from conflict graph!)
-				for (nodep = listBegin(neighbors); nodep; nodep = listNext(neighbors)) {
-					if(graphCheckLinkConflict(graph, node, nodep)){
-						if((int) arrayGet(nodeIsBusy, * nodep) == 0){ //If the node is the first to block nodep, count the initial blockage time.
-							arraySet(nodeBusySince, * nodep, (int) time);
-						}
-						arrayInc(nodeIsBusy, * nodep);
-					}
-				}
-
-
-				// Update hop and ETA.
-
-//printf("Acessing pos %d with value %lu\n", simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop), airTime[simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop)]);
-//				packet->ETA = airTime[simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop)];
-				tmp = sqrt(getLinkSuccessProb(graph, (long) arrayGet(path, packet->currentHop),
-				                                        (long) arrayGet(path, packet->currentHop + 1)));
-				packet->deliveryProbability *= tmp * successProb2;
-				packet->ETA = GRAPH_MULTIPLIER;
-				packet->waitingSince = 0;
-				packet->currentHop = -(packet->currentHop + 1);
-				packet->maxRetries = 1;
-
-				// We need to set retries because this packet did not go through backoff.
-
-				packet->retries = 0;
-
-				stateAddTransmission(state, simulationConflictNodeIndex(linkIndexBase, packet->flow, -packet->currentHop - 1), packet->ETA, 0, packet->retries, time - packet->waitingSince);
-				
-
-				// Move the packet to the onTransmission list.
-				listAdd(onTransmissionPackets, packet);
-
-				printf("Node %d transmitting since: %ld\n", (long) arrayGet(arrayGet(paths, packet->flow), -packet->currentHop - 1), time);
-				arraySet(nodeTransmittingSince, (long) arrayGet(arrayGet(paths, packet->flow), -packet->currentHop - 1), (int) time);
-
-				// Update delta, if necessary.
-				if (delta > packet->ETA) {
-
-					delta = packet->ETA;
-				}
 			}
-			else {
-			*/
-				if (packet->retries == 0) {
-
-					tmp = 1 - sqrt(getLinkSuccessProb(graph, (long) arrayGet(path, -packet->currentHop - 1),
-										(long) arrayGet(path, -packet->currentHop)));
-					packet->deliveryProbability *= (1 - tmp * tmp * tmp * tmp);
-
-				}
-			//}
-
 			
 			//if (packet->currentHop == -1) {
 			//
