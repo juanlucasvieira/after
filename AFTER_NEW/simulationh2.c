@@ -411,7 +411,7 @@ void setTransmissionStart(t_graph * graph, int transmitter, int receiver, int fl
 	nodesTransmissions[transmitter].startTime = time;
 	nodesTransmissions[transmitter].packetSize = CHUNKSIZE;
 
-	int neighbors = graphGetNeighbors(graph, transmitter); 
+	t_list * neighbors = graphGetNeighbors(graph, transmitter); 
 	int * neibor;
 	for (neibor = listBegin(neighbors); neibor; neibor = listNext(neighbors)) {
 		if((int) arrayGet(isNodeAReceiver, * neibor) && getLinkSignal(graph, transmitter, * neibor) > RX_SENSITIVITY){
