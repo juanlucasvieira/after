@@ -16,6 +16,7 @@
 
 #define NOISE -93.966
 #define CHUNKSIZE 8000
+#define RX_SENSITIVITY -100.00
 
 typedef struct {
 
@@ -24,7 +25,6 @@ typedef struct {
 } t_local_queue;
 
 typedef struct {
-
 	t_local_queue * localQueue;
 	t_list * activeNodes;
 	int numberOfNodes;
@@ -43,6 +43,20 @@ typedef struct {
 	double deliveryProbability;
 	t_weight waitingSince;
 } t_packet;
+
+typedef struct {
+	int ongoing;
+	int destination;
+	t_weight startTime;
+	int txTime;
+	double successRate;
+	int packetSize;
+	t_weight lastTimeChunkWasCalculated;
+} t_transmission;
+
+typedef struct {
+	t_list * nodes;
+} t_transmitters;
 
 int simulationConflictNodeIndex(int * linkIndexBase, int pathIndex, int linkIndex) {
 
@@ -108,8 +122,44 @@ double getLinkSuccessProb(t_graph * graph, int src, int dst){
 	return getLinkSuccessProbability(graph, CHUNKSIZE, src, dst);
 }
 
+double getLinkSignal(t_graph * graph, int src, int dst){
+	return graphGetCost(graph, src, dst) / (double) GRAPH_MULTIPLIER;
+}
+
+double dbmToW(double dbmValue){
+	return (1 * pow (10.0, (dbmValue) / 10.0)) / (double) 1000;
+}
+
+double wToDBm(double wattsValue){
+	return (double) 10 * log10((((double) 1000) * wattsValue / (double) 1));
+}
+
+double getLinkSignalInWatts(t_graph * graph, int src, int dst){
+	double signal = graphGetCost(graph, src, dst) / (double) GRAPH_MULTIPLIER;
+	double signalDBM = dbmToW(signal);
+	return signalDBM;
+}
+
+
+
 //Recalculating this everytime might be SLOW! Storing the calculated values can improve performance.
 double getLinkSuccessProbability(t_graph * graph, int packetsize, int src, int dst){
+#ifdef USE_SIGNAL_METRIC
+	double signal = graphGetCost(graph, src, dst) / (double) GRAPH_MULTIPLIER;
+	double snrDB = signal - NOISE;
+	double linearSNR =  pow (10.0, (snrDB) / 10.0);
+	double successRate = GetSuccessRate(linearSNR, packetsize, ErpOfdmRate54Mbps);
+	if (successRate < 0 || successRate > 1) {
+		printf("Error! Success Rate has a invalid value: %ld (Params: Signal=%ld, ChunkSize=%ld, Src=%d, Dst=%d)\n", successRate, signal, packetsize, src, dst);
+		exit(1);
+	}
+	return successRate;
+#else
+	return (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph, src, dst);
+#endif
+}
+
+double getLinkSuccessProbabilityWithInterference(t_graph * graph, double noisePlusInterference, int packetsize, int src, int dst){
 #ifdef USE_SIGNAL_METRIC
 	double signal = graphGetCost(graph, src, dst) / (double) GRAPH_MULTIPLIER;
 	double snrDB = signal - NOISE;
@@ -375,6 +425,85 @@ int getFlowByNode(t_array * paths, int node){
 	return -1;
 }
 
+int calculateNumberOfBitsTransmitted(int initialTime, int currentTime, int packetSize, int packetTxTime){
+	int elapsed = currentTime - initialTime;
+	return (elapsed / packetTxTime) * packetSize;
+}
+
+void increasePowerRxAtNode(t_graph * graph, int transmitter, int receiver, double * powerRXByNode){
+	printf("Power RX Increased at Node %d by %lf * 10^-10 (%lf * 10^-10 -> %lf * 10^-10)\n", receiver , getLinkSignalInWatts(graph, transmitter, receiver) * 10000000000 , powerRXByNode[receiver] * 10000000000, (powerRXByNode[receiver] + getLinkSignalInWatts(graph, transmitter, receiver)) * 10000000000);
+	powerRXByNode[receiver] += getLinkSignalInWatts(graph, transmitter, receiver);
+}
+
+void decreasePowerRxAtNode(t_graph * graph, int transmitter, int receiver, double * powerRXByNode){
+	printf("Power RX Decreased at Node %d by %lf * 10^-10 (%lf * 10^-10 -> %lf * 10^-10)\n", receiver , getLinkSignalInWatts(graph, transmitter, receiver) * 10000000000,  powerRXByNode[receiver] * 10000000000, (powerRXByNode[receiver] - getLinkSignalInWatts(graph, transmitter, receiver)) * 10000000000);
+	powerRXByNode[receiver] -= getLinkSignalInWatts(graph, transmitter, receiver);
+}
+
+void updateAffectedTransmissions(t_graph * graph, t_transmission * transmissions, t_list * nodesTransmittingToThisDst, double * powerInNode, int destination, t_weight time){
+	for (int transmitter = (int) listBegin(nodesTransmittingToThisDst); transmitter; transmitter = (int) listNext(nodesTransmittingToThisDst)) {
+		int transmitterId = transmitter - 1;
+		int isOngoing = transmissions[transmitterId].ongoing;
+		if(transmissions[transmitterId].ongoing){
+			if(time - transmissions[transmitterId].lastTimeChunkWasCalculated > 0){
+				int chunkSize = calculateNumberOfBitsTransmitted(transmissions[transmitterId].lastTimeChunkWasCalculated, time, transmissions[transmitterId].packetSize, transmissions[transmitterId].txTime);
+				double noisePlusInterference = powerInNode[destination] - getLinkSignalInWatts(graph, transmitterId, destination);
+				double noisePlusInterferenceIndBm = wToDBm(noisePlusInterference);
+				transmissions[transmitterId].successRate *= getLinkSuccessProbabilityWithInterference(graph, noisePlusInterferenceIndBm, chunkSize, transmitterId, destination);
+				printf("Chunk - Interval=[%ld,%ld] Size=%d\n", transmissions[transmitterId].lastTimeChunkWasCalculated, time, chunkSize);
+				printf("Updating transmission of Node %d - Interference(W)=%lf * 10^-10 PSR:%lf->%lf\n", transmitterId, noisePlusInterference * 10000000000, transmissions[transmitterId].successRate, transmissions[transmitterId].successRate * getLinkSuccessProbability(graph, chunkSize, transmitterId, destination));
+				transmissions[transmitterId].lastTimeChunkWasCalculated = time;
+			}
+		}
+	}
+}
+
+void setTransmissionStart(t_graph * graph, int transmitter, int receiver, int flowNumber, t_array * flowTimes, t_array * isNodeAReceiver, t_transmission * nodesTransmissions, t_transmitters * transmitterNodes, double * powerRXByNode, int time){
+	printf("Transmission Start %d -> %d at time %d\n",transmitter,receiver,time);
+	nodesTransmissions[transmitter].ongoing = 1;
+	nodesTransmissions[transmitter].destination = receiver;
+	nodesTransmissions[transmitter].txTime = (int) arrayGet(flowTimes, flowNumber);
+	nodesTransmissions[transmitter].successRate = 1;
+	nodesTransmissions[transmitter].lastTimeChunkWasCalculated = time;
+	nodesTransmissions[transmitter].startTime = time;
+	nodesTransmissions[transmitter].packetSize = CHUNKSIZE;
+
+	int neighbors = graphGetNeighbors(graph, transmitter); 
+	int * neibor;
+	for (neibor = listBegin(neighbors); neibor; neibor = listNext(neighbors)) {
+		if((int) arrayGet(isNodeAReceiver, * neibor) && getLinkSignal(graph, transmitter, * neibor) > RX_SENSITIVITY){
+			//UPDATE INTERFERENCE IN ALL NODES THAT TRANSMIT TO THE NEIGHBOR
+			updateAffectedTransmissions(graph, nodesTransmissions, transmitterNodes[* neibor].nodes, powerRXByNode, * neibor, time);
+			increasePowerRxAtNode(graph, transmitter, * neibor, powerRXByNode);
+		}
+	}
+
+	//arraySet(isNodeAReceiver, receiver, 1);
+
+	t_list * nodesTransmittingToDst = transmitterNodes[receiver].nodes;
+	listAdd(nodesTransmittingToDst, (int *) (transmitter + 1));
+	//increasePowerRxAtNode(graph, transmitter, receiver, powerRXByNode);
+}
+
+void setTransmissionEnd(t_graph * graph, int transmitter, int receiver, int flowNumber, t_array * flowTimes, t_array * isNodeAReceiver, t_transmission * nodesTransmissions, t_transmitters * transmitterNodes, double * powerRXByNode, int time){
+	printf("Transmission End %d -> %d at time %d\n",transmitter,receiver,time);
+	int neighbors = graphGetNeighbors(graph, transmitter); 
+	int * neibor;
+	for (neibor = listBegin(neighbors); neibor; neibor = listNext(neighbors)) {
+		if((int) arrayGet(isNodeAReceiver, * neibor) && getLinkSignal(graph, transmitter, * neibor) > RX_SENSITIVITY){
+			//UPDATE INTERFERENCE IN ALL NODES THAT TRANSMIT TO THE NEIGHBOR
+			updateAffectedTransmissions(graph, nodesTransmissions, transmitterNodes[* neibor].nodes, powerRXByNode, * neibor, time);
+			decreasePowerRxAtNode(graph, transmitter, * neibor, powerRXByNode);
+		}
+	}
+
+	//arraySet(isNodeAReceiver, receiver, 0);
+	nodesTransmissions[transmitter].ongoing = 0;
+	t_list * nodesTransmittingToDst = transmitterNodes[receiver].nodes;
+	listDel(nodesTransmittingToDst, (int *) (transmitter + 1));
+	//exit(0);
+}
+
 float * getCollisionProbability(t_graph * graph, t_array * paths, t_array * airtimes, t_array * nodeTransmittingSince, t_array * nodeBusySince, t_array * busytimes, long totalTime){
 	float * collisionProbabilities;
 	MALLOC(collisionProbabilities, sizeof(float) * arrayLength(paths));
@@ -554,6 +683,18 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	nodeIsBusy = arrayNew(nodeNumber);
 	for (i = 0; i < nodeNumber; i++) arraySet(nodeIsBusy, i, 0);
 
+	double * powerRXByNode;
+	MALLOC(powerRXByNode, sizeof(double) * nodeNumber);
+	for (i = 0; i < nodeNumber; i++) powerRXByNode[i] = dbmToW(NOISE); //Power received by each node (APs), initialized with Noise
+
+	t_array * isNodeAReceiver;
+	isNodeAReceiver = arrayNew(nodeNumber);
+	for (i = 0; i < nodeNumber; i++) arraySet(isNodeAReceiver, i, 0);
+
+	t_transmission * nodesTransmissions;
+	MALLOC(nodesTransmissions, sizeof(t_transmission) * nodeNumber);
+	memset(nodesTransmissions, 0, nodeNumber * sizeof(t_transmission));
+
 	MALLOC(deliveredPacketsPerFlow, sizeof(float) * numberOfFlows);
 	MALLOC(oldDeliveredPacketsPerFlow, sizeof(float) * numberOfFlows);
 	MALLOC(meanDeliveryPerFlow, sizeof(float) * numberOfFlows);
@@ -619,6 +760,26 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 	backoff = arrayNew(graphSize(graph));
 	arrayClear(backoff);
+
+
+	for (i = 0; i < numberOfFlows; i++) {
+		for (j = 1; j < arrayLength(arrayGet(paths, i)); j++) {
+			int nodeId = (long) arrayGet(arrayGet(paths, i), j);
+			arraySet(isNodeAReceiver, nodeId, 1);
+		}
+	}
+
+
+	t_transmitters * transmitterNodes;
+	
+	MALLOC(transmitterNodes, sizeof(t_transmitters) * nodeNumber);
+	memset(transmitterNodes, 0, nodeNumber * sizeof(t_transmitters));
+	for (i = 0; i < nodeNumber; i++){
+		nodesTransmissions[i].ongoing = 0;
+		if(arrayGet(isNodeAReceiver,i)){
+			transmitterNodes[i].nodes = listNew();
+		}
+	}
 
 	/*
 	 * Compute conflict graph for the input paths.
@@ -820,8 +981,13 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 */
 			listAdd(onTransmissionPackets, newPacket);
 
-			//printf("Node %d transmitting since: %ld\n", nodeId, time);
+			printf("Node %d transmitting since: %ld\n", nodeId, time);
 			arraySet(nodeTransmittingSince, nodeId, (int) time);
+
+			int receiver_node = (int) arrayGet(arrayGet(paths, i), 1);
+			printf("Receiver is Node %d\n",receiver_node);
+
+			setTransmissionStart(graph, nodeId, receiver_node, packet->flow, flowTimes, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 
 			//Cannot generate another packet imediatelly, since the next packet will arrive only at the next Flow Time.
 			///*
@@ -1003,6 +1169,10 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				arraySet(permanentNodeAirTime, nodeId, packetAirTime + (int) arrayGet(permanentNodeAirTime, nodeId));
 				//printf("Node %d Packet Airtime: %d (Total: %d)\n", nodeId, packetAirTime, (int) arrayGet(permanentNodeAirTime, nodeId));
 
+				int receiver_node = (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop);
+				printf("Receiver is Node %d\n",receiver_node);
+				setTransmissionEnd(graph, nodeId, receiver_node, packet->flow, flowTimes, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
+
 				/*
 				 * But did the packet really arrive, or do we need more
 				 * retransmissions?
@@ -1134,7 +1304,6 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				stateAddTransmission(state, simulationConflictNodeIndex(linkIndexBase, packet->flow, -packet->currentHop - 1), packet->ETA, 0, packet->retries, time - packet->waitingSince);
 			}
 		}
-
 
 
 		/* Schedule */	
@@ -1401,8 +1570,12 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			listAdd(onTransmissionPackets, packet);
 			listDelCurrent(waitingNodes);
 			
-			//printf("Node %d transmitting since: %ld\n", node, time);
+			printf("Node %d transmitting since: %ld\n", node, time);
 			arraySet(nodeTransmittingSince, node, (int) time);
+
+			int receiver_node = (int) arrayGet(path, -packet->currentHop);
+			printf("Receiver is Node %d\n",receiver_node);
+			setTransmissionStart(graph, node, receiver_node, packet->flow, flowTimes, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 
 
 			/*
