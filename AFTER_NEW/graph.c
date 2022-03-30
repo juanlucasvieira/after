@@ -40,7 +40,6 @@ void graphAddLink(t_graph * graph, int src, int dst, float cost) {
 #ifndef USE_SIGNAL_METRIC
 		if(cost > COST_LIMIT) cost = COST_LIMIT;
 #endif
-		t_weight w = (t_weight) GRAPH_MULTIPLIER * cost;
 		graph->adj[src][dst] = (t_weight) GRAPH_MULTIPLIER * cost;
 		listAdd(graph->neighborhood[src], node);
 	}
@@ -129,7 +128,7 @@ void graphReenableAll(t_graph * graph) {
 	for (i = 0; i < graph->numberOfNodes; i++) {
 		if(setSize(graph->neighborDisabled[i]) > 0){
 			t_list * disabledElements = setGetElements(graph->neighborDisabled[i]);
-			for (int disabledNeighbor = listBegin(disabledElements); disabledNeighbor; disabledNeighbor = listNext(disabledElements)) {
+			for (int disabledNeighbor = (long) listBegin(disabledElements); disabledNeighbor; disabledNeighbor = (long) listNext(disabledElements)) {
 				//printf("Adding neighbor %d on node %d\n", disabledNeighbor - 1, i);
 				int * node;
 				MALLOC(node, sizeof(int));
