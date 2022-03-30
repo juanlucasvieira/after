@@ -475,10 +475,10 @@ float * getCollisionProbability(t_graph * graph, t_array * paths, t_array * airt
 		arrayClear(auxNeighbA);
 		int * neighbor;
 		//printf("A Neighbors: ");
-		arraySet(auxNeighbA, a, 1);
+		arraySet(auxNeighbA, a, (void *) (long) 1);
 		for (neighbor = listBegin(neighborsA); neighbor; neighbor = listNext(neighborsA)) {
 			if (!graphCheckLinkConflict(graph, a, * neighbor)) continue; //Neighbors must conflict directly
-			arraySet(auxNeighbA, * neighbor, 1);
+			arraySet(auxNeighbA, * neighbor, (void *) (long) 1);
 			//printf("%d, ", * neighbor);
 		}
 		//printf("\n");
@@ -490,7 +490,7 @@ float * getCollisionProbability(t_graph * graph, t_array * paths, t_array * airt
 				//printf("%d, ", * neighbor);
 
 				int nghbrAirTimeExtraInterval = 0;
-				if((int) arrayGet(nodeTransmittingSince, * neighbor) > 0 && (int) arrayGet(nodeTransmittingSince, * neighbor) != totalTime){
+				if((long) arrayGet(nodeTransmittingSince, * neighbor) > 0 && (long) arrayGet(nodeTransmittingSince, * neighbor) != totalTime){
 					nghbrAirTimeExtraInterval = totalTime - (long) arrayGet(nodeTransmittingSince, * neighbor);
 					printf("Neighbor %d has a ongoing transmission! Time=%ld TransmittingSince=%ld TotalAirTime=%ld\n", * neighbor, totalTime, (long) arrayGet(nodeTransmittingSince, * neighbor), (long) arrayGet(airtimes, * neighbor));
 				}
@@ -505,14 +505,14 @@ float * getCollisionProbability(t_graph * graph, t_array * paths, t_array * airt
 		}
 		//printf("\n");
 
-		if((int) arrayGet(nodeTransmittingSince, a) > 0 && (int) arrayGet(nodeTransmittingSince, a) != totalTime){
+		if((long) arrayGet(nodeTransmittingSince, a) > 0 && (long) arrayGet(nodeTransmittingSince, a) != totalTime){
 			int nodeAirTimeExtraInterval = totalTime - (long) arrayGet(nodeTransmittingSince, a);
 			airTimeA += (nodeAirTimeExtraInterval / (float) totalTime);
 			//printf("Node %d has a ongoing transmission! Time=%ld TransmittingSince=%ld TotalAirTime=%ld\n", a, totalTime, (long) arrayGet(nodeTransmittingSince, a), (long) arrayGet(airtimes, a));
 		}
 
 		long nodeBusyTimeExtraInterval = 0;
-		if((int) arrayGet(nodeBusySince, b) > 0 && (int) arrayGet(nodeBusySince, b) != totalTime){ //The node is still detecting the medium as busy, we need to count the time that it has been detecting the medium as busy until now.
+		if((long) arrayGet(nodeBusySince, b) > 0 && (long) arrayGet(nodeBusySince, b) != totalTime){ //The node is still detecting the medium as busy, we need to count the time that it has been detecting the medium as busy until now.
 			nodeBusyTimeExtraInterval = totalTime - (long) arrayGet(nodeBusySince, b);
 			//printf("Node %d is detecting medium as busy! Time=%ld BusySince=%ld TotalBusyTime=%ld\n", b, totalTime, (long) arrayGet(nodeBusySince, b), (long) arrayGet(busytimes,b));
 		}
@@ -614,7 +614,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	float * collisionProbPerFlow;
 
 	nodeTransmittingSince = arrayNew(nodeNumber);
-	for (i = 0; i < nodeNumber; i++) arraySet(nodeTransmittingSince, i, -1);
+	for (i = 0; i < nodeNumber; i++) arraySet(nodeTransmittingSince, i, (void *) (long) -1);
 
 	permanentNodeAirTime = arrayNew(nodeNumber);
 	for (i = 0; i < nodeNumber; i++) arraySet(permanentNodeAirTime, i, 0);
@@ -623,7 +623,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	for (i = 0; i < nodeNumber; i++) arraySet(permanentNodeBusyTime, i, 0);
 
 	nodeBusySince = arrayNew(nodeNumber);
-	for (i = 0; i < nodeNumber; i++) arraySet(nodeBusySince, i, -1);
+	for (i = 0; i < nodeNumber; i++) arraySet(nodeBusySince, i, (void *) (long) -1);
 
 	nodeIsBusy = arrayNew(nodeNumber);
 	for (i = 0; i < nodeNumber; i++) arraySet(nodeIsBusy, i, 0);
@@ -710,7 +710,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	for (i = 0; i < numberOfFlows; i++) {
 		for (j = 1; j < arrayLength(arrayGet(paths, i)); j++) {
 			int nodeId = (long) arrayGet(arrayGet(paths, i), j);
-			arraySet(isNodeAReceiver, nodeId, 1);
+			arraySet(isNodeAReceiver, nodeId, (void *) (long) 1);
 		}
 	}
 
@@ -906,8 +906,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			for (nodep = listBegin(neighbors); nodep; nodep = listNext(neighbors)) {
 				if(graphCheckLinkConflict(graph, nodeId, * nodep)){
 					//printf("%d, ", * nodep);
-					if((int) arrayGet(nodeIsBusy, * nodep) == 0){ //If the node is the first to block nodep, count the initial blockage time.
-						arraySet(nodeBusySince, * nodep, (int) time);
+					if((long) arrayGet(nodeIsBusy, * nodep) == 0){ //If the node is the first to block nodep, count the initial blockage time.
+						arraySet(nodeBusySince, * nodep, (void *) (long) time);
 					}
 					arrayInc(nodeIsBusy, * nodep);
 				}
@@ -926,11 +926,11 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 */
 			listAdd(onTransmissionPackets, newPacket);
 
-			printf("Node %d transmitting since: %ld\n", nodeId, time);
-			arraySet(nodeTransmittingSince, nodeId, (int) time);
+			//printf("Node %d transmitting since: %ld\n", nodeId, time);
+			arraySet(nodeTransmittingSince, nodeId, (void *) (long) time);
 
-			int receiver_node = (int) arrayGet(arrayGet(paths, i), 1);
-			printf("Receiver is Node %d\n",receiver_node);
+			int receiver_node = (long) arrayGet(arrayGet(paths, i), 1);
+			//printf("Receiver is Node %d\n",receiver_node);
 
 			setTransmissionStart(graph, nodeId, receiver_node, newPacket->flow, flowTimes, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 
@@ -1083,14 +1083,14 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 					if(graphCheckLinkConflict(graph, nodeId, * nodep)){
 						//printf("%d, ", * nodep);
 						arrayDec(nodeIsBusy, * nodep);
-						if((int) arrayGet(nodeIsBusy, * nodep) == 0){ //The nodep is not blocked by any other node.
-							int nodeBusyTime = (int) time - (int) arrayGet(nodeBusySince, * nodep);
+						if((long) arrayGet(nodeIsBusy, * nodep) == 0){ //The nodep is not blocked by any other node.
+							int nodeBusyTime = (long) time - (long) arrayGet(nodeBusySince, * nodep);
 							if (nodeBusyTime < 0){
 								printf("Error! Node Idle Time Negative!");
 								exit(0);
 							}
 							arraySet(permanentNodeBusyTime, * nodep, nodeBusyTime + arrayGet(permanentNodeBusyTime, * nodep));
-							arraySet(nodeBusySince, * nodep, -1);
+							arraySet(nodeBusySince, * nodep, (void *) (long) -1);
 							//printf("Node %d is not idle anymore. IdleTime: %ld (Total:%ld)\n", * nodep, nodeBusyTime, arrayGet(permanentNodeIdleTime, * nodep));
 						}
 					}
@@ -1099,23 +1099,23 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 				
 				
-				int txSince = (int) arrayGet(nodeTransmittingSince, nodeId);
+				int txSince = (long) arrayGet(nodeTransmittingSince, nodeId);
 				int packetAirTime = time - txSince;
 
-				arraySet(nodeTransmittingSince, nodeId, -1);
+				arraySet(nodeTransmittingSince, nodeId, (void *) (long) -1);
 				if (packetAirTime < 0){
 					printf("Error! Packet Airtime Negative!");
 					exit(0);
 				}
-				if(packetAirTime + (int) arrayGet(permanentNodeAirTime, nodeId) > time){
+				if(packetAirTime + (long) arrayGet(permanentNodeAirTime, nodeId) > time){
 					printf("Error! Packet Airtime is greater than simulation time!!");
 					exit(0);
 				}
-				arraySet(permanentNodeAirTime, nodeId, packetAirTime + (int) arrayGet(permanentNodeAirTime, nodeId));
+				arraySet(permanentNodeAirTime, nodeId, (void *) (long) (packetAirTime + (long) arrayGet(permanentNodeAirTime, nodeId)));
 				//printf("Node %d Packet Airtime: %d (Total: %d)\n", nodeId, packetAirTime, (int) arrayGet(permanentNodeAirTime, nodeId));
 
 				int receiver_node = (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop);
-				printf("Receiver is Node %d\n",receiver_node);
+				//printf("Receiver is Node %d\n",receiver_node);
 				setTransmissionEnd(graph, nodeId, receiver_node, packet->flow, flowTimes, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 
 				/*
@@ -1476,8 +1476,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			for (nodep = listBegin(neighbors); nodep; nodep = listNext(neighbors)) {
 				if(graphCheckLinkConflict(graph, node, * nodep)){
 					//printf("%d, ", * nodep);
-					if((int) arrayGet(nodeIsBusy, * nodep) == 0){ //If the node is the first to block nodep, count the initial blockage time.
-						arraySet(nodeBusySince, * nodep, (int) time); //Set since when the node is blocked due to a busy medium detection.
+					if((long) arrayGet(nodeIsBusy, * nodep) == 0){ //If the node is the first to block nodep, count the initial blockage time.
+						arraySet(nodeBusySince, * nodep, (void *) (long) time); //Set since when the node is blocked due to a busy medium detection.
 					}
 					arrayInc(nodeIsBusy, * nodep);
 				}
@@ -1510,11 +1510,11 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			listAdd(onTransmissionPackets, packet);
 			listDelCurrent(waitingNodes);
 			
-			printf("Node %d transmitting since: %ld\n", node, time);
-			arraySet(nodeTransmittingSince, node, (int) time);
+			//printf("Node %d transmitting since: %ld\n", node, time);
+			arraySet(nodeTransmittingSince, node, (void *) (long) time);
 
-			int receiver_node = (int) arrayGet(path, -packet->currentHop);
-			printf("Receiver is Node %d\n",receiver_node);
+			int receiver_node = (long) arrayGet(path, -packet->currentHop);
+			//printf("Receiver is Node %d\n",receiver_node);
 			setTransmissionStart(graph, node, receiver_node, packet->flow, flowTimes, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 
 
