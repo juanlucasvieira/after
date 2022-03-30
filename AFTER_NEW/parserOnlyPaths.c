@@ -186,7 +186,7 @@ t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** 
 	int end = 0;
 	int n_nodes = 0;
 	int * destNode;
-	int * staNode, * apNode;
+	int * staNode;
 	struct {
 
 		int linkHead;
@@ -508,20 +508,14 @@ t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** 
 
 					if(expect_channel){
 						expect_channel = 0;
-						arraySet(ap_tuple, 0, atoi(secToken));
+						arraySet(ap_tuple, 0, (void *) (long) atoi(secToken));
 					} else {
 						expect_channel = 1;
-						arraySet(ap_tuple, 1, atoi(secToken));
+						arraySet(ap_tuple, 1, (void *) (long) atoi(secToken));
 						t_array * ap_channel = arrayNew(arrayLength(ap_tuple));
 						arrayCopy(ap_channel, ap_tuple);
 						listAdd(* aps, ap_channel);
 					}
-
-					/*
-					MALLOC(apNode, sizeof(int));
-					* apNode = atoi(secToken);
-					listAdd(* aps, apNode);
-					*/
 
 					state = 9;
 					break ;
