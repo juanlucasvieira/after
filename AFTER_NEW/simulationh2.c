@@ -150,7 +150,7 @@ double getLinkSuccessProbability(t_graph * graph, int packetsize, int src, int d
 	double linearSNR =  pow (10.0, (snrDB) / 10.0);
 	double successRate = GetSuccessRate(linearSNR, packetsize, ErpOfdmRate54Mbps);
 	if (successRate < 0 || successRate > 1) {
-		printf("Error! Success Rate has a invalid value: %ld (Params: Signal=%ld, ChunkSize=%ld, Src=%d, Dst=%d)\n", successRate, signal, packetsize, src, dst);
+		printf("Error! Success Rate has a invalid value: %f (Params: Signal=%f, ChunkSize=%d, Src=%d, Dst=%d)\n", successRate, signal, packetsize, src, dst);
 		exit(1);
 	}
 	return successRate;
@@ -166,7 +166,7 @@ double getLinkSuccessProbabilityWithInterference(t_graph * graph, double noisePl
 	double linearSNR =  pow (10.0, (snrDB) / 10.0);
 	double successRate = GetSuccessRate(linearSNR, packetsize, ErpOfdmRate54Mbps);
 	if (successRate < 0 || successRate > 1) {
-		printf("Error! Success Rate has a invalid value: %ld (Params: Signal=%ld, ChunkSize=%ld, Src=%d, Dst=%d)\n", successRate, signal, packetsize, src, dst);
+		printf("Error! Success Rate has a invalid value: %f (Params: Signal=%f, ChunkSize=%d, Src=%d, Dst=%d)\n", successRate, signal, packetsize, src, dst);
 		exit(1);
 	}
 	return successRate;
@@ -550,12 +550,14 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	t_weight time, oldTime, delta, oldDelta;
 	int i, j, k;
 	int * link;
-	double deliveredPackets, oldDeliveredPackets;
+	double deliveredPackets;
+	//double oldDeliveredPackets;
 	int slots;
 	int numberOfFlows;
 	long node, lastNode, node2;
 	int * nodep;
-	float meanInterval, oldMeanInterval, meanTime, meanDelivery;
+	float meanTime;
+	//float meanInterval, oldMeanInterval, meanDelivery;
 	t_queues * queues;
 	int lookAhead = 1;
 	int maxDeliveredPerFlow = 100;
@@ -573,7 +575,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	double * backoffUnit;
 	unsigned char * numberOfRetries;
 	int numberOfLinks = 0;
-	double successProb1, successProb2;
+	//double successProb1, successProb2;
 	t_weight targetTime = TIME_INFINITY;
 	t_list * activeNodes;
 	t_array * scheduleFlowTime;
@@ -585,8 +587,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	t_return * r;
 
 	float * deliveredPacketsPerFlow, * oldDeliveredPacketsPerFlow, * meanDeliveryPerFlow, 
-		  * meanIntervalPerFlow, * oldMeanIntervalPerFlow, * meanSentPerFlow, * oldSentPacketsPerFlow, * meanDelayFlows, * oldDelayFlows;
-
+		 * oldMeanIntervalPerFlow, * meanSentPerFlow, * oldSentPacketsPerFlow, * meanDelayFlows, * oldDelayFlows;
+	//float * meanIntervalPerFlow;
 
 	numberOfFlows = arrayLength(paths);
 
@@ -1358,7 +1360,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				if((unsigned long) arrayGet(deliveredPacketsFlows, packet->flow) == 0){
 					long total_delivered = (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow) / (float) GRAPH_MULTIPLIER;
 					if (total_delivered > 0){
-						float interval = packet->waitingSince / total_delivered;
+						//float interval = packet->waitingSince / total_delivered;
 						if(time / total_delivered > packet->waitingSince / total_delivered * 100) {
 							//printf("Flow %d starved!\n",packet->flow);
 							//printf("Delivered: ");
@@ -1456,7 +1458,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			/*
 			 * If we got here, the link is not blocked in any way. Transmit the packet.
 			 */
-			
+
 			path = arrayGet(paths, packet->flow);
 
 			/*
@@ -1871,8 +1873,8 @@ printf("meanInterval = %f\n", meanInterval);
 					*/
 //printf("DeliveredPackets = %f, deliveredPacketsBetweenStates = %f\n", deliveredPackets, deliveredPacketsBetweenStates);
 				}
-				else 
-					meanInterval = TIME_INFINITY;
+				//else 
+				//	meanInterval = TIME_INFINITY;
 				stateFree(state);
 				free(state);
 				stateFree(oldState);
