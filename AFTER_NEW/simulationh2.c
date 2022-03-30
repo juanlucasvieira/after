@@ -384,10 +384,10 @@ void decreasePowerRxAtNode(t_graph * graph, int transmitter, int receiver, doubl
 }
 
 void updateAffectedTransmissions(t_graph * graph, t_transmission * transmissions, t_list * nodesTransmittingToThisDst, double * powerInNode, int destination, t_weight time){
-	for (int transmitter = (int) listBegin(nodesTransmittingToThisDst); transmitter; transmitter = (int) listNext(nodesTransmittingToThisDst)) {
+	for (int transmitter = (long) listBegin(nodesTransmittingToThisDst); transmitter; transmitter = (long) listNext(nodesTransmittingToThisDst)) {
 		int transmitterId = transmitter - 1;
 		int isOngoing = transmissions[transmitterId].ongoing;
-		if(transmissions[transmitterId].ongoing){
+		if(isOngoing){
 			if(time - transmissions[transmitterId].lastTimeChunkWasCalculated > 0){
 				int chunkSize = calculateNumberOfBitsTransmitted(transmissions[transmitterId].lastTimeChunkWasCalculated, time, transmissions[transmitterId].packetSize, transmissions[transmitterId].txTime);
 				double noisePlusInterference = powerInNode[destination] - getLinkSignalInWatts(graph, transmitterId, destination);
@@ -405,7 +405,7 @@ void setTransmissionStart(t_graph * graph, int transmitter, int receiver, int fl
 	printf("Transmission Start %d -> %d at time %d\n",transmitter,receiver,time);
 	nodesTransmissions[transmitter].ongoing = 1;
 	nodesTransmissions[transmitter].destination = receiver;
-	nodesTransmissions[transmitter].txTime = (int) arrayGet(flowTimes, flowNumber);
+	nodesTransmissions[transmitter].txTime = (long) arrayGet(flowTimes, flowNumber);
 	nodesTransmissions[transmitter].successRate = 1;
 	nodesTransmissions[transmitter].lastTimeChunkWasCalculated = time;
 	nodesTransmissions[transmitter].startTime = time;
@@ -414,7 +414,7 @@ void setTransmissionStart(t_graph * graph, int transmitter, int receiver, int fl
 	t_list * neighbors = graphGetNeighbors(graph, transmitter); 
 	int * neibor;
 	for (neibor = listBegin(neighbors); neibor; neibor = listNext(neighbors)) {
-		if((int) arrayGet(isNodeAReceiver, * neibor) && getLinkSignal(graph, transmitter, * neibor) > RX_SENSITIVITY){
+		if((long) arrayGet(isNodeAReceiver, * neibor) && getLinkSignal(graph, transmitter, * neibor) > RX_SENSITIVITY){
 			//UPDATE INTERFERENCE IN ALL NODES THAT TRANSMIT TO THE NEIGHBOR
 			updateAffectedTransmissions(graph, nodesTransmissions, transmitterNodes[* neibor].nodes, powerRXByNode, * neibor, time);
 			increasePowerRxAtNode(graph, transmitter, * neibor, powerRXByNode);
@@ -433,7 +433,7 @@ void setTransmissionEnd(t_graph * graph, int transmitter, int receiver, int flow
 	t_list * neighbors = graphGetNeighbors(graph, transmitter); 
 	int * neibor;
 	for (neibor = listBegin(neighbors); neibor; neibor = listNext(neighbors)) {
-		if((int) arrayGet(isNodeAReceiver, * neibor) && getLinkSignal(graph, transmitter, * neibor) > RX_SENSITIVITY){
+		if((long) arrayGet(isNodeAReceiver, * neibor) && getLinkSignal(graph, transmitter, * neibor) > RX_SENSITIVITY){
 			//UPDATE INTERFERENCE IN ALL NODES THAT TRANSMIT TO THE NEIGHBOR
 			updateAffectedTransmissions(graph, nodesTransmissions, transmitterNodes[* neibor].nodes, powerRXByNode, * neibor, time);
 			decreasePowerRxAtNode(graph, transmitter, * neibor, powerRXByNode);
