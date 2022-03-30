@@ -250,63 +250,6 @@ t_list * queuesNodeQueue(t_queues * queues, int node) {
 	return(queues->localQueue[node].packets);
 }
 
-/*
- * TODO: this function assumes that:
- * 1) Only deterministic coding is possible, meaning only two packets can 
- * be coded together.
- * This condition can be overcome by inserting a heavier processing.
- */
-t_packet * queuesFindCodingPartner(t_graph * graph, t_queues * queues, t_packet * packet, t_array * paths, int node,
-									t_array * blockedLinks, t_array * priorityBlockedLinks, 
-									int * linkIndexBase,
-									double * successProb1,
-									double * successProb2) {
-return(NULL);
-	t_packet * p;
-	t_list * nodeQueue;
-	unsigned long prevHopP1, prevHopP2, nextHopP1, nextHopP2;
-//printf("Trying to find coding partner at node %d\n", node);
-	if (packet->currentHop == 0) return(NULL);
-//printf("Current hop is not 0. Continuing...\n");
-	prevHopP1 = (unsigned long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop - 1);
-	nextHopP1 = (unsigned long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop + 1);
-
-	nodeQueue = queues->localQueue[node].packets;
-	for (p = listBegin(nodeQueue); p; p = listNext(nodeQueue)) {
-//printf("Evaluating packet %p\n", p);
-		if (p == packet) continue ;
-
-//printf("Not equal to current packet\n");
-		if (p->currentHop == 0) continue ;
-//printf("Not in its first hop\n");
-
-		prevHopP2 = (unsigned long) arrayGet(arrayGet(paths, p->flow), p->currentHop - 1);
-		if (prevHopP2 != nextHopP1)
-			* successProb1 = sqrt(getLinkSuccessProb(graph, prevHopP2, nextHopP1));
-		else
-			* successProb1 = 1;
-		if (* successProb1 < 0.8) continue ;
-		//printf("Previous hop match 1\n");
-
-		nextHopP2 = (unsigned long) arrayGet(arrayGet(paths, p->flow), p->currentHop + 1);
-		if (prevHopP1 != nextHopP2)
-			* successProb2 = sqrt(getLinkSuccessProb(graph, prevHopP1, nextHopP2));
-		else
-			* successProb2 = 1;
-		if (* successProb2 < 0.8) continue ;
-
-		if (arrayGet(blockedLinks, simulationConflictNodeIndex(linkIndexBase, p->flow, p->currentHop))) continue ;
-//printf("Packet is not blocked\n");
-
-		if (arrayGet(priorityBlockedLinks, simulationConflictNodeIndex(linkIndexBase, p->flow, p->currentHop))) continue ;
-//printf("Packet is not priority blocked\n");
-
-		return(p);
-	}
-
-	return(NULL);
-}
-
 t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIndexBase) {
 
 	t_graph * conflict;
@@ -600,7 +543,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	t_list * neighbors, * nodeQueue;
 	t_list * waitingNodes, * onTransmissionPackets;
 	t_array * blockedLinks, * priorityBlockedLinks, * priorityBlockedNodes;
-	t_packet * newPacket, * packet, * codedPacket, * otherPacket;
+	t_packet * newPacket, * packet, * otherPacket;
 	t_state * oldState, * state;
 	t_stateStorage * stateStorage;
 	t_array * deliveredPacketsFlows;
@@ -1512,15 +1455,10 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 			/*
 			 * If we got here, the link is not blocked in any way. Transmit the packet.
-			 * See if there is a coding partner.
 			 */
+			
 			path = arrayGet(paths, packet->flow);
-			/*
-			codedPacket = queuesFindCodingPartner(graph, queues, packet, paths,
-					(unsigned long) arrayGet(path, packet->currentHop),
-					blockedLinks, priorityBlockedLinks, linkIndexBase,
-					& successProb1, & successProb2);
-			*/
+
 			/*
 			 * Block links.
 			 */
