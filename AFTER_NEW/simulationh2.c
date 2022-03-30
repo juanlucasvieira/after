@@ -429,8 +429,8 @@ void setTransmissionStart(t_graph * graph, int transmitter, int receiver, int fl
 }
 
 void setTransmissionEnd(t_graph * graph, int transmitter, int receiver, int flowNumber, t_array * flowTimes, t_array * isNodeAReceiver, t_transmission * nodesTransmissions, t_transmitters * transmitterNodes, double * powerRXByNode, int time){
-	printf("Transmission End %d -> %d at time %d\n",transmitter,receiver,time);
-	int neighbors = graphGetNeighbors(graph, transmitter); 
+	//printf("Transmission End %d -> %d at time %d\n",transmitter,receiver,time);
+	t_list * neighbors = graphGetNeighbors(graph, transmitter); 
 	int * neibor;
 	for (neibor = listBegin(neighbors); neibor; neibor = listNext(neighbors)) {
 		if((int) arrayGet(isNodeAReceiver, * neibor) && getLinkSignal(graph, transmitter, * neibor) > RX_SENSITIVITY){
