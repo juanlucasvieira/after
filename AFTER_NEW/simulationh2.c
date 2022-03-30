@@ -930,7 +930,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			int receiver_node = (int) arrayGet(arrayGet(paths, i), 1);
 			printf("Receiver is Node %d\n",receiver_node);
 
-			setTransmissionStart(graph, nodeId, receiver_node, packet->flow, flowTimes, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
+			setTransmissionStart(graph, nodeId, receiver_node, newPacket->flow, flowTimes, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 
 			//Cannot generate another packet imediatelly, since the next packet will arrive only at the next Flow Time.
 			///*
