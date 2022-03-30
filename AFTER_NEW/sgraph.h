@@ -16,15 +16,15 @@
 	//typedef uint64_t t_weight;
 	#define GRAPH_INFINITY	UINT64_MAX
         #ifdef __LP64__
-                #define WEIGHT_FORMAT   "%lu"
+                #define S_GRAPH_WEIGHT_FORMAT   "%lu"
         #else
-                #define WEIGHT_FORMAT   "%llu"
+                #define S_GRAPH_WEIGHT_FORMAT   "%llu"
         #endif
 	#define S_GRAPH_MULTIPLIER 1000000
 #else
 	typedef float t_weight;
 	#define GRAPH_INFINITY	INFINITY
-	#define WEIGHT_FORMAT	"%.2f"
+	#define S_GRAPH_WEIGHT_FORMAT	"%.2f"
 	#define S_GRAPH_MULTIPLIER 1.0
 #endif
 
@@ -49,8 +49,6 @@ t_sgraph * sGraphNew(t_array * staArray);
 void sGraphAddLink(t_sgraph * graph, int src, int dst);
 void sGraphRemoveLink(t_sgraph * graph, int src, int dst);
 t_list * sGraphGetNeighbors(t_sgraph * graph, int nodeIndex);
-void sGraphSetAirtimeSum(t_sgraph * graph, int sta, int value);
-int sGraphGetAirtimeSum(t_sgraph * graph, int sta);
 int sGraphGetStaID(t_sgraph * graph, int sta_index);
 int sGraphGetCurrentAssociation(t_sgraph * graph, int sta_index);
 int sGraphGetCurrentChannel(t_sgraph * graph, int sta_index);

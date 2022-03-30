@@ -42,19 +42,17 @@ t_sgraph * sGraphNew(t_array * staArray) {
 
 void sGraphAddLink(t_sgraph * graph, int sta_src, int sta_dst) {
 
-	listAdd(graph->neighborhood[sta_src], sta_dst);
+	listAdd(graph->neighborhood[sta_src], (int *) (sta_dst + 1));
 
-	//MALLOC(node2, sizeof(int));
-	//* node2 = sta_src;
-	listAdd(graph->neighborhood[sta_dst], sta_src);
+	listAdd(graph->neighborhood[sta_dst], (int *) (sta_src + 1));
 }
 
 void sGraphRemoveLink(t_sgraph * graph, int sta_src, int sta_dst) {
 	//int * node1;
 	//int * node2;
 
-	listDel(graph->neighborhood[sta_src], sta_dst);
-	listDel(graph->neighborhood[sta_dst], sta_src);
+	listDel(graph->neighborhood[sta_src], (int *) (sta_dst + 1));
+	listDel(graph->neighborhood[sta_dst], (int *) (sta_src + 1));
 }
 
 t_list * sGraphGetNeighbors(t_sgraph * graph, int nodeIndex) {
@@ -70,9 +68,9 @@ t_list * sGraphGetNeighbors(t_sgraph * graph, int nodeIndex) {
 //}
 
 void sGraphMarkConflictArray(t_array * conflictArray, t_sgraph * graph, int nodeIndex) {
-	arraySet(conflictArray, nodeIndex, 1);
+	arraySet(conflictArray, nodeIndex, (void *) (long) 1);
 	t_list * neighbors = graph->neighborhood[nodeIndex];
-	for (int neighbor = (int) listBegin(neighbors); neighbor; neighbor = (int) listNext(neighbors)) {
+	for (int neighbor = (long) listBegin(neighbors); neighbor; neighbor = (long) listNext(neighbors)) {
 		if (arrayGet(conflictArray, neighbor - 1) == 0){
 			sGraphMarkConflictArray(conflictArray, graph, neighbor - 1);
 		}
@@ -80,7 +78,7 @@ void sGraphMarkConflictArray(t_array * conflictArray, t_sgraph * graph, int node
 }
 
 int sGraphGetStaID(t_sgraph * graph, int sta_index){
-	return arrayGet(graph->staArray, sta_index);
+	return (int) (long) arrayGet(graph->staArray, sta_index);
 }
 
 int sGraphGetCurrentAssociation(t_sgraph * graph, int sta_index){
@@ -89,45 +87,6 @@ int sGraphGetCurrentAssociation(t_sgraph * graph, int sta_index){
 
 int sGraphGetCurrentChannel(t_sgraph * graph, int sta_index){
 	return graph->channelVector[sta_index];
-}
-
-void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_index, int ap, int channel, t_link_params *** linksParams){
-
-	int staId = arrayGet(graph->staArray, sta_index);
-	int previously_associated = graph->associationVector[sta_index];
-	if(previously_associated >= 0){
-		float previous_airtime = linksParams[staId][previously_associated]->airtime;
-		
-		//int * neighbor;
-		for (int neighbor = (int) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (int) listNext(graph->neighborhood[sta_index])) {
-			int neighborIndex = neighbor - 1;
-			//printf("Neighbor DEL %d\n", arrayGet(graph->staArray,neighborIndex));
-			graph->airtimeSum[neighborIndex] = graph->airtimeSum[neighborIndex] - previous_airtime;
-			
-			listDel(graph->neighborhood[neighborIndex], (int *) (sta_index + 1));
-		}
-
-		listFree(graph->neighborhood[sta_index]); // Access with STA Index + 1 since Stas are stored with Index + 1 in neighbor list
-		graph->neighborhood[sta_index] = listNew();
-	}
-	graph->associationVector[sta_index] = ap;
-	graph->channelVector[sta_index] = channel;
-
-	checkConflictingLinks(topoGraph, graph, sta_index); //Check Conflicts
-
-	float new_airtime = linksParams[staId][ap]->airtime;
-	float airtimesSum = 0;
-	for (int neighbor = (int) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (int) listNext(graph->neighborhood[sta_index])) {
-		
-		//int aux = (int) neighbor;
-		int neighborIndex = neighbor - 1;
-		//printf("Neighbor SUM %d\n", arrayGet(graph->staArray,neighborIndex));
-		graph->airtimeSum[neighborIndex] = graph->airtimeSum[neighborIndex] + new_airtime; 	//Add airtime to new neighbors.
-		airtimesSum += linksParams[(int) arrayGet(graph->staArray,neighborIndex)][graph->associationVector[neighborIndex]]->airtime;
-	}
-
-	graph->airtimeSum[sta_index] = airtimesSum + linksParams[staId][ap]->airtime;
-	//printf("Assoc. %d -> %d, ATS: %f\n", staId, ap, graph->airtimeSum[sta_index]);
 }
 
 int checkConflict(t_graph * graph, int headL1, int tailL1, int headL2, int tailL2){
@@ -158,8 +117,8 @@ void checkConflictingLinks(t_graph * topoGraph, t_sgraph * graph, int staOfInter
 			int ap1 = graph->associationVector[staOfInterest];
 			int ap2 = graph->associationVector[sta2];
 			if(ap2 >= 0){
-				int staOfInterestId = (int) arrayGet(graph->staArray,staOfInterest);
-				int sta2Id = (int) arrayGet(graph->staArray,sta2);
+				int staOfInterestId = (long) arrayGet(graph->staArray,staOfInterest);
+				int sta2Id = (long) arrayGet(graph->staArray,sta2);
 				if(checkConflict(topoGraph, staOfInterestId, ap1, sta2Id, ap2)){
 					//printf("STA %d conflicts with STA %d\n", staOfInterestId, sta2Id);
 					//int * sta2P;
@@ -180,13 +139,48 @@ void checkConflictingLinks(t_graph * topoGraph, t_sgraph * graph, int staOfInter
 	}
 }
 
-int sGraphGetAirtimeSum(t_sgraph * graph, int sta_index){
-	return arrayGet(graph->airtimeSum, sta_index);
+void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_index, int ap, int channel, t_link_params *** linksParams){
+
+	int staId = (long) arrayGet(graph->staArray, sta_index);
+	int previously_associated = graph->associationVector[sta_index];
+	if(previously_associated >= 0){
+		float previous_airtime = linksParams[staId][previously_associated]->airtime;
+		
+		//int * neighbor;
+		for (int neighbor = (long) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (long) listNext(graph->neighborhood[sta_index])) {
+			int neighborIndex = neighbor - 1;
+			//printf("Neighbor DEL %d\n", arrayGet(graph->staArray,neighborIndex));
+			graph->airtimeSum[neighborIndex] = graph->airtimeSum[neighborIndex] - previous_airtime;
+			
+			listDel(graph->neighborhood[neighborIndex], (int *) (sta_index + 1));
+		}
+
+		listFree(graph->neighborhood[sta_index]); // Access with STA Index + 1 since Stas are stored with Index + 1 in neighbor list
+		graph->neighborhood[sta_index] = listNew();
+	}
+	graph->associationVector[sta_index] = ap;
+	graph->channelVector[sta_index] = channel;
+
+	checkConflictingLinks(topoGraph, graph, sta_index); //Check Conflicts
+
+	float new_airtime = linksParams[staId][ap]->airtime;
+	float airtimesSum = 0;
+	for (int neighbor = (long) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (long) listNext(graph->neighborhood[sta_index])) {
+		
+		//int aux = (int) neighbor;
+		int neighborIndex = neighbor - 1;
+		//printf("Neighbor SUM %d\n", arrayGet(graph->staArray,neighborIndex));
+		graph->airtimeSum[neighborIndex] = graph->airtimeSum[neighborIndex] + new_airtime; 	//Add airtime to new neighbors.
+		airtimesSum += linksParams[(long) arrayGet(graph->staArray,neighborIndex)][graph->associationVector[neighborIndex]]->airtime;
+	}
+
+	graph->airtimeSum[sta_index] = airtimesSum + linksParams[staId][ap]->airtime;
+	//printf("Assoc. %d -> %d, ATS: %f\n", staId, ap, graph->airtimeSum[sta_index]);
 }
 
 float sGraphGetSTAExpectedThroughput(t_sgraph * graph, int sta_index, t_link_params *** linksParams){
 	if (graph->airtimeSum[sta_index] >= 0) {
-		int staId = arrayGet(graph->staArray,sta_index);
+		int staId = (long) arrayGet(graph->staArray,sta_index);
 		float airtimeSum = graph->airtimeSum[sta_index] * S_GRAPH_MULTIPLIER;
 		int ap = graph->associationVector[sta_index];
 		float z = linksParams[staId][ap]->zvalue;
@@ -201,11 +195,6 @@ void sGraphPrintExpectedThroughput(t_sgraph * graph, t_link_params *** linksPara
 	for(int i=0; i < graph->numberOfNodes; i++){
 		sGraphGetSTAExpectedThroughput(graph, i, linksParams);
 	}
-}
-
-void sGraphSetAirtimeSum(t_sgraph * graph, int sta, int value){
-
-	arraySet(graph->airtimeSum, sta, value);
 }
 
 int sGraphSize(t_sgraph * graph) {
@@ -228,15 +217,12 @@ void sGraphFree(t_sgraph * graph) {
 
 void sGraphPrint(t_sgraph * graph) {
 
-	int i, j;
-	int * neighbor;
-
 	printf("Neighborhood:\n\n");
-	for (i = 0; i < graph->numberOfNodes; i++) {
+	for (int i = 0; i < graph->numberOfNodes; i++) {
 		printf("%d : ", i);
-		for (neighbor = listBegin(graphGetNeighbors(graph, i)); neighbor; neighbor = listNext(graphGetNeighbors(graph, i))) {
-
-			printf(" %d,", * neighbor);
+		for (int neighbor = (long) listBegin(graph->neighborhood[i]); neighbor; neighbor = (long) listNext(graph->neighborhood[i])) {
+			int neighborId = neighbor - 1;
+			printf(" %d,", neighborId);
 		}
 		printf("\n");
 	}
