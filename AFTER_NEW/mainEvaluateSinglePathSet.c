@@ -468,10 +468,10 @@ int partition(float * a, int * b, int l, int u) { // B is the array of AP IDs
 	i=l;
 	j=u+1;
 	do {
-		do
+		do {
 		i++;
-		//while(a[i] < v && i<=u); //Ascending order
-		while(a[i] > v && i<=u); //Descending order
+		//while(i<=u && a[i] < v); //Ascending order
+		} while(i<=u && a[i] > v); //Descending order
 		do
 		j--;
 		//while(v < a[j]);
