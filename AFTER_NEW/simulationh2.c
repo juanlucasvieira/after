@@ -805,7 +805,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 		MALLOC(newPacket, sizeof(t_packet));
 		arrayInc(idPacketFlows, i);
-		newPacket->id = arrayGet(idPacketFlows, i);
+		newPacket->id = (long) arrayGet(idPacketFlows, i);
 		newPacket->initialTime = time;
 		newPacket->flow = i;
 		newPacket->deliveryProbability = 1.0;
@@ -1135,7 +1135,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 					packet->currentHop--;
 //					packet->ETA = (((32 * (1 << packet->retries) - 1) / 2.0) * slotTime / txTime) * GRAPH_MULTIPLIER;
 					packet->ETA = ((backoffUnit[simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop)] * 
-							(1 << packet->retries)) * slotTime / ((int) arrayGet(frameTxDurations,packet->flow)/1000000.0)) * GRAPH_MULTIPLIER;
+							(1 << packet->retries)) * slotTime / ((long) arrayGet(frameTxDurations,packet->flow)/1000000.0)) * GRAPH_MULTIPLIER;
 					packet->waitingSince = time;
 
 					listAdd(waitingNodes, (void *) (((long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop)) + 1));
@@ -1159,7 +1159,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 //						otherPacket->ETA = 0.025833333 * GRAPH_MULTIPLIER; // First backoff: 15.5 slots.
 						otherPacket->ETA = (backoffUnit[simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop)] * 
-								slotTime / ((int) arrayGet(frameTxDurations,otherPacket->flow)/1000000.0)) * GRAPH_MULTIPLIER; // First backoff.
+								slotTime / ((long) arrayGet(frameTxDurations,otherPacket->flow)/1000000.0)) * GRAPH_MULTIPLIER; // First backoff.
 						otherPacket->waitingSince = time;
 						otherPacket->retries = 0;
 						otherPacket->maxRetries = numberOfRetries[simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop)];
@@ -1183,7 +1183,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 						 * free the packet.
 						 */
 						//arrayInc(permanentDeliveredPacketsFlows, packet->flow);
-						arraySet(permanentDeliveredPacketsFlows, packet->flow, ((long) (packet->deliveryProbability * GRAPH_MULTIPLIER)) + ((long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
+						arraySet(permanentDeliveredPacketsFlows, packet->flow, (void *) ((long) (packet->deliveryProbability * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
 
 						//printf("Packet of Flow %d delivered with probability %f. (Total Delivered:%f)\n", packet->flow, packet->deliveryProbability, ((long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)) / (float) GRAPH_MULTIPLIER);
 
@@ -1224,7 +1224,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 							 */
 //							otherPacket->ETA = 0.025833333 * GRAPH_MULTIPLIER; // First backoff: 15.5 slots.
 							otherPacket->ETA = (backoffUnit[simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop)] 
-									* slotTime / ((int) arrayGet(frameTxDurations,packet->flow)/1000000.0)) * GRAPH_MULTIPLIER; // First backoff.
+									* slotTime / ((long) arrayGet(frameTxDurations,packet->flow)/1000000.0)) * GRAPH_MULTIPLIER; // First backoff.
 							otherPacket->waitingSince = time;
 							otherPacket->retries = 0;
 							otherPacket->maxRetries = numberOfRetries[simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop)];
@@ -1259,7 +1259,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				arrayInc(idPacketFlows, i); 
 		
 				MALLOC(newPacket, sizeof(t_packet));
-				newPacket->id = arrayGet(idPacketFlows, i); 
+				newPacket->id = (long) arrayGet(idPacketFlows, i); 
 				newPacket->initialTime = time;
 				newPacket->currentHop = 0;
 				newPacket->flow = i;
