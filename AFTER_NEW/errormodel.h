@@ -20,7 +20,7 @@ typedef struct {
 	int channelWidth;
     int constelationSize;
     CodeRate_t codeRate;
-    int dataRate
+    int dataRate;
 } t_80211mode;
 
 double YansGetChunkSuccessRate (double snr, int nbits, int channelWidth, int constelationSize, CodeRate_t codeRate, int dataRate);

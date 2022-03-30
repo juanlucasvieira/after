@@ -52,7 +52,7 @@ double binomialDist(int k, double p, int n) {
 
 //Based on Eq. 12
 double calculatePd(double ber, u_int d){
-    double pd;
+    double pd = 0;
     if ((d % 2) == 0){ //d value is even
         for (int i = d/2 + 1; i < d; i++) {
             pd += binomialDist (i, ber, d);
@@ -72,12 +72,14 @@ double calculateQamBer(double snir, u_int32_t signalSpread, u_int64_t phyRate, i
     double x = erfc(sqrt((1.5 * log2 (m) * EbNo) / ((double) m - 1.0)));     // Eq. 8
     double p = ((1.0 - 1.0 / sqrt (m)) * x);                   // Eq. 7
     double z = 1 - pow ((1 - p), 2);                           // Based on NS3-code (slightly different from Eq. 6)
-    double ber = z / log2 (m);                                          
+    double ber = z / log2 (m);
+    return ber;                                          
 }
 
 double calculateBpskBer(double snir, u_int32_t signalSpread, u_int64_t phyRate){
     double EbNo = snir * signalSpread / phyRate;                  // Eq. 9
     double ber = 0.5 * erfc ( sqrt (EbNo) );                        // Eq. 5
+    return ber;
 }
 
 double getFecBpskBer(double snr, int nbits, u_int32_t signalSpread, u_int64_t phyRate, int constelationSize, t_decodingparams * params){
@@ -109,6 +111,7 @@ double getCodeRateValue(CodeRate_t cr){
         case CR_5_6:
             return 5/6.0;
     }
+    return 0;
 }
 
 double YansGetChunkSuccessRate (double snr, int nbits, int channelWidth, int constelationSize, CodeRate_t codeRate, int dataRate){
@@ -129,17 +132,8 @@ double GetChunkSuccessRate (double snr, int nbits, t_80211mode * mode){
     return YansGetChunkSuccessRate(snr, nbits, mode->channelWidth, mode->constelationSize, mode->codeRate, mode->dataRate);
 }
 
-double GetSuccessRate(double snr, int nbits, int modeId){
-    t_80211mode * mode;
-    MALLOC(mode, sizeof(t_80211mode));
-    get80211Mode(mode, modeId);
-    double success = GetChunkSuccessRate(snr, nbits, mode);
-    free(mode);
-    return success;
-}
-
 void get80211Mode(t_80211mode * mode, int modeId){
-    if(modeId = ErpOfdmRate54Mbps){
+    if(modeId == ErpOfdmRate54Mbps){
         mode->channelWidth = 20;
         mode->constelationSize = 64;
         mode->codeRate = CR_3_4;
@@ -150,3 +144,13 @@ void get80211Mode(t_80211mode * mode, int modeId){
     }
     return;
 }
+
+double GetSuccessRate(double snr, int nbits, int modeId){
+    t_80211mode * mode;
+    MALLOC(mode, sizeof(t_80211mode));
+    get80211Mode(mode, modeId);
+    double success = GetChunkSuccessRate(snr, nbits, mode);
+    free(mode);
+    return success;
+}
+
