@@ -241,6 +241,7 @@ float getGenerationRate(int flow, t_array * packetSizes, t_array * txDurations, 
 	int flowTime = arrayGet(flowTimes, flow);
 	float rate = ((float) packetSize/(float) (flowTime * txDuration)) * (float) GRAPH_MULTIPLIER;
 	//printf("Flow %d Generation Rate: %f", flow, rate);
+	return rate;
 }
 
 float getExpectedThroughputLimitedByGenerationRate(int flow, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, t_sgraph * sgraph, t_link_params *** linksParameters){
