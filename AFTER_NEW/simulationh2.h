@@ -27,6 +27,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIndexBase);
 
+int simulationConflictNodeIndex(int * linkIndexBase, int pathIndex, int linkIndex);
+
 double getLinkSuccessProbability(t_graph * graph, int packetsize, int src, int dst);
 
 #endif

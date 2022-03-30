@@ -491,7 +491,7 @@ float * getCollisionProbability(t_graph * graph, t_array * paths, t_array * airt
 
 				int nghbrAirTimeExtraInterval = 0;
 				if((int) arrayGet(nodeTransmittingSince, * neighbor) > 0 && (int) arrayGet(nodeTransmittingSince, * neighbor) != totalTime){
-					int nghbrAirTimeExtraInterval = totalTime - (long) arrayGet(nodeTransmittingSince, * neighbor);
+					nghbrAirTimeExtraInterval = totalTime - (long) arrayGet(nodeTransmittingSince, * neighbor);
 					printf("Neighbor %d has a ongoing transmission! Time=%ld TransmittingSince=%ld TotalAirTime=%ld\n", * neighbor, totalTime, (long) arrayGet(nodeTransmittingSince, * neighbor), (long) arrayGet(airtimes, * neighbor));
 				}
 
@@ -513,7 +513,7 @@ float * getCollisionProbability(t_graph * graph, t_array * paths, t_array * airt
 
 		long nodeBusyTimeExtraInterval = 0;
 		if((int) arrayGet(nodeBusySince, b) > 0 && (int) arrayGet(nodeBusySince, b) != totalTime){ //The node is still detecting the medium as busy, we need to count the time that it has been detecting the medium as busy until now.
-			int nodeBusyTimeExtraInterval = totalTime - (long) arrayGet(nodeBusySince, b);
+			nodeBusyTimeExtraInterval = totalTime - (long) arrayGet(nodeBusySince, b);
 			//printf("Node %d is detecting medium as busy! Time=%ld BusySince=%ld TotalBusyTime=%ld\n", b, totalTime, (long) arrayGet(nodeBusySince, b), (long) arrayGet(busytimes,b));
 		}
 		
