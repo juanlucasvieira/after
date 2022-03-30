@@ -1254,7 +1254,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 		/* Schedule */	
 		// printf("Time %ld, OldDelta %ld\n", time, oldDelta);
 		for (i = 0; i < numberOfFlows; i++) {
-			scheduleTime = (int) arrayGet(scheduleFlowTime,i) - (int) oldDelta;
+			scheduleTime = (long) arrayGet(scheduleFlowTime,i) - (long) oldDelta;
 			if(scheduleTime <= 0){
 				arrayInc(idPacketFlows, i); 
 		
@@ -1283,9 +1283,9 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 					listAdd(waitingNodes, (void *) (((long) arrayGet(arrayGet(paths, newPacket->flow), newPacket->currentHop)) + 1));
 					stateAddTransmission(state, simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop), otherPacket->ETA, 1, otherPacket->retries, time - otherPacket->waitingSince);
 				}
-				arraySet(scheduleFlowTime,i,arrayGet(flowTimes, i));	
+				arraySet(scheduleFlowTime,i, arrayGet(flowTimes, i));	
 			} else {
-				arraySet(scheduleFlowTime,i, scheduleTime);
+				arraySet(scheduleFlowTime,i, (void *) (long) scheduleTime);
 			}
 			
 			if(delta > arrayGet(scheduleFlowTime,i)){
