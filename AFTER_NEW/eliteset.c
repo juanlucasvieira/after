@@ -3,20 +3,20 @@
 #include "array.h"
 
 long getCombinationHash(t_array * combination, int apArraySize){
-	unsigned long sum = (int) arrayGet(arrayGet(combination,0),1);
+	unsigned long sum = (long) arrayGet(arrayGet(combination,0),1);
 	int base = apArraySize;
 	for (int f = 0; f < arrayLength(combination); f++) {
-		sum = sum * base + (int) arrayGet(arrayGet(combination,f),1);
+		sum = sum * base + (long) arrayGet(arrayGet(combination,f),1);
 	}
 	return sum;
 }
 
 int checkSameCombination(t_array * c1, t_array * c2){
 	for (int f = 0; f < arrayLength(c1); f++) {
-		if((int) arrayGet(arrayGet(c1,f),1) != (int) arrayGet(arrayGet(c2,f),1)){
+		if((long) arrayGet(arrayGet(c1,f),1) != (long) arrayGet(arrayGet(c2,f),1)){
 			return 0;
 		}
-		if((int) arrayGet(arrayGet(c1,f),0) != (int) arrayGet(arrayGet(c2,f),0)){
+		if((long) arrayGet(arrayGet(c1,f),0) != (long) arrayGet(arrayGet(c2,f),0)){
 			return 0;
 		}
 	}
@@ -26,6 +26,7 @@ int checkSameCombination(t_array * c1, t_array * c2){
 t_eliteSetValueEntry * eliteSetValueEntryNew(){
 	t_eliteSetValueEntry * entry;
 	MALLOC(entry, sizeof(t_eliteSetValueEntry));
+	return entry;
 }
 
 t_eliteSet * eliteSetNew(int maxSize, int hashSize){
