@@ -369,8 +369,17 @@ int getFlowByNode(t_array * paths, int node){
 }
 
 int calculateNumberOfBitsTransmitted(int initialTime, int currentTime, int packetSize, int packetTxTime){
+	double txTimeInSeconds = packetTxTime / (double) 1000000; //Convert Packet Tx Time from microsecond to second
+	double simTime = (double) txTimeInSeconds / GRAPH_MULTIPLIER; //Get SimTime
+	double txTimeInSimTime = txTimeInSeconds / simTime; //Convert Packet Tx Time from second to simulation time
 	int elapsed = currentTime - initialTime;
-	return (elapsed / packetTxTime) * packetSize;
+	printf("txTimeInSeconds=%.10f simTime=%.10f txTimeInSimTime=%.2f elapsed=%d\n", txTimeInSeconds, simTime, txTimeInSimTime, elapsed);
+	int chunkSize = (elapsed / txTimeInSimTime) * packetSize;
+	if (chunkSize > packetSize){
+		printf("Error! Calculated chunk size is greater than packet size! (Chunk=%d vs Packet=%d)\n", chunkSize, packetSize);
+		exit(1);
+	}
+	return chunkSize;
 }
 
 void increasePowerRxAtNode(t_graph * graph, int transmitter, int receiver, double * powerRXByNode){
@@ -401,11 +410,11 @@ void updateAffectedTransmissions(t_graph * graph, t_transmission * transmissions
 	}
 }
 
-void setTransmissionStart(t_graph * graph, int transmitter, int receiver, int flowNumber, t_array * flowTimes, t_array * isNodeAReceiver, t_transmission * nodesTransmissions, t_transmitters * transmitterNodes, double * powerRXByNode, int time){
+void setTransmissionStart(t_graph * graph, int transmitter, int receiver, int flowNumber, t_array * txTimes, t_array * isNodeAReceiver, t_transmission * nodesTransmissions, t_transmitters * transmitterNodes, double * powerRXByNode, int time){
 	printf("Transmission Start %d -> %d at time %d\n",transmitter,receiver,time);
 	nodesTransmissions[transmitter].ongoing = 1;
 	nodesTransmissions[transmitter].destination = receiver;
-	nodesTransmissions[transmitter].txTime = (long) arrayGet(flowTimes, flowNumber);
+	nodesTransmissions[transmitter].txTime = (long) arrayGet(txTimes, flowNumber);
 	nodesTransmissions[transmitter].successRate = 1;
 	nodesTransmissions[transmitter].lastTimeChunkWasCalculated = time;
 	nodesTransmissions[transmitter].startTime = time;
@@ -667,7 +676,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	flowsPerNode = arrayNew(graphSize(graph));
 	arrayClear(flowsPerNode);
 	for (i = 0; i < numberOfFlows; i++) {
-		// printf("Flow %d - FlowTime=%d FrameTxDuration=%d ms\n" , i, (int) arrayGet(flowTimes, i), (int) arrayGet(frameTxDurations, i));
+		//printf("Flow %d - FlowTime=%d FrameTxDuration=%d us\n" , i, (int) arrayGet(flowTimes, i), (int) arrayGet(frameTxDurations, i));
 		arraySet(scheduleFlowTime,i,arrayGet(flowTimes, i));
 
 		node = (long) arrayGet(arrayGet(paths, i), 0);
@@ -932,7 +941,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			int receiver_node = (long) arrayGet(arrayGet(paths, i), 1);
 			//printf("Receiver is Node %d\n",receiver_node);
 
-			setTransmissionStart(graph, nodeId, receiver_node, newPacket->flow, flowTimes, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
+			setTransmissionStart(graph, nodeId, receiver_node, newPacket->flow, frameTxDurations, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 
 			//Cannot generate another packet imediatelly, since the next packet will arrive only at the next Flow Time.
 			///*
@@ -1515,7 +1524,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 			int receiver_node = (long) arrayGet(path, -packet->currentHop);
 			//printf("Receiver is Node %d\n",receiver_node);
-			setTransmissionStart(graph, node, receiver_node, packet->flow, flowTimes, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
+			setTransmissionStart(graph, node, receiver_node, packet->flow, frameTxDurations, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 
 
 			/*
