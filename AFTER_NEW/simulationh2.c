@@ -424,12 +424,12 @@ void setTransmissionStart(t_graph * graph, int transmitter, int receiver, int fl
 	//arraySet(isNodeAReceiver, receiver, 1);
 
 	t_list * nodesTransmittingToDst = transmitterNodes[receiver].nodes;
-	listAdd(nodesTransmittingToDst, (int *) (transmitter + 1));
+	listAdd(nodesTransmittingToDst, (void *) (long) (transmitter + 1));
 	//increasePowerRxAtNode(graph, transmitter, receiver, powerRXByNode);
 }
 
 void setTransmissionEnd(t_graph * graph, int transmitter, int receiver, int flowNumber, t_array * flowTimes, t_array * isNodeAReceiver, t_transmission * nodesTransmissions, t_transmitters * transmitterNodes, double * powerRXByNode, int time){
-	//printf("Transmission End %d -> %d at time %d\n",transmitter,receiver,time);
+	printf("Transmission End %d -> %d at time %d\n",transmitter,receiver,time);
 	t_list * neighbors = graphGetNeighbors(graph, transmitter); 
 	int * neibor;
 	for (neibor = listBegin(neighbors); neibor; neibor = listNext(neighbors)) {
@@ -443,7 +443,7 @@ void setTransmissionEnd(t_graph * graph, int transmitter, int receiver, int flow
 	//arraySet(isNodeAReceiver, receiver, 0);
 	nodesTransmissions[transmitter].ongoing = 0;
 	t_list * nodesTransmittingToDst = transmitterNodes[receiver].nodes;
-	listDel(nodesTransmittingToDst, (int *) (transmitter + 1));
+	listDel(nodesTransmittingToDst, (void *) (long) (transmitter + 1));
 	//exit(0);
 }
 

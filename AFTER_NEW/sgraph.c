@@ -42,17 +42,17 @@ t_sgraph * sGraphNew(t_array * staArray) {
 
 void sGraphAddLink(t_sgraph * graph, int sta_src, int sta_dst) {
 
-	listAdd(graph->neighborhood[sta_src], (int *) (sta_dst + 1));
+	listAdd(graph->neighborhood[sta_src], (void *) (long) (sta_dst + 1));
 
-	listAdd(graph->neighborhood[sta_dst], (int *) (sta_src + 1));
+	listAdd(graph->neighborhood[sta_dst], (void *) (long) (sta_src + 1));
 }
 
 void sGraphRemoveLink(t_sgraph * graph, int sta_src, int sta_dst) {
 	//int * node1;
 	//int * node2;
 
-	listDel(graph->neighborhood[sta_src], (int *) (sta_dst + 1));
-	listDel(graph->neighborhood[sta_dst], (int *) (sta_src + 1));
+	listDel(graph->neighborhood[sta_src], (void *) (long) (sta_dst + 1));
+	listDel(graph->neighborhood[sta_dst], (void *) (long) (sta_src + 1));
 }
 
 t_list * sGraphGetNeighbors(t_sgraph * graph, int nodeIndex) {
@@ -130,9 +130,9 @@ void checkConflictingLinks(t_graph * topoGraph, t_sgraph * graph, int staOfInter
 					//listAdd(graph->neighborhood[staOfInterest], sta2P); //(int *) sta2  //TODO: ADD STA + 1 in LIST, RECOVER STA - 1
 					//listAdd(graph->neighborhood[sta2], staOfIntP);
 					//printf("%d LIST ADD: %d\n", arrayGet(graph->staArray,staOfInterest), arrayGet(graph->staArray,sta2));
-					listAdd(graph->neighborhood[staOfInterest], (int *) (sta2 + 1)); //Adds STA Index + 1 to avoid conflicting with zero pointer.
+					listAdd(graph->neighborhood[staOfInterest], (void *) (long) (sta2 + 1)); //Adds STA Index + 1 to avoid conflicting with zero pointer.
 					//printf("%d LIST ADD: %d\n", arrayGet(graph->staArray,sta2), arrayGet(graph->staArray,staOfInterest));
-					listAdd(graph->neighborhood[sta2], (int *) (staOfInterest + 1));
+					listAdd(graph->neighborhood[sta2], (void *) (long) (staOfInterest + 1));
 				}
 			}
 		}
@@ -152,7 +152,7 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 			//printf("Neighbor DEL %d\n", arrayGet(graph->staArray,neighborIndex));
 			graph->airtimeSum[neighborIndex] = graph->airtimeSum[neighborIndex] - previous_airtime;
 			
-			listDel(graph->neighborhood[neighborIndex], (int *) (sta_index + 1));
+			listDel(graph->neighborhood[neighborIndex], (void *) (long) (sta_index + 1));
 		}
 
 		listFree(graph->neighborhood[sta_index]); // Access with STA Index + 1 since Stas are stored with Index + 1 in neighbor list

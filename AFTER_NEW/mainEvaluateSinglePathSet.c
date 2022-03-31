@@ -521,7 +521,7 @@ void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combinati
 	t_sgraph * sGraph = sGraphNew(staArray);
 	t_list * unprocessed_stas = listNew();
 	for (int j = 0; j < arrayLength(combination); j++) {
-		listAdd(unprocessed_stas, (int *) (j + 1));
+		listAdd(unprocessed_stas, (void *) (long) (j + 1));
 		updateSTAAssociation(topoGraph, sGraph, combination, j, linksParameters, packetSizes, txDurations);
 	}
 
@@ -535,7 +535,7 @@ void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combinati
 		runPartialSimulation(simulationResult, topoGraph, combination, packetSizes, txDurations, flowTimes, conflicting_associations, verbose); //CALL AFTER FOR NEW CONFLICTING SET
 		for (int j = 0; j < arrayLength(conflicting_associations); j++) {
 			if((long) arrayGet(conflicting_associations,j) == 1) {
-				listDel(unprocessed_stas, (int *) (j + 1));
+				listDel(unprocessed_stas, (void *) (long) (j + 1));
 			}
 		}
 		arrayClear(conflicting_associations);
@@ -614,7 +614,7 @@ double * alternativeGreedyRandomizedHeuristicLocalSearchComparison(float * withL
 	
 	t_list * unallocated_stas = listNew(); // S set
 	for (int j = 0; j < arrayLength(staArray); j++) {
-		listAdd(unallocated_stas, (int *) (j + 1)); //Initialize list with all stations
+		listAdd(unallocated_stas, (void *) (long) (j + 1)); //Initialize list with all stations
 	}
 
 	double time_spent_to_build_solution = 0;
@@ -741,7 +741,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 	
 	t_list * unallocated_stas = listNew(); // S set
 	for (int j = 0; j < arrayLength(staArray); j++) {
-		listAdd(unallocated_stas, (int *) (j + 1)); //Initialize list with all stations
+		listAdd(unallocated_stas, (void *) (long) (j + 1)); //Initialize list with all stations
 	}
 
 	float * results;
@@ -844,7 +844,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 	t_list * unprocessed_stas = listNew(); // S set
 	//t_array * combination = arrayNew(arrayLength(staArray));
 	for (int j = 0; j < arrayLength(staArray); j++) {
-		listAdd(unprocessed_stas, (int *) (j + 1)); // Initialize list with all stations
+		listAdd(unprocessed_stas, (void *) (long) (j + 1)); // Initialize list with all stations
 		int sta = sGraphGetStaID(sgraph, j);
 		int ap = sGraphGetCurrentAssociation(sgraph, j);
 		int channel = sGraphGetCurrentChannel(sgraph, j);
@@ -882,7 +882,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 		runPartialSimulation(simulationResult, topoGraph, combination, packetSizes, txDurations, flowTimes, conflicting_associations, verbose); //CALL AFTER FOR NEW CONFLICTING SET
 		for (int j = 0; j < arrayLength(conflicting_associations); j++) {
 			if((long) arrayGet(conflicting_associations,j) == 1) {
-				listDel(unprocessed_stas, (int *) (j + 1));
+				listDel(unprocessed_stas, (void *) (long) (j + 1));
 			}
 		}
 		arrayClear(conflicting_associations);
