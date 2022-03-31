@@ -1283,13 +1283,13 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 					listAdd(waitingNodes, (void *) (((long) arrayGet(arrayGet(paths, newPacket->flow), newPacket->currentHop)) + 1));
 					stateAddTransmission(state, simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop), otherPacket->ETA, 1, otherPacket->retries, time - otherPacket->waitingSince);
 				}
-				arraySet(scheduleFlowTime,i, arrayGet(flowTimes, i));	
+				arraySet(scheduleFlowTime, i, arrayGet(flowTimes, i));	
 			} else {
-				arraySet(scheduleFlowTime,i, (void *) (long) scheduleTime);
+				arraySet(scheduleFlowTime, i, (void *) (long) scheduleTime);
 			}
-			
-			if(delta > arrayGet(scheduleFlowTime,i)){
-				delta = arrayGet(scheduleFlowTime,i);
+
+			if(delta > (unsigned long) arrayGet(scheduleFlowTime,i)){
+				delta = (unsigned long) arrayGet(scheduleFlowTime,i);
 				//printf("2.delta %d\n", delta);
 			}	
 		}
