@@ -390,18 +390,18 @@ int checkWhichLinkHasChanged(t_array * prev_combination, t_array * combination){
 
 char * concatString(char * str1, char * str2){
 	char * filename;
-	int max_size = sizeof(char) * 128;
-	MALLOC(filename, max_size);
-	if (max_size < strlen(str1) + 1 ) {
-        printf(stderr, "Name '%s' is too long\n", str1);
-        return NULL;
+	int max_char =  128;
+	MALLOC(filename, sizeof(char) * max_char);
+	if (max_char < strlen(str1) + 1 ) {
+        printf("Concat String error: Name '%s' is too long\n", str1);
+        exit(1);
     }
-	strncpy(filename, str1, max_size);
-	if (max_size < (strlen(filename) + strlen(str2) + 1) ) {
-        fprintf(stderr, "Final size of filename is too long!\n");
-        return NULL;
+	strncpy(filename, str1, sizeof(char) * max_char);
+	if (max_char < (strlen(filename) + strlen(str2) + 1) ) {
+        printf("Concat String error: Final size of filename is too long!\n");
+        exit(1);
     }
-	strncat(filename, str2, (max_size - strlen(filename)));
+	strncat(filename, str2, sizeof(char) * (max_char - strlen(filename)));
 	//printf("Concatenated: %s\n", filename);
 	return filename;
 }
