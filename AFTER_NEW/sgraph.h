@@ -14,7 +14,7 @@
 
 #ifdef USE_INT_WEIGHT
 	//typedef uint64_t t_weight;
-	#define GRAPH_INFINITY	UINT64_MAX
+	//#define GRAPH_INFINITY	UINT64_MAX
         #ifdef __LP64__
                 #define S_GRAPH_WEIGHT_FORMAT   "%lu"
         #else
@@ -23,7 +23,7 @@
 	#define S_GRAPH_MULTIPLIER 1000000
 #else
 	typedef float t_weight;
-	#define GRAPH_INFINITY	INFINITY
+	//#define GRAPH_INFINITY	INFINITY
 	#define S_GRAPH_WEIGHT_FORMAT	"%.2f"
 	#define S_GRAPH_MULTIPLIER 1.0
 #endif

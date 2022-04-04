@@ -21,6 +21,7 @@
 			#endif
 		#define GRAPH_MULTIPLIER 10000
 		#define COST_LIMIT -100 * GRAPH_MULTIPLIER
+		#define GRAPH_INFINITY INT64_MAX
 	#else
 		typedef uint64_t t_weight;
 		#define GRAPH_WORST_WEIGHT	UINT64_MAX
@@ -31,8 +32,8 @@
 			#endif
 		#define GRAPH_MULTIPLIER 10000
 		#define COST_LIMIT 100000000000
+		#define GRAPH_INFINITY UINT64_MAX
 	#endif
-	#define GRAPH_INFINITY UINT64_MAX
 #else
 	typedef float t_weight;
 	#define GRAPH_WORST_WEIGHT	INFINITY

@@ -4,8 +4,11 @@
 #include "graph.h"
 #include "array.h"
 
-#define TIME_INFINITY UINT64_MAX
-
+#ifdef USE_SIGNAL_METRIC
+    #define TIME_INFINITY INT64_MAX //Considerar trocar para INT32 as estruturas de tempo
+#else
+    #define TIME_INFINITY UINT64_MAX
+#endif
 typedef struct {
         float * packetDeliveredBetweenStates;
         float * packetSentBetweenStates;
