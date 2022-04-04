@@ -13,7 +13,6 @@
 #include "state.h"
 #include "sgraph.h"
 #include "parserOnlyPaths.h"
-#include "prefixTree.h"
 #include "list.h"
 #include "array.h"
 #include "simulationh2.h"
@@ -21,8 +20,9 @@
 #include "float.h"
 #include "eliteset.h"
 
-#include "heuristics.h"
-#include "dijkstra.h"
+//#include "heuristics.h"
+//#include "dijkstra.h"
+//#include "prefixTree.h"
 
 //#include "evaluateSimulationAux.h"
 //#include "evaluateSimulationAuxB.h"
