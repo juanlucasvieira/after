@@ -162,8 +162,8 @@ double getLinkSuccessProbability(t_graph * graph, int packetsize, int src, int d
 double getLinkSuccessProbabilityWithInterference(t_graph * graph, double noisePlusInterference, int packetsize, int src, int dst){
 #ifdef USE_SIGNAL_METRIC
 	double signal = graphGetCost(graph, src, dst) / (double) GRAPH_MULTIPLIER;
-	double snrDB = signal - NOISE;
-	double linearSNR =  pow (10.0, (snrDB) / 10.0);
+	double snirDB = signal - noisePlusInterference;
+	double linearSNR =  pow (10.0, (snirDB) / 10.0);
 	double successRate = GetSuccessRate(linearSNR, packetsize, ErpOfdmRate54Mbps);
 	if (successRate < 0 || successRate > 1) {
 		printf("Error! Success Rate has a invalid value: %f (Params: Signal=%f, ChunkSize=%d, Src=%d, Dst=%d)\n", successRate, signal, packetsize, src, dst);
