@@ -619,6 +619,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	for (i = 0; i < numberOfFlows; i++) arraySet(permanentSentPacketsFlows, i, 0);
 
 	int nodeNumber = graphSize(graph);
+
+#ifdef USE_COLLISION
 	t_array * permanentNodeAirTime, * permanentNodeBusyTime, * nodeTransmittingSince, * nodeBusySince, * nodeIsBusy;
 	float * collisionProbPerFlow;
 
@@ -636,6 +638,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 	nodeIsBusy = arrayNew(nodeNumber);
 	for (i = 0; i < nodeNumber; i++) arraySet(nodeIsBusy, i, 0);
+#endif
 
 	double * powerRXByNode;
 	MALLOC(powerRXByNode, sizeof(double) * nodeNumber);
@@ -910,6 +913,8 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			}
 
 			int nodeId = (long) arrayGet(arrayGet(paths, i), 0);
+
+#ifdef USE_COLLISION
 			//printf("Node %d transmitting blocking nodes: ", nodeId);
 			neighbors = graphGetNeighbors(graph, nodeId); //Transmittion directly blocked! (Different from conflict graph!)
 			for (nodep = listBegin(neighbors); nodep; nodep = listNext(neighbors)) {
@@ -922,6 +927,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				}
 			}
 			//printf("\n");
+#endif
 
 			/*
 			 * Add the transmission information to the current state.
@@ -935,8 +941,10 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 */
 			listAdd(onTransmissionPackets, newPacket);
 
+#ifdef USE_COLLISION
 			//printf("Node %d transmitting since: %ld\n", nodeId, time);
 			arraySet(nodeTransmittingSince, nodeId, (void *) (long) time);
+#endif
 
 			int receiver_node = (long) arrayGet(arrayGet(paths, i), 1);
 			//printf("Receiver is Node %d\n",receiver_node);
@@ -1086,6 +1094,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 				//printf("Node %d finished transmission at: %ld\n", nodeId, time);
 
+#ifdef USE_COLLISION
 				neighbors = graphGetNeighbors(graph, nodeId);
 				//printf("Node %d TX END unblocking nodes: ", nodeId);
 				for (nodep = listBegin(neighbors); nodep; nodep = listNext(neighbors)) {
@@ -1105,9 +1114,9 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 					}
 				}
 				//printf("\n");
-
+#endif
 				
-				
+#ifdef USE_COLLISION			
 				int txSince = (long) arrayGet(nodeTransmittingSince, nodeId);
 				int packetAirTime = time - txSince;
 
@@ -1122,6 +1131,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				}
 				arraySet(permanentNodeAirTime, nodeId, (void *) (long) (packetAirTime + (long) arrayGet(permanentNodeAirTime, nodeId)));
 				//printf("Node %d Packet Airtime: %d (Total: %d)\n", nodeId, packetAirTime, (int) arrayGet(permanentNodeAirTime, nodeId));
+#endif
 
 				int receiver_node = (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop);
 				//printf("Receiver is Node %d\n",receiver_node);
@@ -1480,6 +1490,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				arrayInc(blockedLinks, * link);
 			}
 
+#ifdef USE_COLLISION
 			//printf("Node %d transmitting blocking nodes: ", node);
 			neighbors = graphGetNeighbors(graph, node); //Transmission directly blocked! (Different from conflict graph!)
 			for (nodep = listBegin(neighbors); nodep; nodep = listNext(neighbors)) {
@@ -1492,6 +1503,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				}
 			}
 			//printf("\n");
+#endif
 
 			/*
 			 * Packet is going to be transmitted. Check if this is the first link
@@ -1518,9 +1530,11 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 */
 			listAdd(onTransmissionPackets, packet);
 			listDelCurrent(waitingNodes);
-			
+
+#ifdef USE_COLLISION			
 			//printf("Node %d transmitting since: %ld\n", node, time);
 			arraySet(nodeTransmittingSince, node, (void *) (long) time);
+#endif
 
 			int receiver_node = (long) arrayGet(path, -packet->currentHop);
 			//printf("Receiver is Node %d\n",receiver_node);
@@ -1655,7 +1669,6 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			if(flowStarved){
 
 #ifdef USE_COLLISION
-
 				collisionProbPerFlow = getCollisionProbability(graph, paths, permanentNodeAirTime, nodeTransmittingSince, nodeBusySince, permanentNodeBusyTime, time);
 #endif
 
@@ -1762,7 +1775,6 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 //printf("Search for cycle timed-out\n");
 
 #ifdef USE_COLLISION
-
 						collisionProbPerFlow = getCollisionProbability(graph, paths, permanentNodeAirTime, nodeTransmittingSince, nodeBusySince, permanentNodeBusyTime, time);
 #endif
 
@@ -1920,6 +1932,7 @@ printf("meanInterval = %f\n", meanInterval);
 	free(meanDelayFlows);
 	free(oldDelayFlows);
 	
+#ifdef USE_COLLISION
 	arrayFree(permanentNodeAirTime);
 	free(permanentNodeAirTime);
 	arrayFree(permanentNodeBusyTime);
@@ -1931,6 +1944,7 @@ printf("meanInterval = %f\n", meanInterval);
 	arrayFree(nodeIsBusy);
 	free(nodeIsBusy);
 	free(collisionProbPerFlow);
+#endif
 
 	arrayFree(permanentDeliveredPacketsFlows);
 	free(permanentDeliveredPacketsFlows);
