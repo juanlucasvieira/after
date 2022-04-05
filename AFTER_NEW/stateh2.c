@@ -202,35 +202,35 @@ unsigned long stateComputeHash(t_state * state) {
 
 	for (i = 0; i < state->entries; i++) {
 
-		data = & (state->transmissionBitmap[i]);
+		data = (unsigned char *) & (state->transmissionBitmap[i]); // (unsigned char *)
 		for (j = 0; j < sizeof(unsigned long); j++)
 			crc = table[data[j] ^ ((crc >> 16) & 0xff)] ^ (crc << 8);
 	}
 
 	for (i = 0; i < state->entries; i++) {
 
-		data = & (state->backoffBitmap[i]);
+		data = (unsigned char *) & (state->backoffBitmap[i]);
 		for (j = 0; j < sizeof(unsigned long); j++)
 			crc = table[data[j] ^ ((crc >> 16) & 0xff)] ^ (crc << 8);
 	}
 
 	for (i = 0; i < 2 * state->entries; i++) {
 
-		data = & (state->retries[i]);
+		data = (unsigned char *) & (state->retries[i]);
 		for (j = 0; j < sizeof(unsigned long); j++)
 			crc = table[data[j] ^ ((crc >> 16) & 0xff)] ^ (crc << 8);
 	}
 
 	for (i = 0; i < state->slots; i++) {
 
-		data = & (state->times[i]);
+		data = (unsigned char *) & (state->times[i]);
 		for (j = 0; j < sizeof(t_weight); j++)
 			crc = table[data[j] ^ ((crc >> 16) & 0xff)] ^ (crc << 8);
 	}
 
 	for (i = 0; i < state->slots; i++) {
 
-		data = & (state->waitingSince[i]);
+		data = (unsigned char *) & (state->waitingSince[i]);
 		for (j = 0; j < sizeof(t_weight); j++)
 			crc = table[data[j] ^ ((crc >> 16) & 0xff)] ^ (crc << 8);
 	}
@@ -239,7 +239,7 @@ unsigned long stateComputeHash(t_state * state) {
 		element; 
 		element = (unsigned long) listNext(state->bufferList)) {
 
-		data = & (element);
+		data = (unsigned char *) & (element);
 		for (j = 0; j < sizeof(unsigned long); j++)
 			crc = table[data[j] ^ ((crc >> 16) & 0xff)] ^ (crc << 8);
 		
