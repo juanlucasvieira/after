@@ -212,6 +212,19 @@ void printCombinationWithResults(t_graph * graph, t_array * combination, float *
 	printf("********\n");
 }
 
+void printBaselineCombinationWithResults(t_graph * graph, t_array * combination, float * resultSim, t_array * packetSizes){
+	printf("Baseline:\n");
+	printf("********\n");
+	for (int j = 0; j < arrayLength(combination); j++) {
+		int src = (long) arrayGet(arrayGet(combination, j), 0);
+		int dst = (long) arrayGet(arrayGet(combination, j), 1);
+		int ch = (long) arrayGet(arrayGet(combination, j), 2);
+		int packetSize = (long) arrayGet(packetSizes, j);
+		printf("%d -> %d | CH%d | Prob=%.4lf | GRH-SIM=%.4f\n", src, dst, ch, getLinkSuccessProbability(graph, packetSize, src, dst), resultSim[j]);
+	}
+	printf("********\n");
+}
+
 void calculateLinkParameters(t_graph * graph, int src, int dst, int packetSize, int txDuration, t_link_params *** linksParams){
 	//double cost = (double) graphGetCost(graph, src, dst);
 	//if(cost < GRAPH_MULTIPLIER){
@@ -943,6 +956,7 @@ int main(int argc, char ** argv) {
 	int enableAfterFull = 0;
 	int enableExaustiveSearch = 0;
 	int enableLocalSearch = 0;
+	int baselineOnly = 0;
 	int avoidZeroProbLink = 1;
 	int * currentNode;
 	int i, j;
@@ -1061,6 +1075,8 @@ int main(int argc, char ** argv) {
                 enableExaustiveSearch = 1;
             } else if (argv[token_index][1] == 'e' && argv[token_index][2] == 'f' && argv[token_index][3] == 'a') {
                 enableAfterFull = 1;
+            } else if (argv[token_index][1] == 'b' && argv[token_index][2] == 'o') {
+                baselineOnly = 1;
             } else {
                 printf("Invalid option: %s\n", argv[token_index]);
                 fprintf(stderr, "Use: %s [-n <NumberOfRepetitions] [-a <AlphaFactor>] [-ea] [-efa] <topo-file>\n", argv[0]);
@@ -1212,6 +1228,16 @@ fflush(stdout);
 			MALLOC(linksParameters[i][j], 2 * sizeof(t_link_params));
 			linksParameters[i][j]->zvalue = -1;
 		}
+	}
+
+	if(baselineOnly){
+		t_array * baseCombination = singleSimulation(currentPaths, apArray); //ENABLE TO RUN ONLY ONE SIMULATION, WITHOUT COMBINING
+		float * baseCombinationResult;
+		MALLOC(baseCombinationResult, sizeof(float) * arrayLength(flowTimes));
+		buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose);
+		printBaselineCombinationWithResults(graph, baseCombination, baseCombinationResult, packetSizes);
+		printf("Baseline Combination SIM STANDALONE Throughput: %f\n", getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)));
+		exit(0);
 	}
 
 	double time_spent_sgraph = 0, time_spent_recalculation = 0, time_spent_partial_after = 0, time_spent_full_after = 0;
@@ -1598,8 +1624,8 @@ fflush(stdout);
 	float * baseCombinationResult;
 	MALLOC(baseCombinationResult, sizeof(float) * arrayLength(flowTimes));
 	buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose);
-	//printCombinationWithResults(graph, baseCombination, baseCombinationResult);
-	printf("Baseline Combination SIM STANDALONE Throughput: %f\n", getAggregatedResult(baseCombinationResult, arrayLength(comb)));
+	printBaselineCombinationWithResults(graph, baseCombination, baseCombinationResult, packetSizes);
+	printf("Baseline Combination SIM STANDALONE Throughput: %f\n", getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)));
 
 	if(enableAfter){
 		printf("GRH-SIM Best Combination:\n");
