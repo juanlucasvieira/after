@@ -960,29 +960,13 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
                                 );
                                 //,"MaxSsrc", UintegerValue(0),  //Disable retransmission
                                 //"MaxSlrc", UintegerValue(0)); //Disable retransmission);
-  
-  // #### AP CONFIG ####
+
   YansWifiChannelHelper ch2 = YansWifiChannelHelper::Default ();
   YansWifiPhyHelper infra_phy;
   infra_phy.SetChannel (ch2.Create ());
   infra_phy.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
   infra_phy.SetErrorRateModel ("ns3::YansErrorRateModel");
-  for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
-    WifiMacHelper ap_mac;
-    std::string ssidName = "ssid-ap-";
-    ssidName.append(std::to_string(ap_it->id));
-    Ssid ssid = Ssid (ssidName);
-    ap_mac.SetType ("ns3::ApWifiMac","Ssid", SsidValue (ssid), "BeaconGeneration", BooleanValue(true));
-    //ap_mac.SetType ("ns3::AdhocWifiMac");
-    infraUnifiedNetDevices.Add(wifiInfra.Install (infra_phy, ap_mac, wifiNodes.Get(ap_it->id)));
-    //std::cout << "Configuring AP " << ap_it->id << "  -  " << wifiNodes.Get(ap_it->id)->GetId() << std::endl;
-
-    Ptr<NetDevice> device = wifiNodes.Get(ap_it->id)->GetDevice(0);
-    Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
-    Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
-    wifiPhy->SetChannelNumber(ap_it->channel);
-  }
-
+  
   // #### STA CONFIG ####
   for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++){
     WifiMacHelper sta_mac;
@@ -999,12 +983,32 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
       if(ap_it->id == fit->destIndex){
         wifiPhy->SetChannelNumber(ap_it->channel);
       }
+      //wifiPhy->SetCcaEdThreshold(-75);
     }
     //wifiPhy->SetOffMode();
     //Simulator::Schedule(Seconds(end), &WifiPhy::ResumeFromOff, wifiPhy);
 
     //std::cout << "Configuring STA " << fit->originIndex << "  -  " << wifiNodes.Get(fit->originIndex)->GetId() << std::endl;
   }
+
+  // #### AP CONFIG #### 
+  for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
+    WifiMacHelper ap_mac;
+    std::string ssidName = "ssid-ap-";
+    ssidName.append(std::to_string(ap_it->id));
+    Ssid ssid = Ssid (ssidName);
+    ap_mac.SetType ("ns3::ApWifiMac","Ssid", SsidValue (ssid), "BeaconGeneration", BooleanValue(true));
+    //ap_mac.SetType ("ns3::AdhocWifiMac");
+    infraUnifiedNetDevices.Add(wifiInfra.Install (infra_phy, ap_mac, wifiNodes.Get(ap_it->id)));
+    //std::cout << "Configuring AP " << ap_it->id << "  -  " << wifiNodes.Get(ap_it->id)->GetId() << std::endl;
+
+    Ptr<NetDevice> device = wifiNodes.Get(ap_it->id)->GetDevice(0);
+    Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
+    Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
+    wifiPhy->SetChannelNumber(ap_it->channel);
+  }
+
+
 
   InternetStackHelper stack;
   stack.Install (wifiNodes);
