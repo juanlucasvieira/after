@@ -256,7 +256,10 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 	t_array * path1, * path2;
 	int numberOfLinks;
 	int i, j, k, l;
-	long head1, head2, tail1, tail2;
+	long head1, head2;
+#ifndef USE_INTERFERENCE
+	long tail1, tail2;
+#endif
 
 	numberOfLinks = 0;
 	for (i = 0; i < arrayLength(paths); i++) {
@@ -274,18 +277,22 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 		for (j = 0; j < arrayLength(path1) - 1; j++) {
 
 			head1 = (long) arrayGet(path1, j);
+#ifndef USE_INTERFERENCE
 			tail1 = (long) arrayGet(path1, j+1);
+#endif
 			for (k = i; k < arrayLength(paths); k++) {
 
 				path2 = arrayGet(paths, k);
 				for (l = (k == i) ? j : 0; l < arrayLength(path2) - 1; l++) {
 
 					head2 = (long) arrayGet(path2, l);
+#ifndef USE_INTERFERENCE
 					tail2 = (long) arrayGet(path2, l+1);
-
+#endif
 					//printf("H1:%ld T1:%ld H2:%ld T2:%ld\n", head1, tail1, head2, tail2);
+					//printf("%ld -> %ld\n%ld -> %ld\n", head1, tail1, head2, tail2);
 					if (graphCheckLinkConflict(graph, head1, head2)) {
-						//printf("%d <-> %d CONFLICTS!!!\n", head1, head2);
+						//printf("%ld <-> %ld CONFLICTS!!!\n", head1, head2);
 						graphAddLink(conflict, 
 							simulationConflictNodeIndex(linkIndexBase, i, j),
 							simulationConflictNodeIndex(linkIndexBase, k, l),
@@ -296,7 +303,7 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 							1);
 					}
 					else if (graphCheckLinkConflict(graph, head2, head1)) {
-						//printf("%d <-> %d CONFLICTS!!!\n", head2, head1);
+						//printf("%ld <-> %ld CONFLICTS!!!\n", head2, head1);
 						graphAddLink(conflict, 
 							simulationConflictNodeIndex(linkIndexBase, i, j),
 							simulationConflictNodeIndex(linkIndexBase, k, l),
@@ -306,8 +313,9 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 							simulationConflictNodeIndex(linkIndexBase, i, j),
 							1);
 					}
+#ifndef USE_INTERFERENCE
 					else if (graphCheckLinkConflict(graph, head2, tail1)) {
-						//printf("%d <-> %d CONFLICTS!!!\n", head2, tail1);
+						//printf("%ld <-> %ld CONFLICTS!!!\n", head2, tail1);
 						graphAddLink(conflict, 
 							simulationConflictNodeIndex(linkIndexBase, i, j),
 							simulationConflictNodeIndex(linkIndexBase, k, l),
@@ -318,7 +326,7 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 							1);
 					}
 					else if (graphCheckLinkConflict(graph, head1, tail2)) {
-						//printf("%d <-> %d CONFLICTS!!!\n", head1, tail2);
+						//printf("%ld <-> %ld CONFLICTS!!!\n", head1, tail2);
 						graphAddLink(conflict, 
 							simulationConflictNodeIndex(linkIndexBase, i, j),
 							simulationConflictNodeIndex(linkIndexBase, k, l),
@@ -328,6 +336,7 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 							simulationConflictNodeIndex(linkIndexBase, i, j),
 							1);
 					}
+#endif
 				}
 			}
 		}
@@ -1221,8 +1230,13 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 						 * free the packet.
 						 */
 						//arrayInc(permanentDeliveredPacketsFlows, packet->flow);
-						arraySet(permanentDeliveredPacketsFlows, packet->flow, (void *) ((long) (packet->deliveryProbability * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
 
+#ifdef USE_INTERFERENCE
+						arraySet(permanentDeliveredPacketsFlows, packet->flow, (void *) ((long) (nodesTransmissions[nodeId].successRate * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
+						printf("Packet of Node %d delivered with probability %f. (Total Delivered:%.2f)\n", nodeId, nodesTransmissions[nodeId].successRate, ((long) (nodesTransmissions[nodeId].successRate * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)) / (float) GRAPH_MULTIPLIER);
+#else
+						arraySet(permanentDeliveredPacketsFlows, packet->flow, (void *) ((long) (packet->deliveryProbability * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
+#endif
 						//printf("Packet of Flow %d delivered with probability %f. (Total Delivered:%f)\n", packet->flow, packet->deliveryProbability, ((long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)) / (float) GRAPH_MULTIPLIER);
 
 						//printf("Packet Flow %d ID=%d", packet->flow, packet->id);
@@ -1432,7 +1446,9 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				 * Lets priority block all neighbors.
 				 */
 				for (nodep = listBegin(neighbors); nodep; nodep = listNext(neighbors)) {
-
+#ifdef USE_INTERFERENCE
+					if(graphCheckLinkConflict(graph, node, * nodep))
+#endif
 					arraySet(priorityBlockedNodes, * nodep, (void *) 1);
 				}
 //#endif				
