@@ -34,6 +34,7 @@
 #include "ns3/regular-wifi-mac.h"
 #include "ns3/traffic-control-helper.h"
 #include "ns3/traffic-control-layer.h"
+#include "ns3/gnuplot.h"
 
 using namespace ns3;
 
@@ -319,6 +320,34 @@ void PopulateARPcache () {
 	}
 }
 
+void PrintNodeList () {
+
+  std::cout << "Node List:" << std::endl;
+	for (NodeList::Iterator i = NodeList::Begin (); i != NodeList::End (); ++i)
+	{
+		Ptr<Ipv4L3Protocol> ip = (*i)->GetObject<Ipv4L3Protocol> ();
+		NS_ASSERT (ip !=0);
+		ObjectVectorValue interfaces;
+		ip->GetAttribute ("InterfaceList", interfaces);
+
+		for (ObjectVectorValue::Iterator j = interfaces.Begin (); j != interfaces.End (); j++)
+		{
+			Ptr<Ipv4Interface> ipIface = (*j).second->GetObject<Ipv4Interface> ();
+			Ptr<NetDevice> device = ipIface->GetDevice ();
+			Mac48Address addr = Mac48Address::ConvertFrom (device->GetAddress ());
+
+			for (uint32_t k = 0; k < ipIface->GetNAddresses (); k++)
+			{
+				Ipv4Address ipAddr = ipIface->GetAddress (k).GetLocal();
+				if (ipAddr == Ipv4Address::GetLoopback ())
+					continue;
+
+        std::cout << "Node " << (*i)->GetId() + 1 << " MAC=" << addr << " IP=" << ipAddr << std::endl;
+			}
+		}
+	}
+}
+
 
 
 
@@ -469,6 +498,78 @@ double GetSimTimeInterval(double totalTxDuration, int payloadSize, double interv
     double simTimeInterval = (intervalPcktGeneration / simTimeUnit) * 1000.0;
     std::cout << "SimTime Unit: " << simTimeUnit << " RATE: " << rate << " PCKT GENERATION INTERVAL: " << intervalPcktGeneration << " SIM TIME INTERVAL: " << simTimeInterval << std::endl;
     return simTimeInterval;
+}
+
+void SaveNodePositionGraph(NodeContainer wifiNodes, std::list<Flow> flows, int run, int distance, std::string filePath){
+  // Instantiate the plot and set its title.
+  Gnuplot plot ("node_position_r"+std::to_string(run)+".png");
+  plot.SetTitle ("Node Position");
+  plot.SetTerminal ("pngcairo size 1024,768");
+  
+  // plot.SetLegend ("X Coordinate", "Y Coordinate"); // Set the labels for each axis.
+
+  plot.AppendExtra ("set yrange [0:+" + std::to_string(distance) + "]");
+  plot.AppendExtra ("set xrange [0:+" + std::to_string(distance) + "]");
+
+  plot.AppendExtra ("set linetype 1 lc 'forest-green'");
+  plot.AppendExtra ("set linetype 6 lc 'red'");
+  plot.AppendExtra ("set linetype 11 lc 'blue'");
+  
+  plot.AppendExtra ("plot \"-\" using 1:2:($4) with linespoints notitle lc variable, \"-\" using 1:2:3:($4) with labels point lc variable pt 7 offset char 0,1 notitle");
+
+  std::list<std::string> alist; 
+  std::map<int,std::string> nmap; 
+
+  for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++){
+    Ptr<Node> sta = wifiNodes.Get(fit->originIndex);
+    Ptr<MobilityModel> staMobilityModel = sta->GetObject<MobilityModel>();
+    Vector staPos = staMobilityModel->GetPosition();
+    Ptr<NetDevice> staDevice = sta->GetDevice(0);
+    Ptr<WifiNetDevice> staWifiDevice = DynamicCast<WifiNetDevice> (staDevice);
+    Ptr<WifiPhy> staWifiPhy = staWifiDevice->GetPhy();
+    Ptr<Node> ap = wifiNodes.Get(fit->destIndex);
+    Ptr<MobilityModel> apMobilityModel = ap->GetObject<MobilityModel>();
+    Vector apPos = apMobilityModel->GetPosition();
+    Ptr<NetDevice> apDevice = ap->GetDevice(0);
+    Ptr<WifiNetDevice> apWifiDevice = DynamicCast<WifiNetDevice> (apDevice);
+    Ptr<WifiPhy> apWifiPhy = apWifiDevice->GetPhy();
+
+    std::string staTxt = std::to_string(staPos.x) + " " + std::to_string(staPos.y) + " " + std::to_string(fit->originIndex) + "_s " + std::to_string(staWifiPhy->GetChannelNumber());
+    std::string apTxt = std::to_string(apPos.x) + " " + std::to_string(apPos.y) + " " + std::to_string(fit->destIndex) + "_a " + std::to_string(apWifiPhy->GetChannelNumber());
+    
+    nmap.insert(std::make_pair(sta->GetId(), staTxt));
+    nmap.insert(std::make_pair(ap->GetId(), apTxt));
+
+    //plot.AppendExtra (std::to_string(staPos.x) + " " + std::to_string(staPos.y) + " " + std::to_string(fit->originIndex) + "_s");
+    //plot.AppendExtra (std::to_string(apPos.x) + " " + std::to_string(apPos.y) + " " + std::to_string(fit->destIndex) + "_a");
+    alist.push_back(staTxt);
+    alist.push_back(apTxt);
+    //plot.AppendExtra ("");
+  }
+
+  std::list<std::string>::iterator nit = alist.begin();
+  while(nit != alist.end()){
+    plot.AppendExtra (*nit);
+    nit++;
+    plot.AppendExtra (*nit);
+    nit++;
+    plot.AppendExtra ("");
+  }
+  plot.AppendExtra ("e");
+
+  for (uint32_t idx = 0; idx < wifiNodes.GetN(); idx++){
+    plot.AppendExtra (nmap.at(idx));
+  }
+  plot.AppendExtra ("e");
+
+  // Open the plot file.
+  std::ofstream plotFile (filePath.c_str());
+
+  // Write the plot file.
+  plot.GenerateOutput (plotFile);
+
+  // Close the plot file.
+  plotFile.close ();
 }
 
 void GenerateAfterFile(NodeContainer n, std::string filePath){
@@ -936,7 +1037,7 @@ void getQualityOfLinks(int nodeNumber, double distance, WifiStandard standardMod
 
 }
 
-std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double distance, WifiStandard standardMode, std::string controlTxMode, bool tracing, bool verbose, double simulationTime, bool printFlowStatistics) {
+std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double distance, WifiStandard standardMode, std::string controlTxMode, bool tracing, bool verbose, double simulationTime, bool printFlowStatistics, std::string nodePosFilePath) {
 
   std::list<double> results;
 
@@ -1127,13 +1228,14 @@ int main (int argc, char *argv[])
   packetSize = 1000; // bytes
   //uint32_t port = 9;
   //double numberOfNodes = 3;
-  double distance = 5;
+  double distance = 50;
 
   int setRun = -1;
   
   double simulationTime = 10;
   std::string filename;
   std::string afterFilePath;
+  std::string nodePosFilePath = "";
   std::string generatedTopoFilePath = "";
   WifiStandard standardMode = WIFI_STANDARD_80211g;
   dataTxMode = "ErpOfdmRate54Mbps"; //DataRate: 54 Mbps
@@ -1152,6 +1254,7 @@ int main (int argc, char *argv[])
   cmd.AddValue ("flowFile", "Flow description file name", filename);
   cmd.AddValue ("combine", "Simulate all possible combinations for STAs and APs.", combine);
   cmd.AddValue ("createTopoFile", "Creates AFTER topology file", afterFilePath);
+  cmd.AddValue ("createNodePosFile", "Creates Node Position .plt file", nodePosFilePath);
   cmd.AddValue ("etxOnly", "Simulate only the ETX phase, without considering flows", etxOnly);
   cmd.AddValue ("flowsOnly", "Simulate only the Flows phase, ignoring ETX calculation.", flowsOnly);
   cmd.AddValue ("setRun", "Set run number to replicate randomness", setRun);
@@ -1220,7 +1323,7 @@ int main (int argc, char *argv[])
   std::list<Flow> bestCombination;
   for (std::list<std::list<Flow>>::iterator combination_it = allCombinations.begin(); combination_it != allCombinations.end(); combination_it++) {
     double sumOfThroughputs = 0;
-    std::list<double> flow_results = simulateTopology(nodeNumber, *combination_it, distance, standardMode, controlTxMode, tracing, verbose, simulationTime, printFlowStatistics);
+    std::list<double> flow_results = simulateTopology(nodeNumber, *combination_it, distance, standardMode, controlTxMode, tracing, verbose, simulationTime, printFlowStatistics, nodePosFilePath);
     int f = 0;
     for (std::list<double>::iterator it = flow_results.begin(); it != flow_results.end(); it++) {
       std::cout << "Flow " << f++ << ": " << *it << " Mbps" << std::endl;
