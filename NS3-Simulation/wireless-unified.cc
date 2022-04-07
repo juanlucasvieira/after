@@ -1021,6 +1021,7 @@ void getQualityOfLinks(int nodeNumber, double distance, WifiStandard standardMod
 
   if (tracing == true) phy_helper.EnablePcapAll ("wifi-etx-phase", true);
 
+  PrintNodeList();
   Simulator::Run();
 
   
@@ -1178,6 +1179,10 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
 
   if (tracing == true) infra_phy.EnablePcapAll ("wifi", true);
 
+  PrintNodeList();
+  if(nodePosFilePath != ""){
+      SaveNodePositionGraph(wifiNodes, flows, SeedManager::GetRun(), distance, nodePosFilePath);
+  }
   Simulator::Run();
   
   std::cout << "Flow Throughput" << std::endl;
