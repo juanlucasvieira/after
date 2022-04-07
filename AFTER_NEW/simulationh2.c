@@ -1096,6 +1096,11 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 			if (packet->ETA <= 0) {
 
+				if (packet->ETA < 0){
+					printf("Error: Packet transmission ended, but ETA is negative! %ld\n", packet->ETA);
+					exit(1);
+				}
+
 				/*
 				 * This packet has just arrived at its
 				 * next hop. Fix the fields.
