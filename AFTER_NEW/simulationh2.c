@@ -426,9 +426,10 @@ void updateAffectedTransmissions(t_graph * graph, t_transmission * transmissions
 				int chunkSize = calculateNumberOfBitsTransmitted(transmissions[transmitterId].lastTimeChunkWasCalculated, time, transmissions[transmitterId].packetSize, transmissions[transmitterId].txTime);
 				double noisePlusInterference = powerInNode[destination] - getLinkSignalInWatts(graph, transmitterId, destination);
 				double noisePlusInterferenceIndBm = wToDBm(noisePlusInterference);
-				transmissions[transmitterId].successRate *= getLinkSuccessProbabilityWithInterference(graph, noisePlusInterferenceIndBm, chunkSize, transmitterId, destination);
-				printf("Chunk - Interval=[%ld,%ld] Size=%d\n", transmissions[transmitterId].lastTimeChunkWasCalculated, time, chunkSize);
-				printf("Updating transmission of Node %d - Interference(W)=%lf * 10^-10 PSR:%lf->%lf\n", transmitterId, noisePlusInterference * 10000000000, transmissions[transmitterId].successRate, transmissions[transmitterId].successRate * getLinkSuccessProbability(graph, chunkSize, transmitterId, destination));
+				double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(graph, noisePlusInterferenceIndBm, chunkSize, transmitterId, destination);
+				printf("Chunk - Interval=[%ld,%ld] Size=%d Chunk Success Rate=%f\n", transmissions[transmitterId].lastTimeChunkWasCalculated, time, chunkSize, chunkSuccessRate);
+				printf("Updating transmission of Node %d - Interference(W)=%lf * 10^-10 PSR:%lf->%lf\n", transmitterId, noisePlusInterference * 10000000000, transmissions[transmitterId].successRate, transmissions[transmitterId].successRate * chunkSuccessRate);
+				transmissions[transmitterId].successRate *= chunkSuccessRate;
 				transmissions[transmitterId].lastTimeChunkWasCalculated = time;
 			}
 		}
