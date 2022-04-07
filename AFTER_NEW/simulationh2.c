@@ -1248,12 +1248,14 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 						//arraySet(delayFlows, packet->flow, (long) arrayGet(delayFlows, packet->flow) + (time - packet->initialTime));
 						
 						//printf("DELAY FLOW AFTER %d:  %ld",packet->flow, (long) arrayGet(delayFlows, packet->flow));
-
 						arrayInc(deliveredPacketsFlows, packet->flow);
+#ifdef USE_INTERFERENCE
+						deliveredPackets += nodesTransmissions[nodeId].successRate;
+						deliveredPacketsPerFlow[packet->flow] = nodesTransmissions[nodeId].successRate + deliveredPacketsPerFlow[packet->flow];
+#else
 						deliveredPackets += packet->deliveryProbability;
-
 						deliveredPacketsPerFlow[packet->flow] = packet->deliveryProbability + deliveredPacketsPerFlow[packet->flow];
-
+#endif
 						//printf("time %ld: Packet just delivered for flow %d\n", time, packet->flow);
 				//		printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->deliveryProbability, deliveredPacketsPerFlow[packet->flow]);
 						free(packet);
@@ -1437,7 +1439,9 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				neighbors = graphGetNeighbors(graph, node);
 				i = 0;
 				for (nodep = listBegin(neighbors); nodep; nodep = listNext(neighbors)) {
-
+#ifdef USE_INTERFERENCE
+					if(graphCheckLinkConflict(graph, node, * nodep))
+#endif
 					if (arrayGet(backoff, * nodep)) i++;
 				}
 
