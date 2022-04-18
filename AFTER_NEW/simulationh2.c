@@ -427,8 +427,8 @@ void updateAffectedTransmissions(t_graph * graph, t_transmission * transmissions
 				double noisePlusInterference = powerInNode[destination] - getLinkSignalInWatts(graph, transmitterId, destination);
 				double noisePlusInterferenceIndBm = wToDBm(noisePlusInterference);
 				double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(graph, noisePlusInterferenceIndBm, chunkSize, transmitterId, destination);
-				printf("Chunk - Interval=[%ld,%ld] Size=%d Chunk Success Rate=%f\n", transmissions[transmitterId].lastTimeChunkWasCalculated, time, chunkSize, chunkSuccessRate);
-				printf("Updating transmission of Node %d - Interference(W)=%lf * 10^-10 PSR:%lf->%lf\n", transmitterId, noisePlusInterference * 10000000000, transmissions[transmitterId].successRate, transmissions[transmitterId].successRate * chunkSuccessRate);
+				//printf("Chunk - Interval=[%ld,%ld] Size=%d Chunk Success Rate=%f\n", transmissions[transmitterId].lastTimeChunkWasCalculated, time, chunkSize, chunkSuccessRate);
+				//printf("Updating transmission of Node %d - Interference(W)=%lf * 10^-10 PSR:%lf->%lf\n", transmitterId, noisePlusInterference * 10000000000, transmissions[transmitterId].successRate, transmissions[transmitterId].successRate * chunkSuccessRate);
 				transmissions[transmitterId].successRate *= chunkSuccessRate;
 				transmissions[transmitterId].lastTimeChunkWasCalculated = time;
 			}
@@ -1239,7 +1239,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 
 #ifdef USE_INTERFERENCE
 						arraySet(permanentDeliveredPacketsFlows, packet->flow, (void *) ((long) (nodesTransmissions[nodeId].successRate * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
-						printf("Packet of Node %d delivered with probability %f. (Total Delivered:%.2f)\n", nodeId, nodesTransmissions[nodeId].successRate, ((long) (nodesTransmissions[nodeId].successRate * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)) / (float) GRAPH_MULTIPLIER);
+						//printf("Packet of Node %d delivered with probability %f. (Total Delivered:%.2f)\n", nodeId, nodesTransmissions[nodeId].successRate, ((long) (nodesTransmissions[nodeId].successRate * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)) / (float) GRAPH_MULTIPLIER);
 #else
 						arraySet(permanentDeliveredPacketsFlows, packet->flow, (void *) ((long) (packet->deliveryProbability * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
 #endif
