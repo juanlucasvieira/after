@@ -848,7 +848,11 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 		newPacket->id = (long) arrayGet(idPacketFlows, i);
 		newPacket->initialTime = time;
 		newPacket->flow = i;
-		newPacket->deliveryProbability = 1.0;
+#ifdef USE_INTERFERENCE
+				newPacket->deliveryProbability = 1.0;
+#else
+				newPacket->deliveryProbability = 0.0;
+#endif
 
 		/*
 		 * Is the necessary link blocked?
@@ -913,9 +917,10 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			newPacket->currentHop = -1;
 //printf("Acessing pos %d with value %lu\n", simulationConflictNodeIndex(linkIndexBase, i, 0), airTime[simulationConflictNodeIndex(linkIndexBase, i, 0)]);
 			newPacket->ETA = airTime[simulationConflictNodeIndex(linkIndexBase, i, 0)];
+#ifndef USE_INTERFERENCE
 			tmp = 1 - sqrt(getLinkSuccessProb(graph, (long) arrayGet(path, 0), (long) arrayGet(path, 1)));
 			newPacket->deliveryProbability *= (1 - tmp * tmp * tmp * tmp);
-
+#endif
 			/*
 			 * Fill also information regarding the backoff.
 			 */
@@ -1170,6 +1175,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				int receiver_node = (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop);
 				//printf("Receiver is Node %d\n",receiver_node);
 				setTransmissionEnd(graph, nodeId, receiver_node, packet->flow, flowTimes, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
+				packet->deliveryProbability = packet->deliveryProbability + (1 - packet->deliveryProbability) * nodesTransmissions[nodeId].successRate;
 
 				/*
 				 * But did the packet really arrive, or do we need more
@@ -1237,12 +1243,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 						 */
 						//arrayInc(permanentDeliveredPacketsFlows, packet->flow);
 
-#ifdef USE_INTERFERENCE
-						arraySet(permanentDeliveredPacketsFlows, packet->flow, (void *) ((long) (nodesTransmissions[nodeId].successRate * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
-						//printf("Packet of Node %d delivered with probability %f. (Total Delivered:%.2f)\n", nodeId, nodesTransmissions[nodeId].successRate, ((long) (nodesTransmissions[nodeId].successRate * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)) / (float) GRAPH_MULTIPLIER);
-#else
 						arraySet(permanentDeliveredPacketsFlows, packet->flow, (void *) ((long) (packet->deliveryProbability * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
-#endif
 						//printf("Packet of Flow %d delivered with probability %f. (Total Delivered:%f)\n", packet->flow, packet->deliveryProbability, ((long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)) / (float) GRAPH_MULTIPLIER);
 
 						//printf("Packet Flow %d ID=%d", packet->flow, packet->id);
@@ -1254,13 +1255,10 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 						
 						//printf("DELAY FLOW AFTER %d:  %ld",packet->flow, (long) arrayGet(delayFlows, packet->flow));
 						arrayInc(deliveredPacketsFlows, packet->flow);
-#ifdef USE_INTERFERENCE
-						deliveredPackets += nodesTransmissions[nodeId].successRate;
-						deliveredPacketsPerFlow[packet->flow] = nodesTransmissions[nodeId].successRate + deliveredPacketsPerFlow[packet->flow];
-#else
+
 						deliveredPackets += packet->deliveryProbability;
 						deliveredPacketsPerFlow[packet->flow] = packet->deliveryProbability + deliveredPacketsPerFlow[packet->flow];
-#endif
+
 						//printf("time %ld: Packet just delivered for flow %d\n", time, packet->flow);
 				//		printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->deliveryProbability, deliveredPacketsPerFlow[packet->flow]);
 						free(packet);
@@ -1323,7 +1321,11 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				newPacket->initialTime = time;
 				newPacket->currentHop = 0;
 				newPacket->flow = i;
+#ifdef USE_INTERFERENCE
 				newPacket->deliveryProbability = 1.0;
+#else
+				newPacket->deliveryProbability = 0.0;
+#endif
 				//newPacket->ETA = graphGetCost(graph, (long) arrayGet(arrayGet(paths, newPacket->flow), 0), (long) arrayGet(arrayGet(paths, newPacket->flow), 1)); //DOES THAT MAKE SENSE?
 				//printf("New Packet Created - Time: %lu Flow: %d\n", time, newPacket->flow);
 				queuesAddPacket(queues, newPacket, (long) arrayGet(arrayGet(paths, newPacket->flow), 0));
