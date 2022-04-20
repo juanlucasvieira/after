@@ -255,6 +255,8 @@ void PhyRx(std::string context, Ptr<const Packet> p) {
   countPacketTransmissonOrError(context, p, PHY_LAYER, RECEIVED, RX_MODE);
 }
 void PhyRxDrop(std::string context, Ptr<const Packet> p, WifiPhyRxfailureReason reason) {
+  //Ptr<Packet> pCopy = p->Copy();
+  //pCopy->Print(std::cout); //Print packet
   //std::cout << "Reason:" << reason << std::endl;
   countPacketTransmissonOrError(context, p, PHY_LAYER, FAILURE, RX_MODE);
 }
@@ -502,7 +504,9 @@ double GetSimTimeInterval(double totalTxDuration, int payloadSize, double interv
 
 void SaveNodePositionGraph(NodeContainer wifiNodes, std::list<Flow> flows, int run, int distance, std::string filePath){
   // Instantiate the plot and set its title.
-  Gnuplot plot ("node_position_r"+std::to_string(run)+".png");
+  //return path.substr(path.find_last_of("/\\") + 1);
+  //Gnuplot plot ("node_position_r"+std::to_string(run)+".png");
+  Gnuplot plot (filePath.substr(filePath.find_last_of("\\") + 1, filePath.find_first_of("."))+".png");
   plot.SetTitle ("Node Position");
   plot.SetTerminal ("pngcairo size 1024,768");
   
@@ -558,7 +562,18 @@ void SaveNodePositionGraph(NodeContainer wifiNodes, std::list<Flow> flows, int r
   plot.AppendExtra ("e");
 
   for (uint32_t idx = 0; idx < wifiNodes.GetN(); idx++){
-    plot.AppendExtra (nmap.at(idx));
+    if(nmap.find(idx) != nmap.end()){
+      plot.AppendExtra (nmap.at(idx));
+    } else {
+      Ptr<Node> node = wifiNodes.Get(idx);
+      Ptr<MobilityModel> nodeMobilityModel = node->GetObject<MobilityModel>();
+      Vector nodePos = nodeMobilityModel->GetPosition();
+      Ptr<NetDevice> nodeDevice = node->GetDevice(0);
+      Ptr<WifiNetDevice> nodeWifiDevice = DynamicCast<WifiNetDevice> (nodeDevice);
+      Ptr<WifiPhy> nodeWifiPhy = nodeWifiDevice->GetPhy();
+      std::string nodeTxt = std::to_string(nodePos.x) + " " + std::to_string(nodePos.y) + " " + std::to_string(node->GetId()) + "_a " + std::to_string(nodeWifiPhy->GetChannelNumber());
+      plot.AppendExtra (nodeTxt);
+    }
   }
   plot.AppendExtra ("e");
 
