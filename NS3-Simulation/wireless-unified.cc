@@ -169,18 +169,32 @@ class FlowStats {
 
 std::map<std::string, FlowStats> flowStats;
 
+int getNodeIdFromContext(std::string context){
+    std::string nodeIdTxt = context.substr(10,context.length() - 10);
+    nodeIdTxt = nodeIdTxt.substr(0,nodeIdTxt.find_first_of("/"));
+    return std::stoi(nodeIdTxt);
+}
+
 void countPacketTransmissonOrError(std::string context, Ptr<const Packet> packet, int layer, int code, int mode){
 
   Ptr<Packet> pCopy = packet->Copy();
 
+  int nodeId = getNodeIdFromContext(context);
+  //if (code == FAILURE) {
+  //  std::cout << "Node " << nodeId << " Time(ns) " << Simulator::Now().GetNanoSeconds() << " PHY " << (mode == RX_MODE ? "RX " : "TX ") << (code == RECEIVED ? "OK " : "ERROR ") << std::endl;
+  //}
+
   //pCopy->Print(std::cout); //Print packet
   //std::cout << std::endl;
+
+  //bool retry = false;
 
   if(layer == PHY_LAYER) {
     WifiMacHeader header;
   //pCopy->AddHeader(header);
     pCopy->RemoveHeader(header);
     if(!header.IsData()) return;
+    //retry = header.IsRetry();
   }
   
   //pCopy->Print(std::cout); //Print packet
@@ -205,11 +219,9 @@ void countPacketTransmissonOrError(std::string context, Ptr<const Packet> packet
 
 
   if(mode == RX_MODE){ //Consider reception events only if it is the flow destination
-    std::string nodeIdTxt = context.substr(10,context.length() - 10);
-    nodeIdTxt = nodeIdTxt.substr(0,nodeIdTxt.find_first_of("/"));
-    //std::cout << nodeIdTxt << std::endl;
+    int nodeId = getNodeIdFromContext(context);
 
-    Ptr<Node> node = NodeList::GetNode(std::stoi(nodeIdTxt));
+    Ptr<Node> node = NodeList::GetNode(nodeId);
     Ptr<Ipv4> ipv4 = node->GetObject<Ipv4>();
     //std::cout << ipv4->IsDestinationAddress(dest, 0) << std::endl;
 
@@ -230,6 +242,77 @@ void countPacketTransmissonOrError(std::string context, Ptr<const Packet> packet
     flowStats.insert(std::make_pair(id,stats));
   }
 }
+
+
+
+class NodePhyStats {
+  public:
+    int nodeId;
+    int64_t totalTimeIDLE = 0, totalTimeCCA_BUSY = 0, totalTimeTX = 0, totalTimeRX = 0;
+    int64_t totalTimeSWITCHING = 0, totalTimeSLEEP = 0, totalTimeOFF = 0;
+    NodePhyStats (int nodeIdentifier){
+      nodeId = nodeIdentifier;
+    }
+
+    void addStatistic(Time duration, WifiPhyState mode){
+      switch (mode){
+        case WifiPhyState::IDLE:
+          totalTimeIDLE += duration.GetMicroSeconds();
+          break;
+        case WifiPhyState::CCA_BUSY:
+          totalTimeCCA_BUSY += duration.GetMicroSeconds();
+          break;
+        case WifiPhyState::TX:
+          totalTimeTX += duration.GetMicroSeconds();
+          break;
+        case WifiPhyState::RX:
+          totalTimeRX += duration.GetMicroSeconds();
+          break;
+        case WifiPhyState::SWITCHING:
+          totalTimeSWITCHING += duration.GetMicroSeconds();
+          break;
+        case WifiPhyState::SLEEP:
+          totalTimeSLEEP += duration.GetMicroSeconds();
+          break;
+        case WifiPhyState::OFF:
+          totalTimeOFF += duration.GetMicroSeconds();
+          break;
+
+      }
+    }
+
+    void print (std::ostream &os) {
+      double totalTime = totalTimeIDLE + totalTimeCCA_BUSY + totalTimeTX + totalTimeRX + totalTimeSWITCHING + totalTimeSLEEP + totalTimeOFF;
+      os << nodeId << " IDLE: " << totalTimeIDLE/totalTime << " CCA_BUSY: " << totalTimeCCA_BUSY/totalTime << " TX: " << totalTimeTX/totalTime << " RX: " << totalTimeRX/totalTime
+                                            << " SWITCHING: " << totalTimeSWITCHING/totalTime << " SLEEP: " << totalTimeSLEEP/totalTime << " OFF: " << totalTimeOFF/totalTime << " TOTAL: " << totalTime << std::endl;
+    }
+};
+
+std::map<int, NodePhyStats> nodeStats;
+
+void PhyStateChange(std::string context, Time start, Time duration, WifiPhyState state){
+  int nodeId = getNodeIdFromContext(context);
+  if(start.GetSeconds() >= 10) {
+    if(nodeStats.count(nodeId)){
+      nodeStats.at(nodeId).addStatistic(duration, state);
+    } else {
+      NodePhyStats stats (nodeId);
+      stats.addStatistic(duration, state);
+      nodeStats.insert(std::make_pair(nodeId, stats));
+    }
+  //std::cout << "Node " << nodeId << " PHY_State " << state << " Start(ns) " << start.GetNanoSeconds() << " Duration(ns) " << duration.GetNanoSeconds() << std::endl;
+  }
+}
+
+//void BackoffCb (std::string context, uint32_t value){
+  //int nodeId = getNodeIdFromContext(context);
+  //if (nodeId == 20 || nodeId == 16 || nodeId == 30 || nodeId == 55 || nodeId == 7 || nodeId == 50) std::cout << "Node " << nodeId << " Time(ns) " << Simulator::Now().GetNanoSeconds() << " Backoff " << value << " slots" << std::endl;
+//}
+
+//void BackoffCWCb (std::string context, uint32_t value1, uint32_t value2){
+  //int nodeId = getNodeIdFromContext(context);
+  //if (nodeId == 20 || nodeId == 16 || nodeId == 30 || nodeId == 55 || nodeId == 7 || nodeId == 50) std::cout << "Node " << nodeId << " Time(ns) " << Simulator::Now().GetNanoSeconds() << " CW " << value1 << " -> " << value2 << std::endl;
+//}
 
 void MacTxDrop (std::string context, Ptr<const Packet> p) {
   countPacketTransmissonOrError(context, p, MAC_LAYER, FAILURE, TX_MODE);
@@ -252,11 +335,10 @@ void PhyRx(std::string context, Ptr<const Packet> p) {
   //Ptr<Packet> pCopy = p->Copy();
   //pCopy->Print(std::cout); //Print packet
   //std::cout << std::endl;
+
   countPacketTransmissonOrError(context, p, PHY_LAYER, RECEIVED, RX_MODE);
 }
 void PhyRxDrop(std::string context, Ptr<const Packet> p, WifiPhyRxfailureReason reason) {
-  //Ptr<Packet> pCopy = p->Copy();
-  //pCopy->Print(std::cout); //Print packet
   //std::cout << "Reason:" << reason << std::endl;
   countPacketTransmissonOrError(context, p, PHY_LAYER, FAILURE, RX_MODE);
 }
@@ -429,6 +511,14 @@ void DisableSniffing (int nodeId)
   std::stringstream stream;
   stream << "/NodeList/"<< nodeId << "/DeviceList/0/Phy/MonitorSnifferRx";
   Config::DisconnectWithoutContext (stream.str(), MakeCallback (&MonitorSniffRx));
+}
+
+void EnablePhyStateTracing () {
+  Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Phy/State/State",MakeCallback (&PhyStateChange));
+}
+
+void DisablePhyStateTracing () {
+  Config::Disconnect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Phy/State/State",MakeCallback (&PhyStateChange));
 }
 
 Ptr<WifiPhy> getWifiPhyOfNode(Ptr<Node> n, int phy_index){
@@ -1179,7 +1269,13 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
   clientApps2phase.Start (Seconds (end + 5));
   clientApps2phase.Stop (Seconds (end + 5 + simulationTime));
 
+  //Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/Txop/BackoffTrace", MakeCallback (&BackoffCb));
+  //Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/Txop/CwTrace", MakeCallback (&BackoffCWCb));
+
   if(printFlowStatistics){
+    Simulator::Schedule(Seconds (end + 5), &EnablePhyStateTracing);
+    Simulator::Schedule(Seconds (end + 5 + simulationTime), &DisablePhyStateTracing);
+
     Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/MacTx",MakeCallback (&MacTx));
     Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/MacTxDrop",MakeCallback (&MacTxDrop));
     Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Phy/PhyTxBegin", MakeCallback (&PhyTx));
@@ -1229,6 +1325,12 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
       it->second.print(std::cout);   // value print 
     }
   }
+
+  for (std::map<int, NodePhyStats>::iterator it = nodeStats.begin(); it != nodeStats.end(); it++) {
+    // it->first    // key
+    it->second.print(std::cout);   // value print 
+  }
+
   return results;
 }
 
