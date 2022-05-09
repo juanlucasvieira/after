@@ -16,3 +16,7 @@ proposal-results/
 topologies/
 
 AFTER_NEW/.vscode/
+
+AFTER_NEW/graph
+
+result_ns3_after_comparisson.rar
