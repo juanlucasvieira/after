@@ -127,11 +127,11 @@ double getLinkSignal(t_graph * graph, int src, int dst){
 }
 
 double dbmToW(double dbmValue){
-	return (1 * pow (10.0, (dbmValue) / 10.0)) / (double) 1000;
+	return (pow (10.0, (dbmValue) / 10.0)) / (double) 1000;
 }
 
 double wToDBm(double wattsValue){
-	return (double) 10 * log10((((double) 1000) * wattsValue / (double) 1));
+	return (double) 10 * log10((((double) 1000) * wattsValue));
 }
 
 double getLinkSignalInWatts(t_graph * graph, int src, int dst){
@@ -849,9 +849,9 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 		newPacket->initialTime = time;
 		newPacket->flow = i;
 #ifdef USE_INTERFERENCE
-				newPacket->deliveryProbability = 1.0;
-#else
 				newPacket->deliveryProbability = 0.0;
+#else
+				newPacket->deliveryProbability = 1.0;
 #endif
 
 		/*
@@ -1322,9 +1322,9 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 				newPacket->currentHop = 0;
 				newPacket->flow = i;
 #ifdef USE_INTERFERENCE
-				newPacket->deliveryProbability = 1.0;
-#else
 				newPacket->deliveryProbability = 0.0;
+#else
+				newPacket->deliveryProbability = 1.0;
 #endif
 				//newPacket->ETA = graphGetCost(graph, (long) arrayGet(arrayGet(paths, newPacket->flow), 0), (long) arrayGet(arrayGet(paths, newPacket->flow), 1)); //DOES THAT MAKE SENSE?
 				//printf("New Packet Created - Time: %lu Flow: %d\n", time, newPacket->flow);

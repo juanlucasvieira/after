@@ -186,10 +186,10 @@ void graphPrint(t_graph * graph) {
 int graphCheckLinkConflict(t_graph * graph, int src, int dst){
 #ifdef USE_SIGNAL_METRIC
 	//#define CONFLICT_LIMIAR		(-76.956 * GRAPH_MULTIPLIER)  //Based on SNR (dB) of 17.01, which gives a Signal of -76.956 using a Noise of -93.966
-	#define CONFLICT_LIMIAR		(-82 * GRAPH_MULTIPLIER)  //Based on ThresholdPreambleDetectionModel that considers signal values above -82 dBm or an SNR > 4 dB
+	#define CONFLICT_LIMIAR		(-82 * GRAPH_MULTIPLIER)  //Based on ThresholdPreambleDetectionModel that considers signal values above -82 dBm or an SNR >= 4 dB
 	double limiar = CONFLICT_LIMIAR;
 	int cost = graphGetCost(graph, src, dst);
-	return cost > limiar;
+	return cost >= limiar;
 #else
 	#define CONFLICT_LIMIAR		(GRAPH_MULTIPLIER / 0.01)
 	//#define CONFLICT_LIMIAR		GRAPH_INFINITY
