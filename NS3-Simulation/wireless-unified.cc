@@ -952,6 +952,9 @@ void getQualityOfLinks(int nodeNumber, double distance, WifiStandard standardMod
   phy_helper.SetChannel (channel.Create ());
   phy_helper.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
   phy_helper.SetErrorRateModel ("ns3::YansErrorRateModel");
+  phy_helper.SetPreambleDetectionModel ("ns3::ThresholdPreambleDetectionModel",
+                                        "MinimumRssi", DoubleValue (-99),
+                                        "Threshold", DoubleValue (-6));
 
   WifiHelper wifi;
   wifi.SetStandard (standardMode);
