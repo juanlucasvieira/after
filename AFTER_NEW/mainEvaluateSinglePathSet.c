@@ -532,6 +532,9 @@ void runFullSimulation(float * result, t_graph * graph, t_array * combination, t
 
 void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combination, t_array * staArray, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose){
 	t_sgraph * sGraph = sGraphNew(staArray);
+
+	sGraph->conflictThreshold = -100;
+
 	t_list * unprocessed_stas = listNew();
 	for (int j = 0; j < arrayLength(combination); j++) {
 		listAdd(unprocessed_stas, (void *) (long) (j + 1));
@@ -557,7 +560,79 @@ void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combinati
 	listFreeWithData(unprocessed_stas);
 }
 
-void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int avoidZeroProbLink){
+void fillCombinationFromSGraph(t_sgraph * sgraph, t_array * combination){
+	for (int j = 0; j < arrayLength(combination); j++) {
+		int sta = sGraphGetStaID(sgraph, j);
+		int ap = sGraphGetCurrentAssociation(sgraph, j);
+		int channel = sGraphGetCurrentChannel(sgraph, j);
+		t_array * association = arrayNew(3);
+		arraySet(association, 0, (void *) (long) sta);
+		arraySet(association, 1, (void *) (long) ap);
+		arraySet(association, 2, (void *) (long) channel);
+		arraySet(combination, j, association);
+	}
+}
+
+void initializeCombination(t_array * combination){
+	for (int j = 0; j < arrayLength(combination); j++) {
+		t_array * association = arrayNew(3);
+		arraySet(association, 0, (void *) (long) j);
+		arraySet(association, 1, (void *) (long) -1);
+		arraySet(association, 2, (void *) (long) -1);
+		arraySet(combination, j, association);
+	}
+}
+
+void updateCombinationFromSGraph(t_sgraph * sgraph, t_array * combination, int station_index){
+	int sta = sGraphGetStaID(sgraph, station_index);
+	int ap = sGraphGetCurrentAssociation(sgraph, station_index);
+	int channel = sGraphGetCurrentChannel(sgraph, station_index);
+	t_array * association = arrayGet(combination, station_index);
+	arraySet(association, 0, (void *) (long) sta);
+	arraySet(association, 1, (void *) (long) ap);
+	arraySet(association, 2, (void *) (long) channel);
+	arraySet(combination, station_index, association);
+}
+
+void runSplitSimulationForGivenStations(float * result, t_graph * topoGraph, t_sgraph * sgraph, t_array * combination, t_array * stations, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose){
+	
+	t_array * conflicting_associations = arrayNew(sgraph->numberOfNodes);
+	arrayClear(conflicting_associations);
+	
+	t_list * unprocessed_stas = listNew();
+	for (int j = 0; j < sgraph->numberOfNodes; j++){
+		if((long) arrayGet(stations,j) == 1){
+			listAdd(unprocessed_stas, (void *) (long) (j + 1));
+		}
+	}
+
+	while(listLength(unprocessed_stas) > 0){
+		listBegin(unprocessed_stas);
+		int sta_index = ((long) listCurrent(unprocessed_stas)) - 1;
+		//printf("STA INDEX %d\n",sta_index);
+		listDelCurrent(unprocessed_stas);
+		sGraphMarkConflictArray(conflicting_associations, sgraph, sta_index); // STAMP Conflict array with conflicts
+		//arraySet(conflicting_associations, sta_index, 1); //Add changed association to the recalculation array (conflict array)
+		runPartialSimulation(result, topoGraph, combination, packetSizes, txDurations, flowTimes, conflicting_associations, verbose); //CALL AFTER FOR NEW CONFLICTING SET
+		for (int j = 0; j < arrayLength(conflicting_associations); j++) {
+			if((long) arrayGet(conflicting_associations,j) == 1) {
+				listDel(unprocessed_stas, (void *) (long) (j + 1));
+			}
+		}
+		arrayClear(conflicting_associations);
+	}
+	listFreeWithData(unprocessed_stas);
+}
+
+void runSplitSimulationForAllStations(float * result, t_graph * topoGraph, t_sgraph * sgraph, t_array * combination, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose){
+	t_array * changed_associations = arrayNew(sgraph->numberOfNodes);
+	arrayClear(changed_associations);
+
+	for (int j = 0; j < arrayLength(changed_associations); j++) arraySet(changed_associations, j, (void *) (long) 1);
+	runSplitSimulationForGivenStations(result, topoGraph, sgraph, combination, changed_associations, packetSizes, txDurations, flowTimes, verbose);
+}
+
+void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int avoidZeroProbLink, int forceAfterUse){
 	
 	//float * initialResults;
 	//MALLOC(initialResults, sizeof(float) * arrayLength(flowTimes));
@@ -569,6 +644,16 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, t_gra
 		float flowThroughput = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sGraph, linksParameters);
 		//initialResults[f] = flowThroughput;
 		bestThroughput += flowThroughput;
+	}
+
+	t_array * combination = arrayNew(arrayLength(staArray));
+	float * simulationResult;
+	t_array * changed_associations;
+	if (forceAfterUse){
+		MALLOC(simulationResult, sizeof(float) * arrayLength(staArray));
+		fillCombinationFromSGraph(sGraph, combination);
+		changed_associations = arrayNew(arrayLength(staArray));
+		arrayClear(changed_associations);
 	}
 
 	//float * postChangeResults;
@@ -594,11 +679,20 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, t_gra
 					if((!avoidZeroProbLink) || linksParameters[selected_sta_id][ap_id]->zvalue >= 1){ // Skip if link has a delivery probability of almost zero!
 						sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, ap_id, ch_num, linksParameters);
 						float aggThroughput = 0;
-						for (int f = 0; f < arrayLength(staArray); f++) {
-							//aggThroughput += sGraphGetSTAExpectedThroughput(sGraph, f, linksParameters);
-							float flowThroughput = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sGraph, linksParameters);
-							//postChangeResults[f] = flowThroughput;
-							aggThroughput += flowThroughput;
+
+						if (forceAfterUse){
+							updateCombinationFromSGraph(sGraph, combination, selected_sta_index);
+							if(k==0) arraySet(changed_associations, selected_sta_index, (void *) (long) 1);
+							runSplitSimulationForGivenStations(simulationResult, topoGraph, sGraph, combination, changed_associations, packetSizes, txDurations, flowTimes, 1);
+							sGraphMarkConflictArray(changed_associations, sGraph, selected_sta_index);
+							for (int f = 0; f < arrayLength(staArray); f++) aggThroughput += simulationResult[f];
+						} else {
+							for (int f = 0; f < arrayLength(staArray); f++) {
+								//aggThroughput += sGraphGetSTAExpectedThroughput(sGraph, f, linksParameters);
+								float flowThroughput = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sGraph, linksParameters);
+								//postChangeResults[f] = flowThroughput;
+								aggThroughput += flowThroughput;
+							}
 						}
 						if(aggThroughput > bestThroughput){
 							//if (postChangeResults[selected_sta_id] < 0.1 && initialResults[selected_sta_id] > postChangeResults[selected_sta_id]) {
@@ -615,6 +709,11 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, t_gra
 				}
 			}
 			sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, bestAp, bestApCh, linksParameters);	
+			if (forceAfterUse){
+				updateCombinationFromSGraph(sGraph, combination, selected_sta_index);
+				runSplitSimulationForGivenStations(simulationResult, topoGraph, sGraph, combination, changed_associations, packetSizes, txDurations, flowTimes, 1);
+				arrayClear(changed_associations);
+			}
 		}
 	}
 	//printf("Time Local Search: %lf\n",(double)(clock() - begin) / CLOCKS_PER_SEC);
@@ -725,7 +824,7 @@ double * alternativeGreedyRandomizedHeuristicLocalSearchComparison(float * withL
 
 	if(enableLocalSearch){
 		begin = clock();
-		localSearch(staArray, apArray, sgraph, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, avoidZeroProbLink);
+		localSearch(staArray, apArray, sgraph, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, avoidZeroProbLink, 0);
 	
 		for (int f = 0; f < arrayLength(staArray); f++) {
 			//withLocalSearchResult[f] = sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
@@ -749,13 +848,22 @@ double * alternativeGreedyRandomizedHeuristicLocalSearchComparison(float * withL
 	return executionTimes;
 }
 
-double greedyRandomizedHeuristic(float * simulationResult, float * expectedResult, t_array * combination, float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose, int enableAfter, int enableLocalSearch, int avoidZeroProbLink){
+double greedyRandomizedHeuristic(float * simulationResult, float * expectedResult, t_array * combination, float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose, int enableAfter, int enableLocalSearch, int avoidZeroProbLink, int forceAfterUse){
 	//clock_t begin2 = clock();
 	
 	t_list * unallocated_stas = listNew(); // S set
 	for (int j = 0; j < arrayLength(staArray); j++) {
 		listAdd(unallocated_stas, (void *) (long) (j + 1)); //Initialize list with all stations
 	}
+
+	t_array * changed_associations;
+	if (forceAfterUse){
+		changed_associations = arrayNew(arrayLength(staArray));
+		arrayClear(changed_associations);
+		sgraph->conflictThreshold = -100; // Relax threshold to keep track of interferences.
+		for (int f = 0; f < arrayLength(staArray); f++) simulationResult[f] = 0;
+		initializeCombination(combination);
+	} 
 
 	float * results;
 	int * ap_indexes;
@@ -769,7 +877,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 		for (int j = 0; j < selected_list_index; j++) listNext(unallocated_stas);
 		int selected_sta_index = ((long) listCurrent(unallocated_stas)) - 1;
 		int selected_sta_id = (long) arrayGet(staArray,selected_sta_index);
-		//printf("Selected STA: %d - STA Throughput with", selected_sta_id);
+		if (forceAfterUse) printf("Selected STA: %d - STA Throughput with", selected_sta_id);
 		for (int k = 0; k < arrayLength(apArray); k++) {
 			int ap_id = (long) arrayGet(arrayGet(apArray,k),0);
 			int ch_num = (long) arrayGet(arrayGet(apArray,k),1);
@@ -780,20 +888,29 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 			if(avoidZeroProbLink && linksParameters[selected_sta_id][ap_id]->zvalue <= 1){ // Link cannot send a single bit!
 				results[k] = -1;
 			} else {
-				//printf("Trying with AP: %d - ", ap_id);
+				if (forceAfterUse) printf("Trying with AP: %d - ", ap_id);
 				sGraphChangeAssociation(topoGraph, sgraph, selected_sta_index, ap_id, ch_num, linksParameters);
 				//SAVE AGG THROUGHPUT TO LIST
 				float aggThroughput = 0;
-				for (int f = 0; f < arrayLength(staArray); f++) {
-					//aggThroughput += sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
-					float flowThroughput = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sgraph, linksParameters);
-					if(selected_sta_index == f){
-						//printf(" AP %d=%.4f,", ap_id, flowThroughput);
-						//if(flowThroughput < 0.001) {
-						//	aggThroughput = -10000;
-						//}
+
+				if (forceAfterUse){
+					if(k==0) arraySet(changed_associations, selected_sta_index, (void *) (long) 1);
+					updateCombinationFromSGraph(sgraph, combination, selected_sta_index);
+					runSplitSimulationForGivenStations(simulationResult, topoGraph, sgraph, combination, changed_associations, packetSizes, txDurations, flowTimes, verbose);
+					sGraphMarkConflictArray(changed_associations, sgraph, selected_sta_index);
+					for (int f = 0; f < arrayLength(staArray); f++) aggThroughput += simulationResult[f];
+				} else {
+					for (int f = 0; f < arrayLength(staArray); f++) {
+						//aggThroughput += sGraphGetSTAExpectedThroughput(sgraph, f, linksParameters);
+						float flowThroughput = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sgraph, linksParameters);
+						if(selected_sta_index == f){
+							//printf(" AP %d=%.4f,", ap_id, flowThroughput);
+							//if(flowThroughput < 0.001) {
+							//	aggThroughput = -10000;
+							//}
+						}
+						aggThroughput += flowThroughput;
 					}
-					aggThroughput += flowThroughput;
 				}
 				results[k] = aggThroughput;
 			}
@@ -834,11 +951,16 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 		//printf("STA %d Selected \"BEST\" Association %d with Throughput:%f\n",selected_sta_id, selected_best_ap, results[selected_among_best]);
 		sGraphChangeAssociation(topoGraph, sgraph, selected_sta_index, selected_best_ap, channel, linksParameters);
 		listDelCurrent(unallocated_stas);
+		if (forceAfterUse){
+			updateCombinationFromSGraph(sgraph, combination, selected_sta_index);
+			runSplitSimulationForGivenStations(simulationResult, topoGraph, sgraph, combination, changed_associations, packetSizes, txDurations, flowTimes, verbose);
+			arrayClear(changed_associations);
+		}
 	}
 	listFree(unallocated_stas);
 
 	if(enableLocalSearch){
-		localSearch(staArray, apArray, sgraph, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, avoidZeroProbLink);
+		localSearch(staArray, apArray, sgraph, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, avoidZeroProbLink, forceAfterUse);
 	}
 
 	//float agg = 0;
@@ -854,8 +976,12 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 
 	// Here, all STAs should be assigned to an AP.
 	// BUILD a partial combination based on conflicts and call partial simulation
-	t_list * unprocessed_stas = listNew(); // S set
+	//t_list * unprocessed_stas = listNew(); // S set
 	//t_array * combination = arrayNew(arrayLength(staArray));
+
+	fillCombinationFromSGraph(sgraph, combination);
+
+/*
 	for (int j = 0; j < arrayLength(staArray); j++) {
 		listAdd(unprocessed_stas, (void *) (long) (j + 1)); // Initialize list with all stations
 		int sta = sGraphGetStaID(sgraph, j);
@@ -867,6 +993,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 		arraySet(association, 2, (void *) (long) channel);
 		arraySet(combination, j, association);
 	}
+*/
 
 	if(verbose){
 		printf("Generated combination:\n");
@@ -877,14 +1004,18 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 		return 0;
 	}
 	
-	t_array * conflicting_associations = arrayNew(arrayLength(staArray));
-	arrayClear(conflicting_associations);
+//	t_array * conflicting_associations = arrayNew(arrayLength(staArray));
+//	arrayClear(conflicting_associations);
 
 	// float * simulationResult;
 	// MALLOC(simulationResult, sizeof(float) * arrayLength(flowTimes));
 
 	double time_spent_sim_grh = 0;
 	clock_t begin = clock();
+
+	runSplitSimulationForAllStations(simulationResult, topoGraph, sgraph, combination, packetSizes, txDurations, flowTimes, verbose);
+	/*
+	for (int j = 0; j < arrayLength(staArray); j++) listAdd(unprocessed_stas, (void *) (long) (j + 1));
 	while(listLength(unprocessed_stas) > 0){
 		listBegin(unprocessed_stas);
 		int sta_index = ((long) listCurrent(unprocessed_stas)) - 1;
@@ -900,9 +1031,10 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 		}
 		arrayClear(conflicting_associations);
 	}
+	*/
 	clock_t end = clock();
 	time_spent_sim_grh = (double)(end - begin) / CLOCKS_PER_SEC;
-	listFreeWithData(unprocessed_stas);
+	//listFreeWithData(unprocessed_stas);
 	return time_spent_sim_grh;
 }
 
@@ -958,6 +1090,7 @@ int main(int argc, char ** argv) {
 	int enableLocalSearch = 0;
 	int baselineOnly = 0;
 	int avoidZeroProbLink = 1;
+	int forceAfter = 1;
 	int * currentNode;
 	int i, j;
 	t_graph * graph;
@@ -1291,7 +1424,7 @@ fflush(stdout);
 			t_sgraph * sGraph = sGraphNew(staArray);
 
 			clock_t begin = clock();
-			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < grh_sim_N_limit ? enableAfter:0, enableLocalSearch, avoidZeroProbLink);
+			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < grh_sim_N_limit ? enableAfter:0, enableLocalSearch, avoidZeroProbLink, forceAfter);
 			clock_t end = clock();
 			double total_time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
 
@@ -1334,7 +1467,7 @@ fflush(stdout);
 			t_sgraph * sGraph = sGraphNew(staArray);
 
 			clock_t begin = clock();
-			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < N ? enableAfter:0, enableLocalSearch, avoidZeroProbLink);
+			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < N ? enableAfter:0, enableLocalSearch, avoidZeroProbLink, forceAfter);
 			clock_t end = clock();
 			double total_time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
 
