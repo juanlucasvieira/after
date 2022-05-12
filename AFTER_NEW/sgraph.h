@@ -36,6 +36,7 @@ typedef struct {
 	int * channelVector;
 	float * airtimeSum;
 	t_array * staArray;
+	int conflictThreshold;
 	//t_set ** neighborDisabled;
 	//t_weight ** adj;
 } t_sgraph;

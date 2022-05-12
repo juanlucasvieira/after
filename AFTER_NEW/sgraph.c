@@ -11,6 +11,8 @@ t_sgraph * sGraphNew(t_array * staArray) {
 
 	graph->staArray = staArray;
 
+	graph->conflictThreshold = -82; //DEFAULT CONFLICT THRESHOLD
+
 	MALLOC(graph->neighborhood, graph->numberOfNodes * sizeof(t_list *));
 	for (i = 0; i < graph->numberOfNodes; i++) graph->neighborhood[i] = listNew();
 
@@ -89,7 +91,19 @@ int sGraphGetCurrentChannel(t_sgraph * graph, int sta_index){
 	return graph->channelVector[sta_index];
 }
 
-int checkConflict(t_graph * graph, int headL1, int tailL1, int headL2, int tailL2){
+int sGraphCheckLinkConflict(t_graph * graph, int src, int dst, int conflictThreshold){
+#ifdef USE_SIGNAL_METRIC
+	//#define CONFLICT_LIMIAR		(-82 * GRAPH_MULTIPLIER)  //Based on ThresholdPreambleDetectionModel that considers signal values above -82 dBm or an SNR >= 4 dB
+	double limiar = conflictThreshold * GRAPH_MULTIPLIER;
+	int cost = graphGetCost(graph, src, dst);
+	return cost >= limiar;
+#else
+	#define CONFLICT_LIMIAR		(GRAPH_MULTIPLIER / 0.01)
+	return graphGetCost(graph, src, dst) < CONFLICT_LIMIAR;
+#endif
+}
+
+int checkConflict(t_graph * graph, int headL1, int tailL1, int headL2, int tailL2, int conflictThreshold){
 	//#define CONFLICT_LIMIAR		(GRAPH_MULTIPLIER / 0.01)
 	/*
 	if ((graphGetCost(graph, headL1, headL2) < CONFLICT_LIMIAR) || 
@@ -99,10 +113,10 @@ int checkConflict(t_graph * graph, int headL1, int tailL1, int headL2, int tailL
 		   return 1;
 	}
 	*/
-	if ((graphCheckLinkConflict(graph, headL1, headL2)) || 
-	   (graphCheckLinkConflict(graph, headL2, headL1)) || 
-	   (graphCheckLinkConflict(graph, headL2, tailL1)) || 
-	   (graphCheckLinkConflict(graph, headL1, tailL2))) {
+	if ((sGraphCheckLinkConflict(graph, headL1, headL2, conflictThreshold)) || 
+	   (sGraphCheckLinkConflict(graph, headL2, headL1, conflictThreshold)) || 
+	   (sGraphCheckLinkConflict(graph, headL2, tailL1, conflictThreshold)) || 
+	   (sGraphCheckLinkConflict(graph, headL1, tailL2, conflictThreshold))) {
 		   return 1;
 	}
 	return 0;
@@ -119,7 +133,7 @@ void checkConflictingLinks(t_graph * topoGraph, t_sgraph * graph, int staOfInter
 			if(ap2 >= 0){
 				int staOfInterestId = (long) arrayGet(graph->staArray,staOfInterest);
 				int sta2Id = (long) arrayGet(graph->staArray,sta2);
-				if(checkConflict(topoGraph, staOfInterestId, ap1, sta2Id, ap2)){
+				if(checkConflict(topoGraph, staOfInterestId, ap1, sta2Id, ap2, graph->conflictThreshold)){
 					//printf("STA %d conflicts with STA %d\n", staOfInterestId, sta2Id);
 					//int * sta2P;
 					//int * staOfIntP;
@@ -227,5 +241,7 @@ void sGraphPrint(t_sgraph * graph) {
 		printf("\n");
 	}
 }
+
+
 
 
