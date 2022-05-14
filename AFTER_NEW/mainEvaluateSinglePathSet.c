@@ -605,6 +605,12 @@ void updateCombinationFromSGraph(t_sgraph * sgraph, t_array * combination, int s
 	arraySet(combination, station_index, association);
 }
 
+int getStaChannelFromCombination(t_array * combination, int station_index){
+	t_array * association = arrayGet(combination, station_index);
+	int ch = (long) arrayGet(association, 2);
+	return ch;
+}
+
 void runSplitSimulationForGivenStations(float * result, t_graph * topoGraph, t_sgraph * sgraph, t_array * combination, t_array * stations, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose){
 	
 	t_array * conflicting_associations = arrayNew(sgraph->numberOfNodes);
@@ -635,6 +641,35 @@ void runSplitSimulationForGivenStations(float * result, t_graph * topoGraph, t_s
 	listFreeWithData(unprocessed_stas);
 }
 
+void runSplitSimulationForChannelTransition(float * result, t_graph * topoGraph, t_array * combination, int oldChannel, int newChannel, int numberOfNodes, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose){
+	t_array * conflicting_associations = arrayNew(numberOfNodes);
+	arrayClear(conflicting_associations);
+
+	int atLeastOneStation = 0;
+	if(oldChannel != -1 && oldChannel != newChannel){
+		for (int j = 0; j < arrayLength(combination); j++){
+			if(getStaChannelFromCombination(combination, j) == oldChannel){
+				arraySet(conflicting_associations, j, (void *) (long) 1);
+				atLeastOneStation = 1;
+			}
+		}
+		if(atLeastOneStation){
+			//printf("Running for channel %d", oldChannel);
+			runPartialSimulation(result, topoGraph, combination, packetSizes, txDurations, flowTimes, conflicting_associations, verbose);
+			arrayClear(conflicting_associations);
+		}
+	}
+
+	for (int j = 0; j < arrayLength(combination); j++){
+		if(getStaChannelFromCombination(combination, j) == newChannel){
+			arraySet(conflicting_associations, j, (void *) (long) 1);
+		}
+	}
+	//printf("Running for channel %d", newChannel);
+	runPartialSimulation(result, topoGraph, combination, packetSizes, txDurations, flowTimes, conflicting_associations, verbose);
+}
+
+
 void runSplitSimulationForAllStations(float * result, t_graph * topoGraph, t_sgraph * sgraph, t_array * combination, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose){
 	t_array * changed_associations = arrayNew(sgraph->numberOfNodes);
 	arrayClear(changed_associations);
@@ -659,12 +694,13 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, t_gra
 
 	t_array * combination = arrayNew(arrayLength(staArray));
 	float * simulationResult;
-	t_array * changed_associations;
+	//t_array * changed_associations;
+	
 	if (forceAfterUse){
 		MALLOC(simulationResult, sizeof(float) * arrayLength(staArray));
 		fillCombinationFromSGraph(sGraph, combination);
-		changed_associations = arrayNew(arrayLength(staArray));
-		arrayClear(changed_associations);
+		//changed_associations = arrayNew(arrayLength(staArray));
+		//arrayClear(changed_associations);
 	}
 
 	//float * postChangeResults;
@@ -679,6 +715,7 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, t_gra
 			//printf("Selected STA: %d\n", selected_sta_id);
 			int bestAp = sGraphGetCurrentAssociation(sGraph, selected_sta_index);
 			int bestApCh = sGraphGetCurrentChannel(sGraph, selected_sta_index);
+			int oldCH = bestApCh;
 			for (int k = 0; k < arrayLength(apArray); k++) {
 				if(k != bestAp){
 					int ap_id = (long) arrayGet(arrayGet(apArray,k),0);
@@ -693,9 +730,11 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, t_gra
 
 						if (forceAfterUse){
 							updateCombinationFromSGraph(sGraph, combination, selected_sta_index);
-							if(k==0) arraySet(changed_associations, selected_sta_index, (void *) (long) 1);
-							runSplitSimulationForGivenStations(simulationResult, topoGraph, sGraph, combination, changed_associations, packetSizes, txDurations, flowTimes, 1);
-							sGraphMarkConflictArray(changed_associations, sGraph, selected_sta_index);
+							runSplitSimulationForChannelTransition(simulationResult, topoGraph, combination, oldCH, ch_num, sGraph->numberOfNodes, packetSizes, txDurations, flowTimes, 0);
+							oldCH = ch_num;
+							//if(k==0) arraySet(changed_associations, selected_sta_index, (void *) (long) 1);
+							//runSplitSimulationForGivenStations(simulationResult, topoGraph, sGraph, combination, changed_associations, packetSizes, txDurations, flowTimes, 1);
+							//sGraphMarkConflictArray(changed_associations, sGraph, selected_sta_index);
 							for (int f = 0; f < arrayLength(staArray); f++) aggThroughput += simulationResult[f];
 						} else {
 							for (int f = 0; f < arrayLength(staArray); f++) {
@@ -722,8 +761,9 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, t_gra
 			sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, bestAp, bestApCh, linksParameters);	
 			if (forceAfterUse){
 				updateCombinationFromSGraph(sGraph, combination, selected_sta_index);
-				runSplitSimulationForGivenStations(simulationResult, topoGraph, sGraph, combination, changed_associations, packetSizes, txDurations, flowTimes, 1);
-				arrayClear(changed_associations);
+				runSplitSimulationForChannelTransition(simulationResult, topoGraph, combination, oldCH, bestApCh, sGraph->numberOfNodes, packetSizes, txDurations, flowTimes, 0);
+				//runSplitSimulationForGivenStations(simulationResult, topoGraph, sGraph, combination, changed_associations, packetSizes, txDurations, flowTimes, 1);
+				//arrayClear(changed_associations);
 			}
 		}
 	}
@@ -867,11 +907,12 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 		listAdd(unallocated_stas, (void *) (long) (j + 1)); //Initialize list with all stations
 	}
 
-	t_array * changed_associations;
+	//t_array * changed_associations;
+	int oldCH = -1;
 	if (forceAfterUse){
-		changed_associations = arrayNew(arrayLength(staArray));
-		arrayClear(changed_associations);
-		sgraph->conflictThreshold = -100; // Relax threshold to keep track of interferences.
+		//changed_associations = arrayNew(arrayLength(staArray));
+		//arrayClear(changed_associations);
+		//sgraph->conflictThreshold = -100; // Relax threshold to keep track of interferences.
 		for (int f = 0; f < arrayLength(staArray); f++) simulationResult[f] = 0;
 		initializeCombination(combination);
 	} 
@@ -888,7 +929,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 		for (int j = 0; j < selected_list_index; j++) listNext(unallocated_stas);
 		int selected_sta_index = ((long) listCurrent(unallocated_stas)) - 1;
 		int selected_sta_id = (long) arrayGet(staArray,selected_sta_index);
-		if (forceAfterUse) printf("Selected STA: %d - STA Throughput with", selected_sta_id);
+		//if (forceAfterUse) printf("Selected STA: %d - STA Throughput with", selected_sta_id);
 		for (int k = 0; k < arrayLength(apArray); k++) {
 			int ap_id = (long) arrayGet(arrayGet(apArray,k),0);
 			int ch_num = (long) arrayGet(arrayGet(apArray,k),1);
@@ -899,16 +940,18 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 			if(avoidZeroProbLink && linksParameters[selected_sta_id][ap_id]->zvalue <= 1){ // Link cannot send a single bit!
 				results[k] = -1;
 			} else {
-				if (forceAfterUse) printf("Trying with AP: %d - ", ap_id);
+				//if (forceAfterUse) printf("Trying with AP: %d - ", ap_id);
 				sGraphChangeAssociation(topoGraph, sgraph, selected_sta_index, ap_id, ch_num, linksParameters);
 				//SAVE AGG THROUGHPUT TO LIST
 				float aggThroughput = 0;
 
 				if (forceAfterUse){
-					if(k==0) arraySet(changed_associations, selected_sta_index, (void *) (long) 1);
+					//if(k==0) arraySet(changed_associations, selected_sta_index, (void *) (long) 1);
 					updateCombinationFromSGraph(sgraph, combination, selected_sta_index);
-					runSplitSimulationForGivenStations(simulationResult, topoGraph, sgraph, combination, changed_associations, packetSizes, txDurations, flowTimes, verbose);
-					sGraphMarkConflictArray(changed_associations, sgraph, selected_sta_index);
+					//runSplitSimulationForGivenStations(simulationResult, topoGraph, sgraph, combination, changed_associations, packetSizes, txDurations, flowTimes, verbose);
+					//sGraphMarkConflictArray(changed_associations, sgraph, selected_sta_index);
+					runSplitSimulationForChannelTransition(simulationResult, topoGraph, combination, oldCH, ch_num, sgraph->numberOfNodes, packetSizes, txDurations, flowTimes, 0);
+					oldCH = ch_num;
 					for (int f = 0; f < arrayLength(staArray); f++) aggThroughput += simulationResult[f];
 				} else {
 					for (int f = 0; f < arrayLength(staArray); f++) {
@@ -964,8 +1007,9 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 		listDelCurrent(unallocated_stas);
 		if (forceAfterUse){
 			updateCombinationFromSGraph(sgraph, combination, selected_sta_index);
-			runSplitSimulationForGivenStations(simulationResult, topoGraph, sgraph, combination, changed_associations, packetSizes, txDurations, flowTimes, verbose);
-			arrayClear(changed_associations);
+			//runSplitSimulationForGivenStations(simulationResult, topoGraph, sgraph, combination, changed_associations, packetSizes, txDurations, flowTimes, verbose);
+			//arrayClear(changed_associations);
+			runSplitSimulationForChannelTransition(simulationResult, topoGraph, combination, oldCH, channel, sgraph->numberOfNodes, packetSizes, txDurations, flowTimes, 0);
 		}
 	}
 	listFree(unallocated_stas);
@@ -1101,7 +1145,7 @@ int main(int argc, char ** argv) {
 	int enableLocalSearch = 0;
 	int baselineOnly = 0;
 	int avoidZeroProbLink = 1;
-	int forceAfter = 1;
+	int forceAfter = 0;
 	int * currentNode;
 	int i, j;
 	t_graph * graph;
@@ -1215,6 +1259,9 @@ int main(int argc, char ** argv) {
 				}
             } else if (argv[token_index][1] == 'e' && argv[token_index][2] == 'a') {
                 enableAfter = 1;
+            } else if (argv[token_index][1] == 'f' && argv[token_index][2] == 'a') {
+                enableAfter = 1;
+				forceAfter = 1;
             } else if (argv[token_index][1] == 'e' && argv[token_index][2] == 's') {
                 enableExaustiveSearch = 1;
             } else if (argv[token_index][1] == 'e' && argv[token_index][2] == 'f' && argv[token_index][3] == 'a') {
