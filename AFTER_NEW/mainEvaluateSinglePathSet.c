@@ -1823,7 +1823,7 @@ fflush(stdout);
 	MALLOC(baseCombinationResult, sizeof(float) * arrayLength(flowTimes));
 	buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose);
 	printBaselineCombinationWithResults(graph, baseCombination, baseCombinationResult, packetSizes);
-	printf("Baseline Combination SIM STANDALONE Throughput: %f\n", getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)));
+	printf("Baseline Combination SIM STANDALONE Throughput: %f - Fairness: %f\n", getAggregatedResult(baseCombinationResult, arrayLength(baseCombination), calculateJainFairness(baseCombinationResult,arrayLength(baseCombination))));
 
 	if(enableAfter){
 		printf("GRH-SIM Best Combination:\n");
