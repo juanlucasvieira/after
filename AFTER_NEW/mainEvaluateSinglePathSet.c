@@ -189,12 +189,12 @@ void printAllCombinations(t_graph * graph, t_list * combinations, t_array * pack
 	}
 }
 
-void writeBestCombinationToFile(t_graph * graph, t_array * combination, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, char * filepath){
+void writeCombinationToFile(t_graph * graph, t_array * combination, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, char * filepath){
 	FILE *fptr;
-	printf("Writing best combination to file: %s\n",filepath);
+	printf("Writing combination to file: %s\n",filepath);
 	fptr = fopen(filepath,"w");
 	if(fptr == NULL) {
-      printf("Error writing best combination to file!");   
+      printf("Error writing combination to file!");   
       exit(1);             
    	}
 	fprintf(fptr,"Flows\n");
@@ -1146,6 +1146,7 @@ int main(int argc, char ** argv) {
 	int baselineOnly = 0;
 	int avoidZeroProbLink = 1;
 	int forceAfter = 0;
+	int writeToFileEachNSolution = 1;
 	int * currentNode;
 	int i, j;
 	t_graph * graph;
@@ -1502,7 +1503,13 @@ fflush(stdout);
 
 			//printf("Times: Total: %lf | AFTER: %lf | GRH-EXP: %lf\n", total_time_spent_heuristic, time_spent_after, (total_time_spent_heuristic - time_spent_after));
 			time_spent_w_exp_grh += (total_time_spent_heuristic - time_spent_after);
-			
+
+			if(resultPathSet && writeToFileEachNSolution){
+				char str[20 + ((r+1 / 10))];
+				sprintf(str, "grh_intermediate_n_%d", r+1);
+				writeCombinationToFile(graph, comb, packetSizes, txDurations, flowTimes, concatString(resultPath, str));
+			}
+
 			if(eliteSetSizeFactor > 0) {
 				clock_t begin = clock();
 				eliteSetStore(grhExpEliteSet, comb, arrayLength(apArray), getAggregatedResult(greedyRandomExpResult, arrayLength(comb)));
@@ -1630,7 +1637,7 @@ fflush(stdout);
 
 		printf("GRH-EXP-HYBRID Best Combination:\n");
 		printCombination(graph, grh_exp_hybrid_best_comb, packetSizes);
-		if (resultPathSet) writeBestCombinationToFile(graph, grh_exp_hybrid_best_comb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_hybrid"));
+		if (resultPathSet) writeCombinationToFile(graph, grh_exp_hybrid_best_comb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_hybrid"));
 		printf("GRH-EXP-HYBRID (N=%d,Alpha=%.1f) Aggregated SIM Throughput: %f\n", N, alpha, *grh_exp_hybrid_best_result);
 		printf("GRH-EXP-HYBRID (N=%d,Alpha=%.1f) Time: %lf\n", N, alpha, time_spent_elite + time_spent_w_exp_grh);
 	}
@@ -1821,13 +1828,13 @@ fflush(stdout);
 	if(enableAfter){
 		printf("GRH-SIM Best Combination:\n");
 		printCombination(graph, heuristicBestSimComb, packetSizes);
-		if (resultPathSet) writeBestCombinationToFile(graph, heuristicBestSimComb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_sim"));
+		if (resultPathSet) writeCombinationToFile(graph, heuristicBestSimComb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_sim"));
 		printf("GRH-SIM (N=%d,Alpha=%.1f) Aggregated Throughput: %f\n", (grh_sim_N_limit < 0) ? N : grh_sim_N_limit, alpha, *heuristicBestSimResult);
 	}
 
 	printf("GRH-EXP Best Combination:\n");
 	printCombination(graph, heuristicBestExpComb, packetSizes);
-	if (resultPathSet) writeBestCombinationToFile(graph, heuristicBestExpComb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_exp"));
+	if (resultPathSet) writeCombinationToFile(graph, heuristicBestExpComb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_exp"));
 	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated EXP Throughput: %f\n", N, alpha, *heuristicBestExpectedResult);
 	//if(enableAfter) printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated SIM Throughput: %f\n", N, alpha, grh_exp_comparison_w_sim);
 
