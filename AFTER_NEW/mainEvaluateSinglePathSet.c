@@ -159,6 +159,17 @@ t_array * buildPaths(t_array * combination){
 	return paths;
 }
 
+float calculateJainFairness(float * throughputPerFlow, int staNumber){
+	float throughputSum = 0;
+	float sumOfSquaredThroughputs = 0;
+	for (int j = 0; j < staNumber; j++) {
+		float x_i = throughputPerFlow[j];
+		throughputSum += x_i;
+		sumOfSquaredThroughputs += x_i * x_i;
+	}
+	return (throughputSum * throughputSum) / (staNumber * sumOfSquaredThroughputs);
+}
+
 void printCombination(t_graph * graph, t_array * combination, t_array * packetSizes){
 	printf("********\n");
 	for (int j = 0; j < arrayLength(combination); j++) {
@@ -1455,7 +1466,7 @@ fflush(stdout);
 
 			if (verbose) printCombinationWithResults(graph,comb,greedyRandomExpResult,greedyRandomSimResult, packetSizes);
 
-			if (verbose) printf("N=%d CID=%ld GRH-EXP=%f GRH-SIM=%f\n", r+1, ((unsigned long)((unsigned long) getCombinationHash(comb, arrayLength(apArray))) % grhExpEliteSet->hashStorage->hashSize), getAggregatedResult(greedyRandomExpResult, arrayLength(comb)), getAggregatedResult(greedyRandomSimResult, arrayLength(comb)));
+			if (verbose) printf("N=%d CID=%ld GRH-EXP=%f (Fairness=%f) GRH-SIM=%f (Fairness=%f)\n", r+1, ((unsigned long)((unsigned long) getCombinationHash(comb, arrayLength(apArray))) % grhExpEliteSet->hashStorage->hashSize), getAggregatedResult(greedyRandomExpResult, arrayLength(comb)), calculateJainFairness(greedyRandomExpResult,arrayLength(comb)), getAggregatedResult(greedyRandomSimResult, arrayLength(comb)), calculateJainFairness(greedyRandomSimResult,arrayLength(comb)));
 			//if (fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult) ){
 			//	if(enableAfter) grh_exp_comparison_w_sim = grh_sim;
 			//}
