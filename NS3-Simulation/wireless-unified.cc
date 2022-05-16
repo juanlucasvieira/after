@@ -179,7 +179,7 @@ void countPacketTransmissonOrError(std::string context, Ptr<const Packet> packet
 
   Ptr<Packet> pCopy = packet->Copy();
 
-  int nodeId = getNodeIdFromContext(context);
+  //int nodeId = getNodeIdFromContext(context);
   //if (code == FAILURE) {
   //  std::cout << "Node " << nodeId << " Time(ns) " << Simulator::Now().GetNanoSeconds() << " PHY " << (mode == RX_MODE ? "RX " : "TX ") << (code == RECEIVED ? "OK " : "ERROR ") << std::endl;
   //}
