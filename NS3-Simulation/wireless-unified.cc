@@ -169,6 +169,17 @@ class FlowStats {
 
 std::map<std::string, FlowStats> flowStats;
 
+double calculateJainFairness(std::list<double> flow_results){
+	double throughputSum = 0;
+	double sumOfSquaredThroughputs = 0;
+	for (std::list<double>::iterator it = flow_results.begin(); it != flow_results.end(); it++) {
+		double x_i = *it;
+		throughputSum += x_i;
+		sumOfSquaredThroughputs += x_i * x_i;
+	}
+	return (throughputSum * throughputSum) / (flow_results.size() * sumOfSquaredThroughputs);
+}
+
 int getNodeIdFromContext(std::string context){
     std::string nodeIdTxt = context.substr(10,context.length() - 10);
     nodeIdTxt = nodeIdTxt.substr(0,nodeIdTxt.find_first_of("/"));
@@ -1459,6 +1470,8 @@ int main (int argc, char *argv[])
       bestAggThroughput = sumOfThroughputs;
       bestCombination = *combination_it;
     }
+    double fairness = calculateJainFairness(flow_results);
+    std::cout << "Fairness: " << fairness << std::endl;
   }
   if(combine){
     std::cout << "Best Combination:" << std::endl;
