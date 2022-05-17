@@ -55,6 +55,6 @@ gnuplot ${SCRIPT_PATH}/intermediate/plot_${extension}_r${RUN}.plt
 #export -f runExperiment
 #time parallel --bar --jobs $cpu_usage --halt now,fail=1 runExperiment $RUN $NS3_PATH $SCRIPT_PATH $NS3TOPO ::: $(ls -d intermediate/r${RUN}.grh_intermediate_n*)
 
-for f in $(ls -d proposal-results/best_solution_r${RUN}.g*); do
+for f in $(ls -d intermediate/r${RUN}.grh_intermediate_n*); do
 	runExperiment $RUN $NS3_PATH $SCRIPT_PATH $NS3TOPO $f
 done
