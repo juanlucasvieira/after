@@ -569,6 +569,12 @@ void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combinati
 	}
 	arrayFree(conflicting_associations);
 	listFreeWithData(unprocessed_stas);
+
+	sGraphFree(sGraph);
+
+	//for (int f = 0; f < sGraph->numberOfNodes; f++) {
+	//	expectedResult[f] = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sGraph, linksParameters);
+	//}
 }
 
 void fillCombinationFromSGraph(t_sgraph * sgraph, t_array * combination){
@@ -1068,7 +1074,11 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 	double time_spent_sim_grh = 0;
 	clock_t begin = clock();
 
-	runSplitSimulationForAllStations(simulationResult, topoGraph, sgraph, combination, packetSizes, txDurations, flowTimes, verbose);
+	if(forceAfterUse){
+		buildSGraphAndRunPartialAfter(simulationResult, combination, staArray, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, verbose);
+	} else {
+		runSplitSimulationForAllStations(simulationResult, topoGraph, sgraph, combination, packetSizes, txDurations, flowTimes, verbose);
+	}
 	/*
 	for (int j = 0; j < arrayLength(staArray); j++) listAdd(unprocessed_stas, (void *) (long) (j + 1));
 	while(listLength(unprocessed_stas) > 0){
