@@ -30,13 +30,14 @@ done
 
 function runExperiment()
 {
-matchtext=Flows
-upper_part=$(sed -e "/$matchtext/,\$d" $NS3TOPO)
 RUN=$1
 NS3_PATH=$2
 SCRIPT_PATH=$3
 NS3TOPO=$4
 f=$5
+
+matchtext=Flows
+upper_part=$(sed -e "/$matchtext/,\$d" $NS3TOPO)
 
 extension="${f##*.}"
 
