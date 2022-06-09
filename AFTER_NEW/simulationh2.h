@@ -27,6 +27,7 @@ typedef struct {
 } t_return;
 
 t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTimes, t_array * txDurations);
+t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * flowTimes, t_array * txDurations);
 
 t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIndexBase);
 
