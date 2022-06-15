@@ -577,8 +577,10 @@ double microsecondsToSimTime(t_array * frameTxDurations, int flowId, long micros
 
 double getAverageBackoffBasedOnRetries(t_array * frameTxDurations, int flowId, int retries, float slotTime){
 	int initialCW = 15;
-	long backoffInMicroSeconds = (((initialCW + 1) * pow(2, retries) - 1) / 2) * slotTime;
-	double backoffSimTime = backoffInMicroSeconds * GRAPH_MULTIPLIER / (long) arrayGet(frameTxDurations, flowId);
+	double backoffInSeconds = (((initialCW + 1) * pow(2, retries) - 1) / 2) * slotTime;
+	//printf("Backoff for the retry %d is %lf (ms) %f\n", retries, backoffInMicroSeconds, (((initialCW + 1) * pow(2, retries) - 1)/2) * slotTime);
+	double backoffSimTime = microsecondsToSimTime(frameTxDurations, flowId, backoffInSeconds * 1000000); 
+	//printf("Backoff for the retry %d is %lf (ms) %f\n", retries, backoffInSeconds, backoffSimTime);
 	return backoffSimTime;
 }
 
@@ -3164,6 +3166,8 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	
 	t_return * r;
 
+	int retry_limit = 4;
+
 	float * deliveredPacketsPerFlow,  * meanDeliveryPerFlow, * meanSentPerFlow, * meanDelayFlows;
 
 	numberOfFlows = arrayLength(paths);
@@ -3393,7 +3397,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 
 				newPacket->retries = 0;
 				//newPacket->maxRetries = numberOfRetries[simulationConflictNodeIndex(linkIndexBase, newPacket->flow, newPacket->currentHop)];
-				newPacket->maxRetries = 5;
+				newPacket->maxRetries = retry_limit;
 				newPacket->ETA = 0; // First backoff is already done.
 				newPacket->waitingSince = 0;
 				arraySet(backoff, (long) arrayGet(path, 0), newPacket);
@@ -3419,7 +3423,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 			 */
 			newPacket->retries = 0;
 			//newPacket->maxRetries = numberOfRetries[simulationConflictNodeIndex(linkIndexBase, i, 0)];
-			newPacket->maxRetries = 5;
+			newPacket->maxRetries = retry_limit;
 			arraySet(backoff, (long) arrayGet(path, 0), newPacket);
 
 			/*
@@ -3581,7 +3585,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 				 */
 				//printf("Flow %d Packet MAX Retries: %d\n",packet->flow, packet->maxRetries);
 				//printf("Packet probability: %lf\n", packet->deliveryProbability);
-				if (packet->deliveryProbability < 0.5) {
+				if (packet->deliveryProbability < 0.5 && packet->retries < packet->maxRetries) {
 
 					/*
 					 * We need more retries. Put the packet 
@@ -3590,7 +3594,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 					 * reseting the backoff counter.
 					 */
 
-					packet->retries++; //Limit with MAX_RETRIES
+					packet->retries++;
 
 					packet->currentHop--;
 //					packet->ETA = (((32 * (1 << packet->retries) - 1) / 2.0) * slotTime / txTime) * GRAPH_MULTIPLIER;
@@ -3605,7 +3609,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 				else {
 
 					/*
-					 * This transmission is definetly done. We have
+					 * We have
 					 * to place the next packet on the backoff buffer 
 					 * of the source node (if one exists).
 					 */
@@ -3620,11 +3624,13 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 //						otherPacket->ETA = 0.025833333 * GRAPH_MULTIPLIER; // First backoff: 15.5 slots.
 						//otherPacket->ETA = (backoffUnit[simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop)] * 
 						//		slotTime / ((long) arrayGet(frameTxDurations,otherPacket->flow)/1000000.0)) * GRAPH_MULTIPLIER; // First backoff.
+						//printf("Packet ETA (static): %ld\n", otherPacket->ETA);
 						otherPacket->waitingSince = time;
 						otherPacket->retries = 0;
 						//otherPacket->maxRetries = numberOfRetries[simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop)];
-						otherPacket->maxRetries = 5;
+						otherPacket->maxRetries = retry_limit;
 						otherPacket->ETA = getAverageBackoffBasedOnRetries(frameTxDurations, otherPacket->flow, otherPacket->retries, slotTime);
+						//printf("Packet ETA (dynamic): %ld\n", otherPacket->ETA);
 
 						listAdd(waitingNodes, (void *) (((long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop - 1)) + 1));
 
@@ -3634,67 +3640,70 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 						arraySet(backoff, node, NULL);
 					}
 
-					/*
-					 * Has the packet arrived in its final
-					 * destination?
-					 */
-					if (packet->currentHop == arrayLength(arrayGet(paths, packet->flow)) - 1) {
+					if(packet->deliveryProbability >= 0.5){
 
 						/*
-						 * Yes. Update the number of delivered packets and
-						 * free the packet.
-						 */
-						//arrayInc(permanentDeliveredPacketsFlows, packet->flow);
+						* Has the packet arrived in its final
+						* destination?
+						*/
+						if (packet->currentHop == arrayLength(arrayGet(paths, packet->flow)) - 1) {
 
-						arraySet(permanentDeliveredPacketsFlows, packet->flow, (void *) ((long) (packet->deliveryProbability * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
-						//printf("Packet of Flow %d delivered with probability %f. (Total Delivered:%f)\n", packet->flow, packet->deliveryProbability, ((long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)) / (float) GRAPH_MULTIPLIER);
+							/*
+							* Yes. Update the number of delivered packets and
+							* free the packet.
+							*/
+							//arrayInc(permanentDeliveredPacketsFlows, packet->flow);
 
-						//printf("Packet Flow %d ID=%d", packet->flow, packet->id);
-						arrayInc(permanentSentPacketsFlows, packet->flow);
-						//printf("Packet of Flow %d sent. (Total Sent:%ld)\n",packet->flow, arrayGet(permanentSentPacketsFlows, packet->flow));
-						//printf("DELAY FLOW %d: %ld",packet->flow, (long) arrayGet(delayFlows, packet->flow));
+							arraySet(permanentDeliveredPacketsFlows, packet->flow, (void *) ((long) (packet->deliveryProbability * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
+							//printf("Packet of Flow %d delivered with probability %f. (Total Delivered:%f)\n", packet->flow, packet->deliveryProbability, ((long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)) / (float) GRAPH_MULTIPLIER);
 
-						//arraySet(delayFlows, packet->flow, (long) arrayGet(delayFlows, packet->flow) + (time - packet->initialTime));
-						
-						//printf("DELAY FLOW AFTER %d:  %ld",packet->flow, (long) arrayGet(delayFlows, packet->flow));
-						arrayInc(deliveredPacketsFlows, packet->flow);
+							//printf("Packet Flow %d ID=%d", packet->flow, packet->id);
+							arrayInc(permanentSentPacketsFlows, packet->flow);
+							//printf("Packet of Flow %d sent. (Total Sent:%ld)\n",packet->flow, arrayGet(permanentSentPacketsFlows, packet->flow));
+							//printf("DELAY FLOW %d: %ld",packet->flow, (long) arrayGet(delayFlows, packet->flow));
 
-						deliveredPackets += packet->deliveryProbability;
-						deliveredPacketsPerFlow[packet->flow] = packet->deliveryProbability + deliveredPacketsPerFlow[packet->flow];
+							//arraySet(delayFlows, packet->flow, (long) arrayGet(delayFlows, packet->flow) + (time - packet->initialTime));
+							
+							//printf("DELAY FLOW AFTER %d:  %ld",packet->flow, (long) arrayGet(delayFlows, packet->flow));
+							arrayInc(deliveredPacketsFlows, packet->flow);
 
-						//printf("time %ld: Packet just delivered for flow %d\n", time, packet->flow);
-				//		printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->deliveryProbability, deliveredPacketsPerFlow[packet->flow]);
-						free(packet);
-					}
-					else {
+							deliveredPackets += packet->deliveryProbability;
+							deliveredPacketsPerFlow[packet->flow] = packet->deliveryProbability + deliveredPacketsPerFlow[packet->flow];
 
-						/*
-						 * Add the packet to the node's queue. Then, if the node
-						 * is not currently performing a backoff, take the
-						 * first packet on the queue and start the backoff procedure. 
-						 */
-						queuesAddPacket(queues, packet, (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop));
-						if (!arrayGet(backoff, (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop))) {
+							//printf("time %ld: Packet just delivered for flow %d\n", time, packet->flow);
+					//		printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->deliveryProbability, deliveredPacketsPerFlow[packet->flow]);
+							free(packet);
+						}
+						else {
 
-							otherPacket = queuesFirst(queues, (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop));
-							queuesDelPacket(queues, otherPacket, (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop));
-							arraySet(backoff, (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop), otherPacket);
+							/*
+							* Add the packet to the node's queue. Then, if the node
+							* is not currently performing a backoff, take the
+							* first packet on the queue and start the backoff procedure. 
+							*/
+							queuesAddPacket(queues, packet, (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop));
+							if (!arrayGet(backoff, (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop))) {
 
-							/* 
-							 * Fill data regarding backoff.
-							 */
-//							otherPacket->ETA = 0.025833333 * GRAPH_MULTIPLIER; // First backoff: 15.5 slots.
+								otherPacket = queuesFirst(queues, (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop));
+								queuesDelPacket(queues, otherPacket, (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop));
+								arraySet(backoff, (long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop), otherPacket);
 
-							//otherPacket->ETA = (backoffUnit[simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop)] 
-							//		* slotTime / ((long) arrayGet(frameTxDurations,otherPacket->flow)/1000000.0)) * GRAPH_MULTIPLIER; // First backoff.
-							otherPacket->waitingSince = time;
-							otherPacket->retries = 0;
-							//otherPacket->maxRetries = numberOfRetries[simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop)];
-							otherPacket->maxRetries = 5;
+								/* 
+								* Fill data regarding backoff.
+								*/
+	//							otherPacket->ETA = 0.025833333 * GRAPH_MULTIPLIER; // First backoff: 15.5 slots.
 
-							otherPacket->ETA = getAverageBackoffBasedOnRetries(frameTxDurations, otherPacket->flow, otherPacket->retries, slotTime);
+								//otherPacket->ETA = (backoffUnit[simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop)] 
+								//		* slotTime / ((long) arrayGet(frameTxDurations,otherPacket->flow)/1000000.0)) * GRAPH_MULTIPLIER; // First backoff.
+								otherPacket->waitingSince = time;
+								otherPacket->retries = 0;
+								//otherPacket->maxRetries = numberOfRetries[simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop)];
+								otherPacket->maxRetries = retry_limit;
 
-							listAdd(waitingNodes, (void *) (((long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop)) + 1));
+								otherPacket->ETA = getAverageBackoffBasedOnRetries(frameTxDurations, otherPacket->flow, otherPacket->retries, slotTime);
+
+								listAdd(waitingNodes, (void *) (((long) arrayGet(arrayGet(paths, packet->flow), packet->currentHop)) + 1));
+							}
 						}
 					}
 				}
@@ -3746,7 +3755,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 					otherPacket->waitingSince = time;
 					otherPacket->retries = 0;
 					//otherPacket->maxRetries = numberOfRetries[simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop)];
-					otherPacket->maxRetries = 5;
+					otherPacket->maxRetries = retry_limit;
 					listAdd(waitingNodes, (void *) (((long) arrayGet(arrayGet(paths, newPacket->flow), newPacket->currentHop)) + 1));
 				}
 				arraySet(scheduleFlowTime, i, arrayGet(flowTimes, i));	
