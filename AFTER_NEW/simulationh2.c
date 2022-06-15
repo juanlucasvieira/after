@@ -3833,7 +3833,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 					delta = packet->ETA;
 				}
 
-//#ifdef OLD
+#ifdef OLD
 				neighbors = graphGetNeighbors(graph, node);
 				i = 0;
 				for (nodep = listBegin(neighbors); nodep; nodep = listNext(neighbors)) {
@@ -3854,7 +3854,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 #endif
 					arraySet(priorityBlockedNodes, * nodep, (void *) 1);
 				}
-//#endif				
+#endif				
 				continue ;
 			}
 
