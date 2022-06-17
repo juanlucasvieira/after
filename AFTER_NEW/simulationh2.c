@@ -12,6 +12,7 @@
 #include "stack.h"
 #include "stateh2.h"
 #include "errormodel.h"
+#include "quickSort.h"
 
 
 #define NOISE -93.966
@@ -3337,12 +3338,57 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	MALLOC(r->optimal->packetDeliveredBetweenStates, sizeof(float) * numberOfFlows);
 	MALLOC(r->optimal->packetSentBetweenStates, sizeof(float) * numberOfFlows);
 	MALLOC(r->optimal->timeBetweenStates, sizeof(float) * numberOfFlows);
+
+	//float * avgSuccessPerFlow;
+
+	float * rssiStaAp;
+	int * flowIdPriority;
+	MALLOC(rssiStaAp, numberOfFlows * sizeof(float));
+	MALLOC(flowIdPriority, numberOfFlows * sizeof(int));
+
+	//printf("[");
+	for (i = 0; i < numberOfFlows; i++) {
+		rssiStaAp[i] = (float) getLinkSignal(graph, (long) arrayGet(arrayGet(paths, i), 0), (long) arrayGet(arrayGet(paths, i), 1));
+		//printf("%.2f, ", rssiStaAp[i]);
+		//flowIdPriority[i] = (long) arrayGet(arrayGet(paths, i), 0);
+		flowIdPriority[i] = i;
+	}
+	//printf("]\n");
+
+	quickSort(rssiStaAp, flowIdPriority, 0, numberOfFlows - 1, 1);
+
+/*
+	printf("[");
+	for (i = 0; i < numberOfFlows; i++) {
+		printf("%.2f, ", rssiStaAp[i]);
+	}
+	printf("]\n");
+
+	printf("[");
+	for (i = 0; i < numberOfFlows; i++) {
+		printf("%ld, ", (long) arrayGet(arrayGet(paths, flowIdPriority[i]), 0));
+	}
+	printf("]\n");
+
+	printf("[");
+	for (i = 0; i < numberOfFlows; i++) {
+		printf("%d, ", flowIdPriority[i]);
+	}
+	printf("]\n");
+*/
+
+	
 	/*
 	 * Initialization: iterate through all flows and put
 	 * their first packets either on transmission, on backoff
 	 * or on buffer.
 	 */
-	for (i = 0; i < numberOfFlows; i++) {
+	//for (i = 0; i < numberOfFlows; i++) {
+	//for (i = numberOfFlows - 1; i >= 0; i--) {
+
+	for (int idx = 0; idx < numberOfFlows; idx++) {
+		i = flowIdPriority[idx];
+		
 
 		path = arrayGet(paths, i);
 
@@ -3578,6 +3624,11 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 				//printf("Receiver is Node %d\n",receiver_node);
 				setTransmissionEnd(graph, nodeId, receiver_node, packet->flow, flowTimes, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 				packet->deliveryProbability = packet->deliveryProbability + (1 - packet->deliveryProbability) * nodesTransmissions[nodeId].successRate;
+				
+				if(packet->deliveryProbability > 1 || packet->deliveryProbability < 0){
+					printf("Error! Packet delivery probability is below 0 or above 1!");
+					exit(1);
+				}
 
 				/*
 				 * But did the packet really arrive, or do we need more
@@ -3725,7 +3776,10 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 
 		/* Schedule */	
 		// printf("Time %ld, OldDelta %ld\n", time, oldDelta);
-		for (i = 0; i < numberOfFlows; i++) {
+		//for (i = 0; i < numberOfFlows; i++) {
+		for (int idx = 0; idx < numberOfFlows; idx++) {
+			i = flowIdPriority[idx];
+			
 			scheduleTime = (long) arrayGet(scheduleFlowTime,i) - (long) oldDelta;
 			if(scheduleTime <= 0){
 				arrayInc(idPacketFlows, i); 
@@ -3937,7 +3991,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 			 * Update hop and ETA.
 			 */
 //printf("Acessing pos %d with value %lu\n", simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop), airTime[simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop)]);
-			packet->ETA = microsecondsToSimTime(frameTxDurations, packet->flow, (long)arrayGet(frameTxDurations, packet->flow));
+			packet->ETA = microsecondsToSimTime(frameTxDurations, packet->flow, (long) arrayGet(frameTxDurations, packet->flow));
 			packet->currentHop = -(packet->currentHop + 1);
 			// printf("FLOW: %d, NEXT PACKET IN: %d\n", packet->flow, (int) arrayGet(scheduleFlowTime, packet->flow));
 			// printf("time %ld: transmiting packet for flow %d\n", time, packet->flow);
