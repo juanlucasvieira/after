@@ -19,6 +19,7 @@
 #include "memory.h"
 #include "float.h"
 #include "eliteset.h"
+#include "quickSort.h"
 
 //#include "heuristics.h"
 //#include "dijkstra.h"
@@ -484,6 +485,7 @@ void runPartialSimulation(float * result, t_graph * graph, t_array * combination
 	//graphReenableAll(graph);
 }
 
+/*
 int partition(float * a, int * b, int l, int u) { // B is the array of AP IDs
 	float v, temp;
 	int v2, temp2;
@@ -525,6 +527,7 @@ void quick_sort(float * a, int * b, int l, int u) {
 		quick_sort(a, b, j+1, u);
 	}
 }
+*/
 
 void runFullSimulation(float * result, t_graph * graph, t_array * combination, t_array * packetSizes, t_array * txDurations, t_array * flowTimes){
 	t_return * r;
@@ -824,7 +827,7 @@ double * alternativeGreedyRandomizedHeuristicLocalSearchComparison(float * withL
 			ap_indexes[k] = k;
 			//printf("Result: %f - AP_IDX: %d\n", results[k], ap_indexes[k]);
 		}
-		quick_sort(results, ap_indexes, 0, arrayLength(apArray) - 1);
+		quickSort(results, ap_indexes, 0, arrayLength(apArray) - 1, 1);
 		//printf("Ordered results:\n");
 		//for (int f = 0; f < arrayLength(apArray); f++) {
 		//	printf("Result: %f - AP_IDX: %d\n", results[f], ap_indexes[f]);
@@ -980,7 +983,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 			//printf("Result: %f - AP_IDX: %d\n", results[k], ap_indexes[k]);
 		}
 		//printf("\n");
-		quick_sort(results, ap_indexes, 0, arrayLength(apArray) - 1);
+		quickSort(results, ap_indexes, 0, arrayLength(apArray) - 1, 1);
 		//printf("Ordered results:\n");
 		//for (int f = 0; f < arrayLength(apArray); f++) {
 		//	printf("Result: %f - AP_IDX: %d - AP_ID: %d\n", results[f], ap_indexes[f], arrayGet(arrayGet(apArray, ap_indexes[f]), 0));

@@ -95,12 +95,13 @@ EVALUATESINGLEPATHSETH2_OBJS=array.o \
 		heuristics.o \
 		list.o \
 		sgraph.o \
-		errormodel.o \
 		eliteset.o \
+		errormodel.o \
 		mainEvaluateSinglePathSet.o \
 		parserOnlyPaths.o \
 		orderedPaths.o \
 		prefixTree.o \
+		quickSort.o \
 		set.o \
 		simulationh2.o \
 		stack.o \
