@@ -3155,7 +3155,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	t_array * scheduleFlowTime;
 	int scheduleTime;
 	t_array * idPacketFlows, * delayFlows;
-	t_array * permanentDeliveredPacketsFlows, * permanentSentPacketsFlows;
+	t_array * permanentDeliveredPacketsFlows, * permanentSentPacketsFlows, * transmissionAttemptsPerFlow;
 	int flowStarved = 0;
 
 	int numberOfCycles = 0;
@@ -3189,6 +3189,9 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	
 	permanentSentPacketsFlows = arrayNew(numberOfFlows);
 	for (i = 0; i < numberOfFlows; i++) arraySet(permanentSentPacketsFlows, i, 0);
+
+	transmissionAttemptsPerFlow = arrayNew(numberOfFlows);
+	for (i = 0; i < numberOfFlows; i++) arraySet(transmissionAttemptsPerFlow, i, 0);
 
 	int nodeNumber = graphSize(graph);
 
@@ -4029,7 +4032,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 		
 		for (i = 0; i < numberOfFlows; i++) {
 		//	printf(">>>> Flow %d: %d pkts delivered\n",i,(unsigned long) arrayGet(deliveredPacketsFlows, i));
-			if ((unsigned long) arrayGet(deliveredPacketsFlows, i) < 1) {
+			if ((unsigned long) arrayGet(transmissionAttemptsPerFlow, i) < 1) {
 				allStaHaveTransmittedOnce = 0;
 				break;
 			} 
@@ -4037,7 +4040,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 
 		if(allStaHaveTransmittedOnce){
 			numberOfCycles++;
-			for (i = 0; i < numberOfFlows; i++) arraySet(deliveredPacketsFlows, i, 0);
+			for (i = 0; i < numberOfFlows; i++) arraySet(transmissionAttemptsPerFlow, i, 0);
 		}
 
 		//if(numberOfCycles >= cyclesLimit) printf("Cycle Limit Achieved!");
