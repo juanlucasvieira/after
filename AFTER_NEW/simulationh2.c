@@ -3135,20 +3135,22 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	t_packet * newPacket, * packet, * otherPacket;
 	t_array * deliveredPacketsFlows;
 	t_weight time, delta, oldDelta;
-	int i, j, k;
+	int i, j;
+	//int k;
 	int * link;
 	double deliveredPackets;
 	int numberOfFlows;
-	long node, lastNode, node2;
-	int * nodep;
+	long node, node2;
+	//long lastNode;
+	//int * nodep;
 	t_queues * queues;
-	double tmp;
+	//double tmp;
 	int maxFlowsPerNode = 0;
 	t_array * flowsPerNode;
 	float slotTime = 0.000009; //9us
-	t_weight * airTime;
-	double * backoffUnit;
-	unsigned char * numberOfRetries;
+	//t_weight * airTime;
+	//double * backoffUnit;
+	//unsigned char * numberOfRetries;
 	int numberOfLinks = 0;
 
 	t_list * activeNodes;
@@ -3239,28 +3241,28 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	arrayFree(flowsPerNode);
 	free(flowsPerNode);
 
-	MALLOC(airTime, sizeof(t_weight) * numberOfLinks);
-	MALLOC(numberOfRetries, sizeof(unsigned char) * numberOfLinks);
-	MALLOC(backoffUnit, sizeof(double) * numberOfLinks);
-	k = 0;
-	for (i = 0; i < numberOfFlows; i++) {
+	//MALLOC(airTime, sizeof(t_weight) * numberOfLinks);
+	//MALLOC(numberOfRetries, sizeof(unsigned char) * numberOfLinks);
+	//MALLOC(backoffUnit, sizeof(double) * numberOfLinks);
+	//k = 0;
+	//for (i = 0; i < numberOfFlows; i++) {
 
-		for (j = 1; j < arrayLength(arrayGet(paths, i)); j++) {
+		//for (j = 1; j < arrayLength(arrayGet(paths, i)); j++) {
 
-			lastNode = (long) arrayGet(arrayGet(paths, i), j - 1);
-			node = (long) arrayGet(arrayGet(paths, i), j);
-			tmp = getLinkSuccessProb(graph, lastNode, node);
-			airTime[k] = GRAPH_MULTIPLIER * ((tmp * (1 + (1-tmp) * (2 + (1-tmp) * 3))) + 4 * (1-tmp) * (1-tmp) * (1-tmp));
-			numberOfRetries[k] = round((double) airTime[k] / (double) GRAPH_MULTIPLIER);
+			//lastNode = (long) arrayGet(arrayGet(paths, i), j - 1);
+			//node = (long) arrayGet(arrayGet(paths, i), j);
+			//tmp = getLinkSuccessProb(graph, lastNode, node);
+			//airTime[k] = GRAPH_MULTIPLIER * ((tmp * (1 + (1-tmp) * (2 + (1-tmp) * 3))) + 4 * (1-tmp) * (1-tmp) * (1-tmp));
+			//numberOfRetries[k] = round((double) airTime[k] / (double) GRAPH_MULTIPLIER);
 			// backoffUnit[k] = ((tmp * (15.5 + (1-tmp) * (47 + (1-tmp) * 110.5))) + 238 * (1-tmp) * (1-tmp) * (1-tmp)); //802.11b
-			backoffUnit[k] = ((tmp * (7.5 + (1-tmp) * (23 + (1-tmp) * 54.5))) + 118 * (1-tmp) * (1-tmp) * (1-tmp)); //802.11g
-			backoffUnit[k] /= ((1 << numberOfRetries[k]) - 1);
-			airTime[k] /= numberOfRetries[k];
+			//backoffUnit[k] = ((tmp * (7.5 + (1-tmp) * (23 + (1-tmp) * 54.5))) + 118 * (1-tmp) * (1-tmp) * (1-tmp)); //802.11g
+			//backoffUnit[k] /= ((1 << numberOfRetries[k]) - 1);
+			//airTime[k] /= numberOfRetries[k];
 //			airTime[k] = GRAPH_MULTIPLIER;
 //printf("Airtime = %lu, numberOfRetries = %hhu, backoffUnit = %f, tmp = %f\n", airTime[k], numberOfRetries[k], backoffUnit[k], tmp);
-			k++;
-		}
-	}
+			//k++;
+		//}
+	//}
 
 	backoff = arrayNew(graphSize(graph));
 	arrayClear(backoff);
@@ -3463,10 +3465,10 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 //printf("Acessing pos %d with value %lu\n", simulationConflictNodeIndex(linkIndexBase, i, 0), airTime[simulationConflictNodeIndex(linkIndexBase, i, 0)]);
 			//newPacket->ETA = airTime[simulationConflictNodeIndex(linkIndexBase, i, 0)];
 			newPacket->ETA = microsecondsToSimTime(frameTxDurations, newPacket->flow, (long)arrayGet(frameTxDurations, newPacket->flow));
-#ifndef USE_INTERFERENCE
-			tmp = 1 - sqrt(getLinkSuccessProb(graph, (long) arrayGet(path, 0), (long) arrayGet(path, 1)));
-			newPacket->deliveryProbability *= (1 - tmp * tmp * tmp * tmp);
-#endif
+//#ifndef USE_INTERFERENCE
+//			tmp = 1 - sqrt(getLinkSuccessProb(graph, (long) arrayGet(path, 0), (long) arrayGet(path, 1)));
+//			newPacket->deliveryProbability *= (1 - tmp * tmp * tmp * tmp);
+//#endif
 			/*
 			 * Fill also information regarding the backoff.
 			 */
@@ -3503,6 +3505,8 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 
 			int receiver_node = (long) arrayGet(arrayGet(paths, i), 1);
 			//printf("Receiver is Node %d\n",receiver_node);
+
+			//printf("Time: %ld - Node %d WILL TRANSMIT!\n", time, nodeId);
 
 			//setTransmissionStart(graph, nodeId, receiver_node, newPacket->flow, frameTxDurations, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 			setTransmissionStart(graph, nodeId, receiver_node, newPacket->flow, newPacket->ETA, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
@@ -3633,6 +3637,8 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 					exit(1);
 				}
 
+				arrayInc(transmissionAttemptsPerFlow, packet->flow);
+
 				/*
 				 * But did the packet really arrive, or do we need more
 				 * retransmissions?
@@ -3709,6 +3715,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 							//arrayInc(permanentDeliveredPacketsFlows, packet->flow);
 
 							arraySet(permanentDeliveredPacketsFlows, packet->flow, (void *) ((long) (packet->deliveryProbability * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
+							
 							//printf("Packet of Flow %d delivered with probability %f. (Total Delivered:%f)\n", packet->flow, packet->deliveryProbability, ((long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)) / (float) GRAPH_MULTIPLIER);
 
 							//printf("Packet Flow %d ID=%d", packet->flow, packet->id);
@@ -3915,6 +3922,9 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 				continue ;
 			}
 
+			// printf("Simulation time: %ld\n",time);
+			//printf("Time: %ld - Node %ld backoff has ended and is ready to transmit if possible\n", time, node);
+
 			/*
 			 * Is the necessary link blocked?
 			 */
@@ -4010,6 +4020,8 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 			int receiver_node = (long) arrayGet(path, -packet->currentHop);
 			//printf("Receiver is Node %d\n",receiver_node);
 
+			//printf("Time: %ld - Node %ld WILL TRANSMIT!\n", time, node);
+
 			//setTransmissionStart(graph, node, receiver_node, packet->flow, frameTxDurations, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 			setTransmissionStart(graph, node, receiver_node, packet->flow, packet->ETA, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 
@@ -4088,6 +4100,8 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	free(permanentDeliveredPacketsFlows);
 	arrayFree(permanentSentPacketsFlows);
 	free(permanentSentPacketsFlows);
+	arrayFree(transmissionAttemptsPerFlow);
+	free(transmissionAttemptsPerFlow);
 
 	arrayFree(delayFlows);
 	free(delayFlows);
@@ -4096,8 +4110,8 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	arrayFree(scheduleFlowTime);
 	free(scheduleFlowTime);
 
-	free(backoffUnit);
-	free(numberOfRetries);
+	//free(backoffUnit);
+	//free(numberOfRetries);
 	arrayFree(backoff);
 	free(backoff);
 	arrayFree(deliveredPacketsFlows);
@@ -4117,7 +4131,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	free(waitingNodes);
 	listFree(onTransmissionPackets);
 	free(onTransmissionPackets);
-	free(airTime);
+	//free(airTime);
 //printf("Leaving at %lu and returning %.2f\n", times(NULL), meanInterval);
 //printf("We had %u packets at %llu and %u packets at %llu\n", stateGetDeliveredPackets(oldState), stateGetCurrentTime(oldState), stateGetDeliveredPackets(state), stateGetCurrentTime(state));
 
