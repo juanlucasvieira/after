@@ -197,12 +197,36 @@ void writeBestCombinationToFile(t_graph * graph, t_array * combination, t_array 
 	free(filepath);
 }
 
+float calculateJainFairness(float * throughputPerFlow, int staNumber){
+	float throughputSum = 0;
+	float sumOfSquaredThroughputs = 0;
+	for (int j = 0; j < staNumber; j++) {
+		float x_i = throughputPerFlow[j];
+		throughputSum += x_i;
+		sumOfSquaredThroughputs += x_i * x_i;
+	}
+	return (throughputSum * throughputSum) / (staNumber * sumOfSquaredThroughputs);
+}
+
 void printCombinationWithResults(t_graph * graph, t_array * combination, float * resultExp, float * resultSim){
 	printf("********\n");
 	for (int j = 0; j < arrayLength(combination); j++) {
 		int src = (int) arrayGet(arrayGet(combination, j), 0);
 		int dst = (int) arrayGet(arrayGet(combination, j), 1);
 		printf("%d -> %d | CH%d | Prob=%.4lf | GRH-EXP=%.4f | GRH-SIM=%.4f | Diff=%.4f\n", src, dst, (int) arrayGet(arrayGet(combination, j), 2), (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph,src,dst), resultExp[j], resultSim[j], resultExp[j] - resultSim[j]);
+	}
+	printf("********\n");
+}
+
+void printBaselineCombinationWithResults(t_graph * graph, t_array * combination, float * resultSim, t_array * packetSizes){
+	printf("Baseline:\n");
+	printf("********\n");
+	for (int j = 0; j < arrayLength(combination); j++) {
+		int src = (long) arrayGet(arrayGet(combination, j), 0);
+		int dst = (long) arrayGet(arrayGet(combination, j), 1);
+		int ch = (long) arrayGet(arrayGet(combination, j), 2);
+		int packetSize = (long) arrayGet(packetSizes, j);
+		printf("%d -> %d | CH%d | Prob=%.4lf | GRH-SIM=%.4f\n", src, dst, ch, (double) GRAPH_MULTIPLIER / (double) graphGetCost(graph,src,dst), resultSim[j]);
 	}
 	printf("********\n");
 }
@@ -886,6 +910,7 @@ int main(int argc, char ** argv) {
 	int enableAfterFull = 0;
 	int enableExaustiveSearch = 0;
 	int enableLocalSearch = 0;
+	int baselineOnly = 0;
 	int * currentNode;
 	int i, j;
 	t_graph * graph;
@@ -1003,6 +1028,8 @@ int main(int argc, char ** argv) {
                 enableExaustiveSearch = 1;
             } else if (argv[token_index][1] == 'e' && argv[token_index][2] == 'f' && argv[token_index][3] == 'a') {
                 enableAfterFull = 1;
+            } else if (argv[token_index][1] == 'b' && argv[token_index][2] == 'o') {
+                baselineOnly = 1;
             } else {
                 printf("Invalid option: %s\n", argv[token_index]);
                 fprintf(stderr, "Use: %s [-n <NumberOfRepetitions] [-a <AlphaFactor>] [-ea] [-efa] <topo-file>\n", argv[0]);
@@ -1154,6 +1181,24 @@ fflush(stdout);
 			MALLOC(linksParameters[i][j], 2 * sizeof(t_link_params));
 			linksParameters[i][j]->zvalue = -1;
 		}
+	}
+
+	if(baselineOnly){
+		t_array * baseCombination = singleSimulation(currentPaths, apArray); //ENABLE TO RUN ONLY ONE SIMULATION, WITHOUT COMBINING
+		float * baseCombinationResult;
+		MALLOC(baseCombinationResult, sizeof(float) * arrayLength(flowTimes));
+		clock_t begin = clock();
+		buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose);
+		clock_t end = clock();
+		double total_time_spent_sim = (double)(end - begin) / CLOCKS_PER_SEC;
+		//for (int i = 1; i <= 11; i +=5){
+		//	runSplitSimulationForChannelTransition(baseCombinationResult, graph, baseCombination, -1, i, arrayLength(baseCombination), packetSizes, txDurations, flowTimes, 0, verbose);
+		//}
+		printBaselineCombinationWithResults(graph, baseCombination, baseCombinationResult, packetSizes);
+		printf("Baseline Throughput: %f Fairness: %f\n", getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
+		printf("Baseline Evaluation Simulation Time: %lf\n", total_time_spent_sim);
+
+		exit(0);
 	}
 
 	double time_spent_sgraph = 0, time_spent_recalculation = 0, time_spent_partial_after = 0, time_spent_full_after = 0;
