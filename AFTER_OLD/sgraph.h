@@ -1,0 +1,67 @@
+#ifndef __SGRAPH_H__
+#define __SGRAPH_H__
+
+#define _ISOC99_SOURCE
+
+#include <math.h>
+
+#include "list.h"
+#include "set.h"
+#include "array.h"
+#include "graph.h"
+
+#include <stdint.h>
+
+#ifdef USE_INT_WEIGHT
+	typedef uint64_t t_weight;
+	#define GRAPH_INFINITY	UINT64_MAX
+        #ifdef __LP64__
+                #define WEIGHT_FORMAT   "%lu"
+        #else
+                #define WEIGHT_FORMAT   "%llu"
+        #endif
+	#define S_GRAPH_MULTIPLIER 1000000
+#else
+	typedef float t_weight;
+	#define GRAPH_INFINITY	INFINITY
+	#define WEIGHT_FORMAT	"%.2f"
+	#define S_GRAPH_MULTIPLIER 1.0
+#endif
+
+typedef struct {
+
+	int numberOfNodes;
+	t_list ** neighborhood;
+	int * associationVector;
+	int * channelVector;
+	float * airtimeSum;
+	t_array * staArray;
+	//t_set ** neighborDisabled;
+	//t_weight ** adj;
+} t_sgraph;
+
+typedef struct {
+	float zvalue;
+	float airtime;
+} t_link_params;
+
+t_sgraph * sGraphNew(t_array * staArray);
+void sGraphAddLink(t_sgraph * graph, int src, int dst);
+void sGraphRemoveLink(t_sgraph * graph, int src, int dst);
+t_list * sGraphGetNeighbors(t_sgraph * graph, int nodeIndex);
+void sGraphSetAirtimeSum(t_sgraph * graph, int sta, int value);
+int sGraphGetAirtimeSum(t_sgraph * graph, int sta);
+int sGraphGetStaID(t_sgraph * graph, int sta_index);
+int sGraphGetCurrentAssociation(t_sgraph * graph, int sta_index);
+int sGraphGetCurrentChannel(t_sgraph * graph, int sta_index);
+float sGraphGetSTAExpectedThroughput(t_sgraph * graph, int sta_index, t_link_params *** linksParams);
+void sGraphMarkConflictArray(t_array * conflictArray, t_sgraph * graph, int nodeIndex);
+void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta, int ap, int channel, t_link_params *** linksParams);
+void sGraphPrintExpectedThroughput(t_sgraph * graph, t_link_params *** linksParams);
+int sGraphSize(t_sgraph * graph);
+t_weight sGraphGetCost(t_sgraph * graph, int src, int dst);
+void sGraphFree(t_sgraph * graph);
+void sGraphPrint(t_sgraph * graph);
+
+#endif
+

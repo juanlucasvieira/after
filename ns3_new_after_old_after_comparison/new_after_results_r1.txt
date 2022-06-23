@@ -1,0 +1,70 @@
+Seed: 1655949371
+Heuristic Parameters: N=10, Alpha=0.3
+Topology File Location: topologies/auto_topology_r1.top
+Partial Simulation with nodes [0, 3, 5, 9, 12, 18, 19, 28, 29, 31, 32, 37, 38, 41, 42, 48] >
+ Optimal.
+Partial Simulation with nodes [1, 2, 4, 6, 8, 10, 11, 13, 14, 15, 17, 21, 22, 23, 24, 25, 26, 27, 33, 34, 35, 36, 39, 40, 43, 44, 45, 46, 47, 49] >
+ Optimal.
+Partial Simulation with nodes [7, 16, 20, 30] >
+ Optimal.
+Partial Simulation with nodes [0, 3, 5, 9, 12, 18, 19, 28, 29, 31, 32, 37, 38, 41, 42, 48] >
+Approximated!
+Partial Simulation with nodes [1, 2, 4, 6, 8, 10, 11, 13, 14, 15, 17, 21, 22, 23, 24, 25, 26, 27, 33, 34, 35, 36, 39, 40, 43, 44, 45, 46, 47, 49] >
+Approximated!
+Partial Simulation with nodes [7, 16, 20, 30] >
+Approximated!
+********
+0 -> 53 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+1 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+2 -> 57 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+3 -> 59 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+4 -> 52 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+5 -> 53 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+6 -> 57 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+7 -> 50 | CH11 | Prob=1.0000 | GRH-EXP=7.5360 | GRH-SIM=7.4385 | Diff=0.0975
+8 -> 52 | CH6 | Prob=1.0000 | GRH-EXP=0.1418 | GRH-SIM=0.0000 | Diff=0.1418
+9 -> 59 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+10 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+11 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+12 -> 53 | CH1 | Prob=1.0000 | GRH-EXP=1.5665 | GRH-SIM=1.9513 | Diff=-0.3848
+13 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+14 -> 52 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+15 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+16 -> 55 | CH11 | Prob=1.0000 | GRH-EXP=7.5360 | GRH-SIM=7.4385 | Diff=0.0975
+17 -> 51 | CH6 | Prob=1.0000 | GRH-EXP=3.2610 | GRH-SIM=3.1772 | Diff=0.0838
+18 -> 53 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+19 -> 53 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+20 -> 55 | CH11 | Prob=1.0000 | GRH-EXP=7.5360 | GRH-SIM=7.4385 | Diff=0.0975
+21 -> 51 | CH6 | Prob=1.0000 | GRH-EXP=3.4027 | GRH-SIM=3.1775 | Diff=0.2252
+22 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+23 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+24 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+25 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+26 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+27 -> 54 | CH6 | Prob=1.0000 | GRH-EXP=0.9925 | GRH-SIM=3.1775 | Diff=-2.1850
+28 -> 53 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+29 -> 53 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+30 -> 55 | CH11 | Prob=1.0000 | GRH-EXP=7.5360 | GRH-SIM=7.4385 | Diff=0.0975
+31 -> 59 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+32 -> 53 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+33 -> 51 | CH6 | Prob=1.0000 | GRH-EXP=3.2610 | GRH-SIM=3.1775 | Diff=0.0835
+34 -> 57 | CH6 | Prob=1.0000 | GRH-EXP=5.8130 | GRH-SIM=3.1772 | Diff=2.6359
+35 -> 52 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+36 -> 52 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+37 -> 53 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+38 -> 58 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+39 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+40 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+41 -> 58 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+42 -> 53 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+43 -> 57 | CH6 | Prob=1.0000 | GRH-EXP=5.8130 | GRH-SIM=3.1569 | Diff=2.6561
+44 -> 52 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+45 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+46 -> 51 | CH6 | Prob=1.0000 | GRH-EXP=3.2610 | GRH-SIM=3.1772 | Diff=0.0838
+47 -> 54 | CH6 | Prob=1.0000 | GRH-EXP=0.8507 | GRH-SIM=3.1775 | Diff=-2.3268
+48 -> 53 | CH1 | Prob=1.0000 | GRH-EXP=1.9581 | GRH-SIM=1.9515 | Diff=0.0066
+49 -> 56 | CH6 | Prob=1.0000 | GRH-EXP=0.7089 | GRH-SIM=0.5296 | Diff=0.1793
+********
+Baseline Combination Heuristic Throughput: 102.765411 - Fairness: 0.514562 | Simulation Throughput: 97.496681 - Fairness: 0.515516 
+Baseline Evaluation Simulation Time: 0.484375
+Baseline Evaluation Heuristic Time: 0.000000

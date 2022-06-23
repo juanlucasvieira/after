@@ -1,0 +1,228 @@
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: 7.689284
+experiment/results/exec_2_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492062
+experiment/results/exec_2_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -8.581084
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.000000
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.581084
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 95.238091
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -20.997798
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -20.997798
+experiment/results/exec_2_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492062
+experiment/results/exec_2_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -8.581084
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.000000
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.581084
+experiment/results/exec_2_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 57.141613
+experiment/results/exec_2_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492062
+experiment/results/exec_2_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -10.001957
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 1.578782
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.581084
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 95.238091
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -20.997798
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -20.997798
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 69.993011
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 82.368935
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -15.024989
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 7.496716
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.654654
+experiment/results/exec_2_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492062
+experiment/results/exec_2_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -8.581084
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.000000
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.581084
+experiment/results/exec_2_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 57.141613
+experiment/results/exec_2_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492062
+experiment/results/exec_2_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -10.001957
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 1.578782
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.581084
+experiment/results/exec_2_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 57.141613
+experiment/results/exec_2_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492062
+experiment/results/exec_2_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -10.001957
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 1.578782
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.581084
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 95.238091
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -20.997798
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -20.997798
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 69.993011
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 82.368935
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -15.024989
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 7.496716
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.654654
+experiment/results/exec_2_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492062
+experiment/results/exec_2_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -8.581084
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.000000
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.581084
+experiment/results/exec_2_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 57.141613
+experiment/results/exec_2_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492062
+experiment/results/exec_2_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -10.001957
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 1.578782
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.581084
+experiment/results/exec_2_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 57.141613
+experiment/results/exec_2_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492062
+experiment/results/exec_2_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -10.001957
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 1.578782
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.581084
+experiment/results/exec_10_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 69.993011
+experiment/results/exec_10_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 69.993011
+experiment/results/exec_10_random.txt:E-SIM (Partitioned) Aggregated Throughput: 76.567268
+experiment/results/exec_10_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: 0.000000
+experiment/results/exec_10_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 9.392733
+experiment/results/exec_10_random.txt:Difference (%) b/w GRH-EXP and E-SIM: 9.392733
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 69.867851
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: 7.689284
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 95.238091
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -20.997798
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -20.997798
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 69.993011
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 82.368935
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -15.024989
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 7.496716
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.654654
+experiment/results/exec_1_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 95.238098
+experiment/results/exec_1_random.txt:E-SIM (Partitioned) Aggregated Throughput: 75.240189
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -20.997804
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.000000
+experiment/results/exec_1_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -20.997804
+experiment/results/exec_2_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492062
+experiment/results/exec_2_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -8.581084
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.000000
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.581084
+experiment/results/exec_2_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 57.141613
+experiment/results/exec_2_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492062
+experiment/results/exec_2_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -10.001957
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 1.578782
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.581084
+experiment/results/exec_2_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 57.141613
+experiment/results/exec_2_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492062
+experiment/results/exec_2_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -10.001957
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 1.578782
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.581084
+experiment/results/exec_2_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 57.141613
+experiment/results/exec_2_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.305862
+experiment/results/exec_2_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.043755
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -9.737249
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 1.578782
+experiment/results/exec_2_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -8.312197
+experiment/results/exec_3_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 58.658764
+experiment/results/exec_3_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 62.672096
+experiment/results/exec_3_random.txt:E-SIM (Partitioned) Aggregated Throughput: 58.931244
+experiment/results/exec_3_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -6.403699
+experiment/results/exec_3_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.464517
+experiment/results/exec_3_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -5.968928
+experiment/results/exec_4_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 59.865726
+experiment/results/exec_4_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 62.467690
+experiment/results/exec_4_random.txt:E-SIM (Partitioned) Aggregated Throughput: 60.749592
+experiment/results/exec_4_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -4.165294
+experiment/results/exec_4_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 1.476413
+experiment/results/exec_4_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -2.750378
+experiment/results/exec_5_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 59.670433
+experiment/results/exec_5_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 61.612339
+experiment/results/exec_5_random.txt:E-SIM (Partitioned) Aggregated Throughput: 59.759727
+experiment/results/exec_5_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -3.151813
+experiment/results/exec_5_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.149646
+experiment/results/exec_5_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -3.006884
+experiment/results/exec_6_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 60.890438
+experiment/results/exec_6_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492058
+experiment/results/exec_6_random.txt:E-SIM (Partitioned) Aggregated Throughput: 60.890438
+experiment/results/exec_6_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -4.097551
+experiment/results/exec_6_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.000000
+experiment/results/exec_6_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -4.097551
+experiment/results/exec_7_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 57.002697
+experiment/results/exec_7_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 57.002697
+experiment/results/exec_7_random.txt:E-SIM (Partitioned) Aggregated Throughput: 60.766907
+experiment/results/exec_7_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: 0.000000
+experiment/results/exec_7_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 6.603564
+experiment/results/exec_7_random.txt:Difference (%) b/w GRH-EXP and E-SIM: 6.603564
+experiment/results/exec_8_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 53.181080
+experiment/results/exec_8_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 63.492058
+experiment/results/exec_8_random.txt:E-SIM (Partitioned) Aggregated Throughput: 54.860035
+experiment/results/exec_8_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -16.239792
+experiment/results/exec_8_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 3.157053
+experiment/results/exec_8_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -13.595437
+experiment/results/exec_9_random.txt:GRH-SIM (N=10,Alpha=0.1) Aggregated Throughput: 83.316864
+experiment/results/exec_9_random.txt:GRH-EXP (N=10,Alpha=0.1) Aggregated Throughput: 95.234924
+experiment/results/exec_9_random.txt:E-SIM (Partitioned) Aggregated Throughput: 83.316864
+experiment/results/exec_9_random.txt:Difference (%) b/w GRH-SIM and GRH-EXP: -12.514380
+experiment/results/exec_9_random.txt:Difference (%) b/w GRH-SIM and E-SIM: 0.000000
+experiment/results/exec_9_random.txt:Difference (%) b/w GRH-EXP and E-SIM: -12.514380
