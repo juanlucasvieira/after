@@ -1171,7 +1171,7 @@ int main(int argc, char ** argv) {
 	int baselineOnly = 0;
 	int avoidZeroProbLink = 1;
 	int forceAfter = 0;
-	int writeToFileEachNSolution = 1;
+	int writeToFileEachNSolution = 0;
 	int * currentNode;
 	int i, j;
 	t_graph * graph;
@@ -1292,6 +1292,8 @@ int main(int argc, char ** argv) {
                 enableExaustiveSearch = 1;
             } else if (argv[token_index][1] == 'e' && argv[token_index][2] == 'f' && argv[token_index][3] == 'a') {
                 enableAfterFull = 1;
+            } else if (argv[token_index][1] == 'w' && argv[token_index][2] == 'i' && argv[token_index][3] == 's') {
+                writeToFileEachNSolution = 1;
             } else if (argv[token_index][1] == 'b' && argv[token_index][2] == 'o') {
                 baselineOnly = 1;
             } else {
