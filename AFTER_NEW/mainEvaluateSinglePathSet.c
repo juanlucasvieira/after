@@ -38,6 +38,16 @@ void freeReturn(t_return * r){
 	free(r->optimal);
 }
 
+void freeLinkParameters(t_link_params *** linksParameters, t_graph * graph){
+	for (int i = 0; i < graphSize(graph); i++) {
+		for (int j = 0; j < graphSize(graph); j++) {
+			free(linksParameters[i][j]);
+		}
+		free(linksParameters[i]);
+	}
+	free(linksParameters);
+}
+
 void freeArrayWithArray(t_array * p){
 	for (int i = 0; i < arrayLength(p); i++) {
 		t_array * a = arrayGet(p, i);
@@ -462,8 +472,10 @@ void runPartialSimulation(float * result, t_graph * graph, t_array * combination
 	}
 	//buildSubGraph(graph, combination, changed_indexes);
 	if(arrayLength(subPaths) > 0){
-		if(light) r = simulationSimulateLight(graph, subPaths, subArray(flowTimes, changed_indexes), subArray(txDurations, changed_indexes));
-		else r = simulationSimulate(graph, subPaths, subArray(flowTimes, changed_indexes), subArray(txDurations, changed_indexes));
+		t_array * flowTimesSubArray = subArray(flowTimes, changed_indexes);
+		t_array * txDurationsSubArray = subArray(txDurations, changed_indexes);
+		if(light) r = simulationSimulateLight(graph, subPaths, flowTimesSubArray, txDurationsSubArray);
+		else r = simulationSimulate(graph, subPaths, flowTimesSubArray, txDurationsSubArray);
 		int result_index = 0;
 		for(int i=0; i < arrayLength(changed_indexes); i++){
 			//printf("Changed index %d: value %d\n",i, arrayGet(changed_indexes, i));
@@ -479,9 +491,15 @@ void runPartialSimulation(float * result, t_graph * graph, t_array * combination
 		}
 		freeReturn(r);
 		free(r);
+		arrayFree(flowTimesSubArray);
+		arrayFree(txDurationsSubArray);
+		free(flowTimesSubArray);
+		free(txDurationsSubArray);
 	}
 	freeArrayWithArray(paths);
 	free(paths);
+	arrayFree(subPaths);
+	free(subPaths);
 	//graphReenableAll(graph);
 }
 
@@ -572,9 +590,12 @@ void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combinati
 		arrayClear(conflicting_associations);
 	}
 	arrayFree(conflicting_associations);
+	free(conflicting_associations);
 	listFreeWithData(unprocessed_stas);
+	free(unprocessed_stas);
 
 	sGraphFree(sGraph);
+	free(sGraph);
 
 	//for (int f = 0; f < sGraph->numberOfNodes; f++) {
 	//	expectedResult[f] = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sGraph, linksParameters);
@@ -677,6 +698,8 @@ void runSplitSimulationForChannelTransition(float * result, t_graph * topoGraph,
 	}
 	//printf("Running for channel %d", newChannel);
 	runPartialSimulation(result, topoGraph, combination, packetSizes, txDurations, flowTimes, conflicting_associations, lightSimulation, verbose);
+	arrayFree(conflicting_associations);
+	free(conflicting_associations);
 }
 
 
@@ -1463,12 +1486,41 @@ fflush(stdout);
 			printf("Baseline Combination Heuristic Throughput: %f - Fairness: %f | Simulation Throughput: %f - Fairness: %f \n", getAggregatedResult(baseCombinationHeuristicResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationHeuristicResult,arrayLength(baseCombination)), getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
 			printf("Baseline Evaluation Simulation Time: %lf\n", total_time_spent_sim);
 			printf("Baseline Evaluation Heuristic Time: %lf\n", total_time_spent_heuristic);
+			free(baseCombinationHeuristicResult);
 		} else {
 			printBaselineCombinationWithResults(graph, baseCombination, baseCombinationResult, packetSizes);
 			printf("Baseline Combination SIM STANDALONE Throughput: %f\n", getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)));
 			printf("Baseline Evaluation Simulation Time: %lf\n", total_time_spent_sim);
 		}
-		exit(0);
+		free(baseCombinationResult);
+		freeArrayWithArray(baseCombination);
+		free(baseCombination);
+		arrayFree(flowTimes);
+		free(flowTimes);
+		arrayFree(txDurations);
+		free(txDurations);
+		arrayFree(packetSizes);
+		free(packetSizes);
+		freeLinkParameters(linksParameters, graph);
+		freeArrayWithArray(currentPaths);
+		free(currentPaths);
+		freeArrayWithArray(apArray);;
+		free(apArray);
+		listFreeWithData(stas);
+		free(stas);
+		listFree(aps);
+		free(aps);
+		if(enableExaustiveSearch){
+			freeArrayWithArray(linksArray);
+		} else {
+			arrayFree(linksArray);
+		}
+		free(linksArray);
+		arrayFree(staArray);
+		free(staArray);
+		graphFree(graph);
+		free(graph);
+		return(0);
 	}
 
 	double time_spent_sgraph = 0, time_spent_recalculation = 0, time_spent_partial_after = 0, time_spent_full_after = 0;
@@ -1949,6 +2001,9 @@ fflush(stdout);
 	free(aps);
 	//free(bestFlows);
 
+	freeArrayWithArray(comb);
+	free(comb);
+
 	if(enableExaustiveSearch){
 		for (combination = listBegin(allCombinations); combination; combination = listNext(allCombinations)) {
 			arrayFree(combination);
@@ -1964,19 +2019,23 @@ fflush(stdout);
 
 	if(enableExaustiveSearch){
 		freeArrayWithArray(linksArray);
-		//arrayFree(linksArray);
-		free(linksArray);
+	} else {
+		arrayFree(linksArray);
 	}
+	free(linksArray);
+
 	arrayFree(flowTimes);
 	free(flowTimes);
 	arrayFree(txDurations);
 	free(txDurations);
 	freeArrayWithArray(currentPaths);
 	free(currentPaths);
+	freeLinkParameters(linksParameters, graph);
 	graphFree(graph);
 	free(graph);
 	sGraphFree(summationGraph);
 	free(summationGraph);
+
 	return(0);
 }
 

@@ -20,3 +20,9 @@ AFTER_NEW/.vscode/
 AFTER_NEW/graph
 
 result_ns3_after_comparisson.rar
+
+heuristic_comparison_ls_bug/
+
+ns3_new_after_old_after_comparison/
+
+heuristic_comparison_bug_fixed/
