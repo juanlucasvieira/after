@@ -2009,6 +2009,19 @@ printf("meanInterval = %f\n", meanInterval);
 	free(collisionProbPerFlow);
 #endif
 
+	for (i = 0; i < nodeNumber; i++){
+		if(arrayGet(isNodeAReceiver,i)){
+			listFree(transmitterNodes[i].nodes);
+			free(transmitterNodes[i].nodes);
+		}
+	}
+
+	free(nodesTransmissions);
+	free(powerRXByNode);
+	free(transmitterNodes);
+	arrayFree(isNodeAReceiver);
+	free(isNodeAReceiver);
+
 	arrayFree(permanentDeliveredPacketsFlows);
 	free(permanentDeliveredPacketsFlows);
 	arrayFree(permanentSentPacketsFlows);
@@ -3080,6 +3093,19 @@ t_return * simulationSimulateLight_correct(t_graph * graph, t_array * paths, t_a
 	free(collisionProbPerFlow);
 #endif
 
+	for (i = 0; i < nodeNumber; i++){
+		if(arrayGet(isNodeAReceiver,i)){
+			listFree(transmitterNodes[i].nodes);
+			free(transmitterNodes[i].nodes);
+		}
+	}
+
+	free(nodesTransmissions);
+	free(powerRXByNode);
+	free(transmitterNodes);
+	arrayFree(isNodeAReceiver);
+	free(isNodeAReceiver);
+
 	arrayFree(permanentDeliveredPacketsFlows);
 	free(permanentDeliveredPacketsFlows);
 	arrayFree(permanentSentPacketsFlows);
@@ -3136,28 +3162,26 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	t_array * deliveredPacketsFlows;
 	t_weight time, delta, oldDelta;
 	int i, j;
-	//int k;
+
 	int * link;
-	double deliveredPackets;
+
 	int numberOfFlows;
 	long node, node2;
-	//long lastNode;
-	//int * nodep;
+
 	t_queues * queues;
-	//double tmp;
+
 	int maxFlowsPerNode = 0;
 	t_array * flowsPerNode;
 	float slotTime = 0.000009; //9us
-	//t_weight * airTime;
-	//double * backoffUnit;
-	//unsigned char * numberOfRetries;
+
 	int numberOfLinks = 0;
 
 	t_list * activeNodes;
 	t_array * scheduleFlowTime;
 	int scheduleTime;
-	t_array * idPacketFlows, * delayFlows;
+	t_array * idPacketFlows;
 	t_array * permanentDeliveredPacketsFlows, * permanentSentPacketsFlows, * transmissionAttemptsPerFlow;
+
 	int flowStarved = 0;
 
 	int numberOfCycles = 0;
@@ -3169,9 +3193,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	
 	t_return * r;
 
-	int retry_limit = 4;
-
-	float * deliveredPacketsPerFlow,  * meanDeliveryPerFlow, * meanSentPerFlow, * meanDelayFlows;
+	int retry_limit = 4; 
 
 	numberOfFlows = arrayLength(paths);
 
@@ -3185,9 +3207,6 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 
 	permanentDeliveredPacketsFlows = arrayNew(numberOfFlows);
 	for (i = 0; i < numberOfFlows; i++) arraySet(permanentDeliveredPacketsFlows, i, 0);
-	
-	delayFlows = arrayNew(numberOfFlows);
-	for (i = 0; i < numberOfFlows; i++) arraySet(delayFlows, i, 0);
 	
 	permanentSentPacketsFlows = arrayNew(numberOfFlows);
 	for (i = 0; i < numberOfFlows; i++) arraySet(permanentSentPacketsFlows, i, 0);
@@ -3209,22 +3228,6 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	MALLOC(nodesTransmissions, sizeof(t_transmission) * nodeNumber);
 	memset(nodesTransmissions, 0, nodeNumber * sizeof(t_transmission));
 
-	MALLOC(deliveredPacketsPerFlow, sizeof(float) * numberOfFlows);
-	MALLOC(meanDeliveryPerFlow, sizeof(float) * numberOfFlows);
-	
-	MALLOC(meanSentPerFlow, sizeof(float) * numberOfFlows);
-	
-	MALLOC(meanDelayFlows, sizeof(float) * numberOfFlows);
-
-	for (i = 0; i < numberOfFlows; i++){
-		deliveredPacketsPerFlow[i] = 0.0f;
-		meanDeliveryPerFlow[i] = 0.0f;
-		meanSentPerFlow[i] = 0.0f;
-		meanDelayFlows[i] = 0.0f;
-		//oldDelayFlows[i] = 0.0f;
-	}
-	
-
 	flowsPerNode = arrayNew(graphSize(graph));
 	arrayClear(flowsPerNode);
 	for (i = 0; i < numberOfFlows; i++) {
@@ -3241,29 +3244,6 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	arrayFree(flowsPerNode);
 	free(flowsPerNode);
 
-	//MALLOC(airTime, sizeof(t_weight) * numberOfLinks);
-	//MALLOC(numberOfRetries, sizeof(unsigned char) * numberOfLinks);
-	//MALLOC(backoffUnit, sizeof(double) * numberOfLinks);
-	//k = 0;
-	//for (i = 0; i < numberOfFlows; i++) {
-
-		//for (j = 1; j < arrayLength(arrayGet(paths, i)); j++) {
-
-			//lastNode = (long) arrayGet(arrayGet(paths, i), j - 1);
-			//node = (long) arrayGet(arrayGet(paths, i), j);
-			//tmp = getLinkSuccessProb(graph, lastNode, node);
-			//airTime[k] = GRAPH_MULTIPLIER * ((tmp * (1 + (1-tmp) * (2 + (1-tmp) * 3))) + 4 * (1-tmp) * (1-tmp) * (1-tmp));
-			//numberOfRetries[k] = round((double) airTime[k] / (double) GRAPH_MULTIPLIER);
-			// backoffUnit[k] = ((tmp * (15.5 + (1-tmp) * (47 + (1-tmp) * 110.5))) + 238 * (1-tmp) * (1-tmp) * (1-tmp)); //802.11b
-			//backoffUnit[k] = ((tmp * (7.5 + (1-tmp) * (23 + (1-tmp) * 54.5))) + 118 * (1-tmp) * (1-tmp) * (1-tmp)); //802.11g
-			//backoffUnit[k] /= ((1 << numberOfRetries[k]) - 1);
-			//airTime[k] /= numberOfRetries[k];
-//			airTime[k] = GRAPH_MULTIPLIER;
-//printf("Airtime = %lu, numberOfRetries = %hhu, backoffUnit = %f, tmp = %f\n", airTime[k], numberOfRetries[k], backoffUnit[k], tmp);
-			//k++;
-		//}
-	//}
-
 	backoff = arrayNew(graphSize(graph));
 	arrayClear(backoff);
 
@@ -3273,7 +3253,6 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 			arraySet(isNodeAReceiver, nodeId, (void *) (long) 1);
 		}
 	}
-
 
 	t_transmitters * transmitterNodes;
 	
@@ -3321,12 +3300,6 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	delta = TIME_INFINITY;
 
 	/*
-	 * Finally, we keep track of the number of
-	 * delivered packets.
-	 */
-	deliveredPackets = 0;
-
-	/*
 	 * We'll have a list for nodes waiting to 
 	 * transmit and a list for packets on transmission.
 	 */
@@ -3343,8 +3316,6 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	MALLOC(r->optimal->packetDeliveredBetweenStates, sizeof(float) * numberOfFlows);
 	MALLOC(r->optimal->packetSentBetweenStates, sizeof(float) * numberOfFlows);
 	MALLOC(r->optimal->timeBetweenStates, sizeof(float) * numberOfFlows);
-
-	//float * avgSuccessPerFlow;
 
 	float * rssiStaAp;
 	int * flowIdPriority;
@@ -3508,7 +3479,6 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 
 			//printf("Time: %ld - Node %d WILL TRANSMIT!\n", time, nodeId);
 
-			//setTransmissionStart(graph, nodeId, receiver_node, newPacket->flow, frameTxDurations, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 			setTransmissionStart(graph, nodeId, receiver_node, newPacket->flow, newPacket->ETA, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 
 			//queuesAddPacket(queues, newPacket, (long) arrayGet(arrayGet(paths, newPacket->flow), 0));
@@ -3537,7 +3507,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 		time += delta;
 		oldDelta = delta;
 		delta = TIME_INFINITY;
-		// printf("Simulation time: %ld\n",time);
+		//printf("Simulation time: %ld | Limit is:%ld\n",time, timeLimit);
 		/*
 		 * Update backoffs.
 		 */
@@ -3638,6 +3608,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 				}
 
 				arrayInc(transmissionAttemptsPerFlow, packet->flow);
+				
 
 				/*
 				 * But did the packet really arrive, or do we need more
@@ -3657,9 +3628,6 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 					packet->retries++;
 
 					packet->currentHop--;
-//					packet->ETA = (((32 * (1 << packet->retries) - 1) / 2.0) * slotTime / txTime) * GRAPH_MULTIPLIER;
-					//packet->ETA = ((backoffUnit[simulationConflictNodeIndex(linkIndexBase, packet->flow, packet->currentHop)] * 
-					//		(1 << packet->retries)) * slotTime / ((long) arrayGet(frameTxDurations,packet->flow)/1000000.0)) * GRAPH_MULTIPLIER;
 					packet->ETA = getAverageBackoffBasedOnRetries(frameTxDurations, packet->flow, packet->retries, slotTime);
 					packet->waitingSince = time;
 
@@ -3681,13 +3649,8 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 						queuesDelPacket(queues, otherPacket, node);
 						arraySet(backoff, node, otherPacket);
 
-//						otherPacket->ETA = 0.025833333 * GRAPH_MULTIPLIER; // First backoff: 15.5 slots.
-						//otherPacket->ETA = (backoffUnit[simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop)] * 
-						//		slotTime / ((long) arrayGet(frameTxDurations,otherPacket->flow)/1000000.0)) * GRAPH_MULTIPLIER; // First backoff.
-						//printf("Packet ETA (static): %ld\n", otherPacket->ETA);
 						otherPacket->waitingSince = time;
 						otherPacket->retries = 0;
-						//otherPacket->maxRetries = numberOfRetries[simulationConflictNodeIndex(linkIndexBase, otherPacket->flow, otherPacket->currentHop)];
 						otherPacket->maxRetries = retry_limit;
 						otherPacket->ETA = getAverageBackoffBasedOnRetries(frameTxDurations, otherPacket->flow, otherPacket->retries, slotTime);
 						//printf("Packet ETA (dynamic): %ld\n", otherPacket->ETA);
@@ -3712,7 +3675,6 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 							* Yes. Update the number of delivered packets and
 							* free the packet.
 							*/
-							//arrayInc(permanentDeliveredPacketsFlows, packet->flow);
 
 							arraySet(permanentDeliveredPacketsFlows, packet->flow, (void *) ((long) (packet->deliveryProbability * GRAPH_MULTIPLIER) + (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow)));
 							
@@ -3721,18 +3683,9 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 							//printf("Packet Flow %d ID=%d", packet->flow, packet->id);
 							arrayInc(permanentSentPacketsFlows, packet->flow);
 							//printf("Packet of Flow %d sent. (Total Sent:%ld)\n",packet->flow, arrayGet(permanentSentPacketsFlows, packet->flow));
-							//printf("DELAY FLOW %d: %ld",packet->flow, (long) arrayGet(delayFlows, packet->flow));
 
-							//arraySet(delayFlows, packet->flow, (long) arrayGet(delayFlows, packet->flow) + (time - packet->initialTime));
-							
-							//printf("DELAY FLOW AFTER %d:  %ld",packet->flow, (long) arrayGet(delayFlows, packet->flow));
 							arrayInc(deliveredPacketsFlows, packet->flow);
 
-							deliveredPackets += packet->deliveryProbability;
-							deliveredPacketsPerFlow[packet->flow] = packet->deliveryProbability + deliveredPacketsPerFlow[packet->flow];
-
-							//printf("time %ld: Packet just delivered for flow %d\n", time, packet->flow);
-					//		printf("Packet just delivered for flow %d: %f vs. %f\n", packet->flow, packet->deliveryProbability, deliveredPacketsPerFlow[packet->flow]);
 							free(packet);
 						}
 						else {
@@ -4045,20 +3998,23 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 		for (i = 0; i < numberOfFlows; i++) {
 		//	printf(">>>> Flow %d: %d pkts delivered\n",i,(unsigned long) arrayGet(deliveredPacketsFlows, i));
 			if ((unsigned long) arrayGet(transmissionAttemptsPerFlow, i) < 1) {
+				//printf("Flow %d has not transmitted once.\n",i);
 				allStaHaveTransmittedOnce = 0;
 				break;
-			} 
+			}
 		}
+
+
 
 		if(allStaHaveTransmittedOnce){
 			numberOfCycles++;
 			for (i = 0; i < numberOfFlows; i++) arraySet(transmissionAttemptsPerFlow, i, 0);
 		}
 
-		//if(numberOfCycles >= cyclesLimit) printf("Cycle Limit Achieved!");
-		//if(time > timeLimit) printf("Time Limit Reached: %ld", time);
-		//if(flowStarved) printf("Flow Starved!");
-
+		if(flowStarved) {
+			printf("Flow Starved!");
+			exit(1);
+		}
 
 		if(numberOfCycles >= cyclesLimit || time > timeLimit || flowStarved){
 			for (int f = 0; f < numberOfFlows; f++) {
@@ -4091,10 +4047,20 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 		free(packet);
 	}
 
-	free(deliveredPacketsPerFlow);
-	free(meanDeliveryPerFlow);
-	free(meanSentPerFlow);
-	free(meanDelayFlows);
+	for (i = 0; i < nodeNumber; i++){
+		if(arrayGet(isNodeAReceiver,i)){
+			listFree(transmitterNodes[i].nodes);
+			free(transmitterNodes[i].nodes);
+		}
+	}
+
+	free(nodesTransmissions);
+	free(powerRXByNode);
+	free(transmitterNodes);
+	free(flowIdPriority);
+	free(rssiStaAp);
+	arrayFree(isNodeAReceiver);
+	free(isNodeAReceiver);
 	
 	arrayFree(permanentDeliveredPacketsFlows);
 	free(permanentDeliveredPacketsFlows);
@@ -4103,15 +4069,11 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	arrayFree(transmissionAttemptsPerFlow);
 	free(transmissionAttemptsPerFlow);
 
-	arrayFree(delayFlows);
-	free(delayFlows);
 	arrayFree(idPacketFlows);
 	free(idPacketFlows);
 	arrayFree(scheduleFlowTime);
 	free(scheduleFlowTime);
 
-	//free(backoffUnit);
-	//free(numberOfRetries);
 	arrayFree(backoff);
 	free(backoff);
 	arrayFree(deliveredPacketsFlows);
