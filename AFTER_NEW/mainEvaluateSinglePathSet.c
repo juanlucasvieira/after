@@ -716,13 +716,17 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 	//clock_t begin = clock();
 	float bestThroughput = 0;
 
-	for (int f = 0; f < arrayLength(staArray); f++) {
+	int numberOfStas = arrayLength(staArray);
+
+	for (int f = 0; f < numberOfStas; f++) {
 		bestThroughput += currentResult[f];
 	}
 
-	t_array * combination = arrayNew(arrayLength(staArray));
+	float * bestResultInSta;
+	t_array * combination = arrayNew(numberOfStas);
 	if (forceAfterUse){
 		fillCombinationFromSGraph(sGraph, combination);
+		MALLOC(bestResultInSta, sizeof(float) * numberOfStas);
 	}
 
 	//float * postChangeResults;
@@ -735,6 +739,7 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 			int selected_sta_index = j;
 			int selected_sta_id = (long) arrayGet(staArray,j);
 			//printf("Selected STA: %d\n", selected_sta_id);
+			if (forceAfterUse) memcpy(bestResultInSta, currentResult, numberOfStas * sizeof(float));
 			int bestAp = sGraphGetCurrentAssociation(sGraph, selected_sta_index);
 			int bestApCh = sGraphGetCurrentChannel(sGraph, selected_sta_index);
 			int oldCH = bestApCh;
@@ -771,10 +776,13 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 							//	printf("Avoiding Zero Throughput for STA:%d AP:%d -> %d | %f -> %f\n", selected_sta_id, bestAp, ap_id, initialResults[selected_sta_id], postChangeResults[selected_sta_id]);
 							//} else {
 								//printf("New Best Agg Throughput found! STA:%d AP:%d -> %d | AGG: %f -> %f\n",selected_sta_id, bestAp, ap_id, bestThroughput, aggThroughput);
+								if(forceAfterUse) memcpy(bestResultInSta, currentResult, numberOfStas * sizeof(float));
 								bestThroughput = aggThroughput;
 								bestAp = ap_id;
 								bestApCh = ch_num;
 								hasChanged = 1;
+								best_last_sta_index = selected_sta_index;
+								best_last_ap_index = k;
 							//}
 						}
 					}
@@ -782,8 +790,9 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 			}
 			sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, bestAp, bestApCh, linksParameters);	
 			if (forceAfterUse){
+				memcpy(currentResult, bestResultInSta, numberOfStas * sizeof(float));
 				updateCombinationFromSGraph(sGraph, combination, selected_sta_index);
-				runSplitSimulationForChannelTransition(currentResult, topoGraph, combination, oldCH, bestApCh, sGraph->numberOfNodes, packetSizes, txDurations, flowTimes, 1, 0);
+				//runSplitSimulationForChannelTransition(currentResult, topoGraph, combination, oldCH, bestApCh, sGraph->numberOfNodes, packetSizes, txDurations, flowTimes, 1, 0);
 				//runSplitSimulationForGivenStations(simulationResult, topoGraph, sGraph, combination, changed_associations, packetSizes, txDurations, flowTimes, 1);
 				//arrayClear(changed_associations);
 			}
