@@ -732,6 +732,8 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 	//float * postChangeResults;
 	//MALLOC(postChangeResults, sizeof(float) * arrayLength(flowTimes));
 	
+	int best_last_sta_index = -1;
+	int best_last_ap_index = -1;
 	int hasChanged = 1;
 	while (hasChanged) {
 		hasChanged = 0;
@@ -744,7 +746,11 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 			int bestApCh = sGraphGetCurrentChannel(sGraph, selected_sta_index);
 			int oldCH = bestApCh;
 			for (int k = 0; k < arrayLength(apArray); k++) {
+				if (hasChanged == 0 && selected_sta_index == best_last_sta_index && k == best_last_ap_index){
+					break;
+				}
 				if(k != bestAp){
+
 					int ap_id = (long) arrayGet(arrayGet(apArray,k),0);
 					int ch_num = (long) arrayGet(arrayGet(apArray,k),1);
 					if(linksParameters[selected_sta_id][ap_id]->zvalue < 0){
@@ -795,6 +801,9 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 				//runSplitSimulationForChannelTransition(currentResult, topoGraph, combination, oldCH, bestApCh, sGraph->numberOfNodes, packetSizes, txDurations, flowTimes, 1, 0);
 				//runSplitSimulationForGivenStations(simulationResult, topoGraph, sGraph, combination, changed_associations, packetSizes, txDurations, flowTimes, 1);
 				//arrayClear(changed_associations);
+			}
+			if(hasChanged == 0 && best_last_sta_index == selected_sta_index){
+				break;
 			}
 		}
 	}
