@@ -3200,19 +3200,20 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	scheduleFlowTime = arrayNew(numberOfFlows);
 
 	deliveredPacketsFlows = arrayNew(numberOfFlows);
-	for (i = 0; i < numberOfFlows; i++) arraySet(deliveredPacketsFlows, i, 0);
+	arrayClear(deliveredPacketsFlows);
+	
 
 	idPacketFlows = arrayNew(numberOfFlows);
-	for (i = 0; i < numberOfFlows; i++) arraySet(idPacketFlows, i, 0);
+	arrayClear(idPacketFlows);
 
 	permanentDeliveredPacketsFlows = arrayNew(numberOfFlows);
-	for (i = 0; i < numberOfFlows; i++) arraySet(permanentDeliveredPacketsFlows, i, 0);
+	arrayClear(permanentDeliveredPacketsFlows);
 	
 	permanentSentPacketsFlows = arrayNew(numberOfFlows);
-	for (i = 0; i < numberOfFlows; i++) arraySet(permanentSentPacketsFlows, i, 0);
+	arrayClear(permanentSentPacketsFlows);
 
 	transmissionAttemptsPerFlow = arrayNew(numberOfFlows);
-	for (i = 0; i < numberOfFlows; i++) arraySet(transmissionAttemptsPerFlow, i, 0);
+	arrayClear(transmissionAttemptsPerFlow);
 
 	int nodeNumber = graphSize(graph);
 
@@ -3222,7 +3223,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 
 	t_array * isNodeAReceiver;
 	isNodeAReceiver = arrayNew(nodeNumber);
-	for (i = 0; i < nodeNumber; i++) arraySet(isNodeAReceiver, i, 0);
+	arrayClear(isNodeAReceiver);
 
 	t_transmission * nodesTransmissions;
 	MALLOC(nodesTransmissions, sizeof(t_transmission) * nodeNumber);
@@ -3827,10 +3828,14 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 					if (graphCheckLinkConflict(graph, node, node2)) break ;
 				}
 
+				/*
+				//This code does not make sense in this version of simulation. 
+				//deliveredPacketsFlows is increased when permanentDeliveredPacketFlows is set. It is impossible for these variables to be 0 and not 0.
 				if((unsigned long) arrayGet(deliveredPacketsFlows, packet->flow) == 0){
 					long total_delivered = (long) arrayGet(permanentDeliveredPacketsFlows, packet->flow) / (float) GRAPH_MULTIPLIER;
 					if (total_delivered > 0){
 						//float interval = packet->waitingSince / total_delivered;
+						printf("%ld > %ld", time / total_delivered, packet->waitingSince / total_delivered * 100);
 						if(time / total_delivered > packet->waitingSince / total_delivered * 100) {
 							//printf("Flow %d starved!\n",packet->flow);
 							//printf("Delivered: ");
@@ -3842,6 +3847,8 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 						}
 					}
 				}
+				*/
+				
 
 				if (otherPacket) continue ;
 
@@ -4008,13 +4015,26 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 
 		if(allStaHaveTransmittedOnce){
 			numberOfCycles++;
-			for (i = 0; i < numberOfFlows; i++) arraySet(transmissionAttemptsPerFlow, i, 0);
+			arrayClear(transmissionAttemptsPerFlow);
 		}
 
+		/*
 		if(flowStarved) {
 			printf("Flow Starved!");
-			exit(1);
+			//exit(1);
 		}
+		*/
+
+		/*
+		if(time > timeLimit){
+			printf("Delivered: ");
+			for (i = 0; i < numberOfFlows; i++) {
+				printf("F%d=%f|",i, (long) arrayGet(permanentDeliveredPacketsFlows, i) / (float) GRAPH_MULTIPLIER);
+			}
+			printf("\n");
+			//exit(1);
+		}
+		*/
 
 		if(numberOfCycles >= cyclesLimit || time > timeLimit || flowStarved){
 			for (int f = 0; f < numberOfFlows; f++) {
