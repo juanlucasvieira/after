@@ -729,15 +729,14 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 		MALLOC(bestResultInSta, sizeof(float) * numberOfStas);
 	}
 
-	//float * postChangeResults;
-	//MALLOC(postChangeResults, sizeof(float) * arrayLength(flowTimes));
+	//printf("Local search start. Initial Solution Throughput:%f\n",bestThroughput);
 	
 	int best_last_sta_index = -1;
 	int best_last_ap_index = -1;
 	int hasChanged = 1;
 	while (hasChanged) {
 		hasChanged = 0;
-		for (int j = 0; j < arrayLength(staArray); j++) {
+		for (int j = 0; j < numberOfStas; j++) {
 			int selected_sta_index = j;
 			int selected_sta_id = (long) arrayGet(staArray,j);
 			//printf("Selected STA: %d\n", selected_sta_id);
@@ -768,9 +767,9 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 							//if(k==0) arraySet(changed_associations, selected_sta_index, (void *) (long) 1);
 							//runSplitSimulationForGivenStations(simulationResult, topoGraph, sGraph, combination, changed_associations, packetSizes, txDurations, flowTimes, 1);
 							//sGraphMarkConflictArray(changed_associations, sGraph, selected_sta_index);
-							for (int f = 0; f < arrayLength(staArray); f++) aggThroughput += currentResult[f];
+							for (int f = 0; f < numberOfStas; f++) aggThroughput += currentResult[f];
 						} else {
-							for (int f = 0; f < arrayLength(staArray); f++) {
+							for (int f = 0; f < numberOfStas; f++) {
 								//aggThroughput += sGraphGetSTAExpectedThroughput(sGraph, f, linksParameters);
 								float flowThroughput = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sGraph, linksParameters);
 								//postChangeResults[f] = flowThroughput;
@@ -813,6 +812,10 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 			currentResult[f] = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sGraph, linksParameters);
 		}
 	}
+
+	free(bestResultInSta);
+	arrayFree(combination);
+	free(combination);
 
 	//printf("Time Local Search: %lf\n",(double)(clock() - begin) / CLOCKS_PER_SEC);
 }
