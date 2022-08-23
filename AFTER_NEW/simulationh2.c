@@ -3198,7 +3198,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	t_array * totalTransmissionAttemptsPerFlow;
 
 	int flowStarved = 0;
-	//int starvation_limit = 100;
+	int starvation_limit = 100;
 
 	int numberOfCycles = 0;
 	int cyclesLimit = 5;
@@ -3244,11 +3244,11 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	isNodeAReceiver = arrayNew(nodeNumber);
 	arrayClear(isNodeAReceiver);
 
-	/*
+	
 	t_array * zeroFlow;
 	zeroFlow = arrayNew(numberOfFlows);
 	arrayClear(zeroFlow);
-	*/
+	
 
 	t_transmission * nodesTransmissions;
 	MALLOC(nodesTransmissions, sizeof(t_transmission) * nodeNumber);
@@ -3895,7 +3895,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 				 * In other words, if the current wait time would be enough to have N <starvation_limit> attempts, the flow is considered as starved.
 				 * 
 				 */
-				/*
+				
 				long total_attempts = (long) arrayGet(totalTransmissionAttemptsPerFlow, packet->flow);
 				if (total_attempts > 0){
 					//printf("%ld > %ld\n", time - packet->waitingSince, 100 * (packet->waitingSince / total_attempts));
@@ -3904,7 +3904,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 						//flowStarved = 1;
 					}
 				}
-				*/
+				
 				
 
 				if (otherPacket) continue ;
@@ -4060,8 +4060,8 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 		int allStaHaveTransmittedOnce = 1;
 		
 		for (i = 0; i < numberOfFlows; i++) {
-			//if ((unsigned long) arrayGet(zeroFlow, i) == 0 && (unsigned long) arrayGet(transmissionAttemptsPerFlow, i) == 0) {
-			if ((unsigned long) arrayGet(transmissionAttemptsPerFlow, i) < 1) {
+			if ((unsigned long) arrayGet(zeroFlow, i) == 0 && (unsigned long) arrayGet(transmissionAttemptsPerFlow, i) == 0) {
+			//if ((unsigned long) arrayGet(transmissionAttemptsPerFlow, i) < 1) {
 				//printf("Flow %d has not transmitted once.\n",i);
 				allStaHaveTransmittedOnce = 0;
 				break;
@@ -4177,6 +4177,8 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	free(transmitterNodes);
 	free(flowIdPriority);
 	free(rssiStaAp);
+	arrayFree(zeroFlow);
+	free(zeroFlow);
 	arrayFree(isNodeAReceiver);
 	free(isNodeAReceiver);
 	
