@@ -1450,6 +1450,14 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 							flowStarved = 1;
 						}
 					}
+				} else if((unsigned long) arrayGet(permanentDeliveredPacketsFlows, packet->flow) / (float) GRAPH_MULTIPLIER == 0){
+					long total_delivered = (long) arrayGet(deliveredPacketsFlows, packet->flow);
+					if (total_delivered > 0){
+						if(time / total_delivered > packet->waitingSince / total_delivered * 100) {
+							flowStarved = 1;
+							//getchar();
+						}
+					}
 				}
 
 				if (otherPacket) continue ;
