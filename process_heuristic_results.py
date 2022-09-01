@@ -16,8 +16,10 @@ args = parser.parse_args()
 
 exp_dict = {}
 sim_dict = {}
+hybrid_dict = {}
 ns3_exp_dict = {}
 ns3_sim_dict = {}
+ns3_hybrid_dict = {}
 ns3_base_dict = {}
 ns3_throughput_dict = {}
 ns3_fairness_dict = {}
@@ -38,9 +40,10 @@ def histogram_plot(dir, type, data, x_axis):
     plt.savefig(str(dir)+str(type)+'_hist_'+str(x_axis)+'.pdf', dpi=100, bbox_inches='tight')
     plt.clf()
 
-def plot_scatter(dir, data, alg1, alg2, titleTxt):
+def plot_scatter(dir, data, alg1, alg2, titleTxt, unit = ""):
     plt.figure(figsize=(4, 4), dpi=100)
-    sb.scatterplot(data=data, x=alg1, y=alg2)
+    ax = sb.scatterplot(data=data, x=alg1, y=alg2)
+    ax.set(xlabel=alg1+unit, ylabel=alg2+unit)
     min_value = data[[alg1, alg2]].min()
     max_value = data[[alg1, alg2]].max()
     plt.plot([min_value,max_value], [min_value,max_value], color='r')
@@ -76,7 +79,7 @@ def calculateJainFairness(throughputList):
 
 
 for i in range(1, args.numberOfFiles + 1):
-    if i == 391 or i == 484:
+    if i == 512:
         continue
     with open(str(args.directory)+"sim_results_r"+str(i)+".txt") as file:
         lines = file.readlines()
@@ -86,6 +89,7 @@ for i in range(1, args.numberOfFiles + 1):
         sim_fairness_values = []
         sim_time = 0
         exp_time = 0
+        hybrid_time = 0
         for line in lines:
             if "CID" in line:
                 #print(line[line.index("GRH-EXP=")+8:])
@@ -113,12 +117,16 @@ for i in range(1, args.numberOfFiles + 1):
                 #sta_values_light.append(exp)
                 #sta_values_new.append(sim)
             elif "Time:" in line:
-                if "GRH-EXP" in line:
+                if "GRH-EXP-HYBRID" in line:
+                    hybrid_time = float(line[line.index("Time: ")+6:line.find(" ", line.index("Time: ")+6)])
+                elif "GRH-EXP" in line:
                     exp_time = float(line[line.index("Time: ")+6:line.find(" ", line.index("Time: ")+6)])
                 elif "GRH-SIM" in line:
                     sim_time = float(line[line.index("Time: ")+6:line.find(" ", line.index("Time: ")+6)])
+
         exp_dict["R"+str(i)] = (exp_time, max(exp_throughput_values), max(exp_fairness_values), b_exp_t, b_exp_f)
         sim_dict["R"+str(i)] = (sim_time, max(sim_throughput_values), max(sim_fairness_values), b_sim_t, b_sim_f)
+        hybrid_dict["R"+str(i)] = hybrid_time
         
 
     with open(str(args.directory)+"ns3_result_grh_exp_r"+str(i)+".txt") as file:
@@ -143,6 +151,17 @@ for i in range(1, args.numberOfFiles + 1):
                 ns3_sim_time = float(line[line.index("Elapsed wall clock: ")+20:-2])
         ns3_sim_dict["R"+str(i)] = (ns3_sim_time,ns3_sim_t,ns3_sim_f)
 
+    with open(str(args.directory)+"ns3_result_grh_hybrid_r"+str(i)+".txt") as file:
+        lines = file.readlines()
+        for line in lines:
+            if "Aggregated Throughput:" in line:
+                ns3_hybrid_t = float(line[line.index("Aggregated Throughput:")+22:])
+            elif "Fairness:" in line:
+                ns3_hybrid_f = float(line[line.index("Fairness: ")+10:])
+            elif "Elapsed wall clock: " in line:
+                ns3_hybrid_time = float(line[line.index("Elapsed wall clock: ")+20:-2])
+        ns3_hybrid_dict["R"+str(i)] = (ns3_hybrid_time,ns3_hybrid_t,ns3_hybrid_f)
+
     with open(str(args.directory)+"ns3_result_base_r"+str(i)+".txt") as file:
         lines = file.readlines()
         for line in lines:
@@ -154,78 +173,101 @@ for i in range(1, args.numberOfFiles + 1):
                 ns3_base_time = float(line[line.index("Elapsed wall clock: ")+20:-2])
         ns3_base_dict["R"+str(i)] = (ns3_base_time,ns3_base_t,ns3_base_f)
 
-    ns3_throughput_dict["R"+str(i)] = (ns3_base_dict["R"+str(i)][1], ns3_exp_dict["R"+str(i)][1], ns3_sim_dict["R"+str(i)][1])
-    ns3_fairness_dict["R"+str(i)] = (ns3_base_dict["R"+str(i)][2], ns3_exp_dict["R"+str(i)][2], ns3_sim_dict["R"+str(i)][2])
+    ns3_throughput_dict["R"+str(i)] = (ns3_base_dict["R"+str(i)][1], ns3_exp_dict["R"+str(i)][1], ns3_sim_dict["R"+str(i)][1], ns3_hybrid_dict["R"+str(i)][1])
+    ns3_fairness_dict["R"+str(i)] = (ns3_base_dict["R"+str(i)][2], ns3_exp_dict["R"+str(i)][2], ns3_sim_dict["R"+str(i)][2], ns3_hybrid_dict["R"+str(i)][2])
     #ns3_dict["R"+str(i)] = {}
 
-    exec_times["R"+str(i)] = (exp_dict["R"+str(i)][0], sim_dict["R"+str(i)][0], ns3_base_dict["R"+str(i)][0], ns3_exp_dict["R"+str(i)][0], ns3_sim_dict["R"+str(i)][0])
+    exec_times["R"+str(i)] = (exp_dict["R"+str(i)][0], sim_dict["R"+str(i)][0], hybrid_dict["R"+str(i)], ns3_base_dict["R"+str(i)][0], ns3_exp_dict["R"+str(i)][0], ns3_sim_dict["R"+str(i)][0], ns3_hybrid_dict["R"+str(i)][0])
 
 df = pd.DataFrame.from_dict(ns3_throughput_dict)
 df = df.T
-df = df.rename(columns={0:"NS3 Base",1:"NS3 Best EXP",2:"NS3 Best SIM"})
+df = df.rename(columns={0:"NS3 Base",1:"NS3 Best EXP",2:"NS3 Best SIM", 3:"NS3 Best HYBRID"})
 df["EXP Increases?"] = df["NS3 Base"] < df["NS3 Best EXP"]
 df["SIM Increases?"] = df["NS3 Base"] < df["NS3 Best SIM"]
+df["HYBRID Increases?"] = df["NS3 Base"] < df["NS3 Best HYBRID"]
 df["Difference EXP - NS3"] = df["NS3 Best EXP"] - df["NS3 Base"] 
 df["Difference SIM - NS3"] = df["NS3 Best SIM"] - df["NS3 Base"] 
+df["Difference HYBRID - NS3"] = df["NS3 Best HYBRID"] - df["NS3 Base"] 
 print(df)
-print("Average Throughput - NS3 Base: {:.4f} NS3 Best EXP: {:.4f} NS3 Best SIM: {:.4f} ".format(df["NS3 Base"].mean(), df["NS3 Best EXP"].mean(), df["NS3 Best SIM"].mean()))
+print("Average Throughput - NS3 Base: {:.4f} NS3 Best EXP: {:.4f} NS3 Best SIM: {:.4f} NS3 Best HYBRID: {:.4f} ".format(df["NS3 Base"].mean(), df["NS3 Best EXP"].mean(), df["NS3 Best SIM"].mean(), df["NS3 Best HYBRID"].mean()))
 
 print("Cases in which EXP increased Throughput compared to baseline: {percentage:.2f}%".format(percentage=(df["EXP Increases?"].sum() / len(df) * 100)))
 print("Cases in which SIM increased Throughput compared to baseline: {percentage:.2f}%".format(percentage=(df["SIM Increases?"].sum() / len(df) * 100)))
+print("Cases in which HYBRID increased Throughput compared to baseline: {percentage:.2f}%".format(percentage=(df["HYBRID Increases?"].sum() / len(df) * 100)))
 
-plot_scatter(args.directory, df, "NS3 Base", "NS3 Best EXP", "Aggregated Throughput")
-plot_scatter(args.directory, df, "NS3 Base", "NS3 Best SIM", "Aggregated Throughput")
+plot_scatter(args.directory, df, "NS3 Base", "NS3 Best EXP", "Aggregated Throughput", " (Mb/s)")
+plot_scatter(args.directory, df, "NS3 Base", "NS3 Best SIM", "Aggregated Throughput", " (Mb/s)")
+plot_scatter(args.directory, df, "NS3 Base", "NS3 Best HYBRID", "Aggregated Throughput", " (Mb/s)")
 
 histogram_plot(str(args.directory),"throughput",df,"Difference SIM - NS3")
 histogram_plot(str(args.directory),"throughput",df,"Difference EXP - NS3")
+histogram_plot(str(args.directory),"throughput",df,"Difference HYBRID - NS3")
 
-df.to_csv("result_throughput.csv", index=False)
+#df.to_csv("result_throughput.csv", index=False)
 
 
 fairness_df = pd.DataFrame.from_dict(ns3_fairness_dict)
 fairness_df = fairness_df.T
-fairness_df = fairness_df.rename(columns={0:"NS3 Base",1:"NS3 Best EXP",2:"NS3 Best SIM"})
+fairness_df = fairness_df.rename(columns={0:"NS3 Base", 1:"NS3 Best EXP", 2:"NS3 Best SIM", 3:"NS3 Best HYBRID"})
 fairness_df["EXP Increases?"] = fairness_df["NS3 Base"] < fairness_df["NS3 Best EXP"]
 fairness_df["SIM Increases?"] = fairness_df["NS3 Base"] < fairness_df["NS3 Best SIM"]
+fairness_df["HYBRID Increases?"] = fairness_df["NS3 Base"] < fairness_df["NS3 Best HYBRID"]
 fairness_df["Difference EXP - NS3"] = fairness_df["NS3 Best EXP"] - fairness_df["NS3 Base"] 
 fairness_df["Difference SIM - NS3"] = fairness_df["NS3 Best SIM"] - fairness_df["NS3 Base"] 
+fairness_df["Difference HYBRID - NS3"] = fairness_df["NS3 Best HYBRID"] - fairness_df["NS3 Base"]
 print(fairness_df)
-print("Average Fairness - NS3 Base: {:.4f} NS3 Best EXP: {:.4f} NS3 Best SIM: {:.4f} ".format(fairness_df["NS3 Base"].mean(), fairness_df["NS3 Best EXP"].mean(), fairness_df["NS3 Best SIM"].mean()))
+print("Average Fairness - NS3 Base: {:.4f} NS3 Best EXP: {:.4f} NS3 Best SIM: {:.4f} ".format(fairness_df["NS3 Base"].mean(), fairness_df["NS3 Best EXP"].mean(), fairness_df["NS3 Best SIM"].mean(), fairness_df["NS3 Best HYBRID"].mean()))
 
 print("Cases in which EXP increased Fairness compared to baseline: {percentage:.2f}%".format(percentage=(fairness_df["EXP Increases?"].sum() / len(fairness_df) * 100)))
 print("Cases in which SIM increased Fairness compared to baseline: {percentage:.2f}%".format(percentage=(fairness_df["SIM Increases?"].sum() / len(fairness_df) * 100)))
+print("Cases in which HYBRID increased Fairness compared to baseline: {percentage:.2f}%".format(percentage=(fairness_df["HYBRID Increases?"].sum() / len(fairness_df) * 100)))
 
 plot_scatter(args.directory, fairness_df, "NS3 Base", "NS3 Best EXP", "Fairness")
 plot_scatter(args.directory, fairness_df, "NS3 Base", "NS3 Best SIM", "Fairness")
+plot_scatter(args.directory, fairness_df, "NS3 Base", "NS3 Best HYBRID", "Fairness")
 
 histogram_plot(str(args.directory),"fairness",fairness_df,"Difference SIM - NS3")
 histogram_plot(str(args.directory),"fairness",fairness_df,"Difference EXP - NS3")
+histogram_plot(str(args.directory),"fairness",fairness_df,"Difference HYBRID - NS3")
 
-fairness_df.to_csv("result_fairness.csv", index=False)
+#fairness_df.to_csv("result_fairness.csv", index=False)
 
 d = pd.DataFrame()
 d["Throughput EXP Difference"] = df["Difference EXP - NS3"]
 d["Throughput SIM Difference"] = df["Difference SIM - NS3"]
+d["Throughput HYBRID Difference"] = df["Difference HYBRID - NS3"]
 d["Fairness EXP Difference"] = fairness_df["Difference EXP - NS3"]
 d["Fairness SIM Difference"] = fairness_df["Difference SIM - NS3"]
+d["Fairness HYBRID Difference"] = fairness_df["Difference HYBRID - NS3"]
 d["Throughput EXP Increases?"] = df["EXP Increases?"]
 d["Throughput SIM Increases?"] = df["SIM Increases?"]
+d["Throughput HYBRID Increases?"] = df["HYBRID Increases?"]
 d["Fairness EXP Increases?"] = fairness_df["EXP Increases?"]
 d["Fairness SIM Increases?"] = fairness_df["SIM Increases?"]
+d["Fairness HYBRID Increases?"] = fairness_df["HYBRID Increases?"]
 d["Both Increases EXP"] = d["Throughput EXP Increases?"] & d["Fairness EXP Increases?"]
 d["Both Increases SIM"] = d["Throughput SIM Increases?"] & d["Fairness SIM Increases?"]
+d["Both Increases HYBRID"] = d["Throughput HYBRID Increases?"] & d["Fairness HYBRID Increases?"]
 plot_scatter2(args.directory, d, "Fairness EXP Difference", "Throughput EXP Difference", "Diff_Comparison")
 plot_scatter2(args.directory, d, "Fairness SIM Difference", "Throughput SIM Difference", "Diff_Comparison")
+plot_scatter2(args.directory, d, "Fairness HYBRID Difference", "Throughput HYBRID Difference", "Diff_Comparison")
 print(d)
 print("Cases in which EXP increased both Throughput and Fairness compared to baseline: {percentage:.2f}%".format(percentage=(d["Both Increases EXP"].sum() / len(d) * 100)))
 print("Cases in which SIM increased both Throughput and Fairness compared to baseline: {percentage:.2f}%".format(percentage=(d["Both Increases SIM"].sum() / len(d) * 100)))
+print("Cases in which HYBRID increased both Throughput and Fairness compared to baseline: {percentage:.2f}%".format(percentage=(d["Both Increases HYBRID"].sum() / len(d) * 100)))
 
 times = pd.DataFrame.from_dict(exec_times)
 times = times.T
-times = times.rename(columns={0:"GRH-EXP",1:"GRH-SIM",2:"NS3 Baseline (1 Solution)", 3:"NS3 Best EXP (1 Solution)", 4: "NS3 Best SIM (1 Solution)"})
+times = times.rename(columns={0:"GRH-EXP",1:"GRH-SIM",2:"GRH-HYBRID",3:"NS3 Baseline (1 Solution)", 4:"NS3 Best EXP (1 Solution)", 5: "NS3 Best SIM (1 Solution)", 6: "NS3 Best HYBRID (1 Solution)"})
 print(times)
-print("Average Execution Time - GRH-EXP: {:.4f} GRH-SIM: {:.4f} NS3 (1 Solution): Baseline: {:.4f} Best EXP: {:.4f} Best SIM: {:.4f}".format(times["GRH-EXP"].mean(), 
-                                                                                                                times["GRH-SIM"].mean(), 
-                                                                                                                times["NS3 Baseline (1 Solution)"].mean(),
-                                                                                                                times["NS3 Best EXP (1 Solution)"].mean(),
-                                                                                                                times["NS3 Best SIM (1 Solution)"].mean()))
+
+print("GRH Execution Times:")                      
+print("GRH-EXP - Mean: {:.4f} Min: {:.4f} Max: {:.4f} CI: +-{:.4f}".format(times["GRH-EXP"].mean(), times["GRH-EXP"].min(), times["GRH-EXP"].max(), mean_confidence_interval(times["GRH-EXP"])[1]))                                                                                          
+print("GRH-HYBRID - Mean: {:.4f} Min: {:.4f} Max: {:.4f} CI: +-{:.4f}".format(times["GRH-HYBRID"].mean(), times["GRH-HYBRID"].min(), times["GRH-HYBRID"].max(), mean_confidence_interval(times["GRH-HYBRID"])[1]))                                                                                          
+print("GRH-SIM - Mean: {:.4f} Min: {:.4f} Max: {:.4f} CI: +-{:.4f}".format(times["GRH-SIM"].mean(), times["GRH-SIM"].min(), times["GRH-SIM"].max(), mean_confidence_interval(times["GRH-SIM"])[1]))                                                                                          
+
+print("NS3 Execution Times:") 
+print("Baseline - Mean: {:.4f} Min: {:.4f} Max: {:.4f} CI: +-{:.4f}".format(times["NS3 Baseline (1 Solution)"].mean(), times["NS3 Baseline (1 Solution)"].min(), times["NS3 Baseline (1 Solution)"].max(), mean_confidence_interval(times["NS3 Baseline (1 Solution)"])[1]))
+print("Best EXP - Mean: {:.4f} Min: {:.4f} Max: {:.4f} CI: +-{:.4f}".format(times["NS3 Best EXP (1 Solution)"].mean(), times["NS3 Best EXP (1 Solution)"].min(), times["NS3 Best EXP (1 Solution)"].max(), mean_confidence_interval(times["NS3 Best EXP (1 Solution)"])[1]))
+print("Best SIM - Mean: {:.4f} Min: {:.4f} Max: {:.4f} CI: +-{:.4f}".format(times["NS3 Best SIM (1 Solution)"].mean(), times["NS3 Best SIM (1 Solution)"].min(), times["NS3 Best SIM (1 Solution)"].max(), mean_confidence_interval(times["NS3 Best SIM (1 Solution)"])[1]))
+print("Best HYBRID - Mean: {:.4f} Min: {:.4f} Max: {:.4f} CI: +-{:.4f}".format(times["NS3 Best HYBRID (1 Solution)"].mean(), times["NS3 Best HYBRID (1 Solution)"].min(), times["NS3 Best HYBRID (1 Solution)"].max(), mean_confidence_interval(times["NS3 Best HYBRID (1 Solution)"])[1]))
