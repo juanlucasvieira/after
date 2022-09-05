@@ -737,6 +737,10 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 	arrayFree(flowsPerNode);
 	free(flowsPerNode);
 
+	int flowToSaveState = 0;
+	double bestProbability = 0;
+
+
 	MALLOC(airTime, sizeof(t_weight) * numberOfLinks);
 	MALLOC(numberOfRetries, sizeof(unsigned char) * numberOfLinks);
 	MALLOC(backoffUnit, sizeof(double) * numberOfLinks);
@@ -754,6 +758,12 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			backoffUnit[k] = ((tmp * (7.5 + (1-tmp) * (23 + (1-tmp) * 54.5))) + 118 * (1-tmp) * (1-tmp) * (1-tmp)); //802.11g
 			backoffUnit[k] /= ((1 << numberOfRetries[k]) - 1);
 			airTime[k] /= numberOfRetries[k];
+
+			if (tmp > bestProbability){
+				bestProbability = tmp;
+				flowToSaveState = i;
+			}
+
 //			airTime[k] = GRAPH_MULTIPLIER;
 //printf("Airtime = %lu, numberOfRetries = %hhu, backoffUnit = %f, tmp = %f\n", airTime[k], numberOfRetries[k], backoffUnit[k], tmp);
 			k++;
@@ -1581,7 +1591,7 @@ t_return * simulationSimulate(t_graph * graph, t_array * paths, t_array * flowTi
 			 * Packet is going to be transmitted. Check if this is the first link
 			 * of the first flow, in which case, we have to save this state.
 			 */
-			if (packet->currentHop == 0 && packet->flow == 0 && packet->retries == 0) haveToSaveState = 1;
+			if (packet->currentHop == 0 && packet->flow == flowToSaveState && packet->retries == 0) haveToSaveState = 1;
 			//if (packet->currentHop == 0 && packet->retries == 0) haveToSaveState = 1;
 			// printf("CURRENT HOP: %d FLOW: %d RETRIES: %d\n",packet->currentHop, packet->flow, packet->retries);
 
