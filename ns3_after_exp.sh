@@ -4,8 +4,6 @@ alpha=0.2
 esf=0.2
 topologyGeneration=false
 localExec=false
-NS3TOPO=topologies/generated_topology_r${RUN}.ns3
-AFTERTOPO=topologies/auto_topology_r${RUN}.top
 
 function printUsage()
 {
@@ -63,6 +61,9 @@ done
 #if [ "$topologyGeneration" = true ] ; then
 #    echo "TOPO GENERATION ACTIVATED"
 #fi
+
+NS3TOPO=topologies/generated_topology_r${RUN}.ns3
+AFTERTOPO=topologies/auto_topology_r${RUN}.top
 
 #Server
 NS3_PATH=${HOME}/ns-3-allinone/ns-3.33
