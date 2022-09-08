@@ -89,7 +89,7 @@ f_increases_cases = {}
 
 for folder in os.listdir(directory_f):
 
-    if "proposal-results-N-" not in folder:
+    if "proposal-results-N-" not in folder or os.path.isfile(directory_f+folder):
         continue
     for i in range(1, args.numberOfFiles + 1):
         with open(directory_f+folder+"/"+"sim_results_r"+str(i)+".txt") as file:
