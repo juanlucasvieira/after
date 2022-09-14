@@ -6,6 +6,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import scipy.stats
 from sklearn.metrics import mean_squared_error
+from collections import defaultdict
+
 
 parser = argparse.ArgumentParser(description='Get ETX from file and put it on a topology file')
 requiredArgs = parser.add_argument_group('required arguments')
@@ -25,6 +27,8 @@ ns3_base_dict = {}
 ns3_throughput_dict = {}
 ns3_fairness_dict = {}
 exec_times = {}
+
+t_increases_cases = defaultdict(list)
 
 #Confidence considering Student's t-distribution
 def mean_confidence_interval(data, confidence=0.95):
@@ -84,7 +88,7 @@ if directory_f[-1] is not "/":
 
 times_dfs = {}
 avg_throughputs = {}
-t_increases_cases = {}
+#t_increases_cases = {}
 f_increases_cases = {}
 
 for folder in os.listdir(directory_f):
@@ -215,7 +219,7 @@ for folder in os.listdir(directory_f):
     print("Cases in which HYBRID increased Throughput compared to baseline: {percentage:.2f}%".format(percentage=t_hybrid_increase_percentage))
 
     avg_throughputs[(n,alpha)] = df[["NS3 Best EXP", "NS3 Best SIM", "NS3 Best HYBRID"]]
-    t_increases_cases[(n,alpha)] = df[["EXP Increases?", "SIM Increases?", "HYBRID Increases?"]]
+    #t_increases_cases[(n,alpha)] = df[["EXP Increases?", "SIM Increases?", "HYBRID Increases?"]]
 
     plot_scatter(directory_f+folder+"/", df, "NS3 Base", "NS3 Best EXP", "Aggregated Throughput", " (Mb/s)")
     plot_scatter(directory_f+folder+"/", df, "NS3 Base", "NS3 Best SIM", "Aggregated Throughput", " (Mb/s)")
@@ -258,9 +262,47 @@ for folder in os.listdir(directory_f):
     histogram_plot(directory_f+folder+"/","fairness",fairness_df,"Difference EXP - NS3")
     histogram_plot(directory_f+folder+"/","fairness",fairness_df,"Difference HYBRID - NS3")
 
-    f_increases_cases[(n,alpha)] = fairness_df[["EXP Increases?", "SIM Increases?", "HYBRID Increases?"]]
+    #f_increases_cases[(n,alpha)] = fairness_df[["EXP Increases?", "SIM Increases?", "HYBRID Increases?"]]
 
-    #fairness_df.to_csv("result_fairness.csv", index=False)
+    times = pd.DataFrame.from_dict(exec_times)
+    times = times.T
+    times = times.rename(columns={0:"GRH-EXP",1:"GRH-SIM",2:"GRH-HYBRID",3:"NS3 Baseline (1 S)", 4:"NS3 Best EXP (1 S)", 5: "NS3 Best SIM (1 S)", 6: "NS3 Best HYBRID (1 S)"})
+    print(times)
+
+    for i in range(1,len(df)+1):
+        t_increases_cases["Throughput Increases?"].append(df.at["R"+str(i),"EXP Increases?"])
+        t_increases_cases["Fairness Increases?"].append(fairness_df.at["R"+str(i),"EXP Increases?"])
+        t_increases_cases["Execution Time"].append(times.at["R"+str(i),"GRH-EXP"])
+        t_increases_cases["Algorithm"].append("EXP")
+
+        t_increases_cases["Round"].append("R"+str(i))
+        t_increases_cases["N"].append(n)
+        t_increases_cases["Alpha"].append(alpha)
+
+        t_increases_cases["Throughput Increases?"].append(df.at["R"+str(i),"SIM Increases?"])
+        t_increases_cases["Fairness Increases?"].append(fairness_df.at["R"+str(i),"SIM Increases?"])
+        t_increases_cases["Execution Time"].append(times.at["R"+str(i),"GRH-SIM"])
+        t_increases_cases["Algorithm"].append("SIM")
+
+        t_increases_cases["Round"].append("R"+str(i))
+        t_increases_cases["N"].append(n)
+        t_increases_cases["Alpha"].append(alpha)
+
+        t_increases_cases["Throughput Increases?"].append(df.at["R"+str(i),"HYBRID Increases?"])
+        t_increases_cases["Fairness Increases?"].append(fairness_df.at["R"+str(i),"HYBRID Increases?"])
+        t_increases_cases["Execution Time"].append(times.at["R"+str(i),"GRH-HYBRID"])
+        t_increases_cases["Algorithm"].append("HYBRID")
+
+        t_increases_cases["Round"].append("R"+str(i))
+        t_increases_cases["N"].append(n)
+        t_increases_cases["Alpha"].append(alpha)
+
+    #for v in t_increases_cases.values():
+    #    print(len(v))
+
+    #t_increases = pd.DataFrame.from_dict(t_increases_cases)
+
+    #print(t_increases)
 
     d = pd.DataFrame()
     d["Throughput EXP Difference"] = df["Difference EXP - NS3"]
@@ -304,34 +346,21 @@ for folder in os.listdir(directory_f):
     print("Best SIM - Mean: {:.4f} Min: {:.4f} Max: {:.4f} CI: +-{:.4f}".format(times["NS3 Best SIM (1 S)"].mean(), times["NS3 Best SIM (1 S)"].min(), times["NS3 Best SIM (1 S)"].max(), mean_confidence_interval(times["NS3 Best SIM (1 S)"])[1]))
     print("Best HYBRID - Mean: {:.4f} Min: {:.4f} Max: {:.4f} CI: +-{:.4f}".format(times["NS3 Best HYBRID (1 S)"].mean(), times["NS3 Best HYBRID (1 S)"].min(), times["NS3 Best HYBRID (1 S)"].max(), mean_confidence_interval(times["NS3 Best HYBRID (1 S)"])[1]))
 
-time2 = pd.concat(list(times_dfs.values()), keys=list(times_dfs.keys()), names=["N", "Alpha", "algorithm"],axis=1)
-
-print(time2)
-
-ax = sb.barplot(data=time2, ci=95, capsize=.15, errwidth=1)
-#ax.set(xlabel='Configuration', ylabel='Execution time in seconds')
-plt.legend(loc='center right')
-figure = plt.gcf()
-figure.set_size_inches(18, 6)
-#plt.xticks(rotation=45)
-plt.savefig(directory_f+'execution_times.png', dpi=100, bbox_inches='tight')
-plt.clf()
 
 avgs = pd.concat(list(avg_throughputs.values()), keys=list(avg_throughputs.keys()), names=["N", "Alpha", "algorithm"],axis=1)
 
 ax = sb.barplot(data=avgs, ci=95, capsize=.15, errwidth=1)
-#ax.set(xlabel='Configuration', ylabel='Execution time in seconds')
 plt.legend(loc='center right')
 figure = plt.gcf()
 figure.set_size_inches(18, 6)
-#plt.xticks(rotation=45)
 plt.savefig(directory_f+'avg_throughputs.png', dpi=100, bbox_inches='tight')
 plt.clf()
 
-t_increases = pd.concat(list(t_increases_cases.values()), keys=list(t_increases_cases.keys()), names=["N", "Alpha", "algorithm"],axis=1)
+t_increases = pd.DataFrame.from_dict(t_increases_cases)
+#print(t_increases)
 
-ax = sb.barplot(data=t_increases, ci=None, capsize=.15, errwidth=1)
-ax.set(xlabel='Configuration', ylabel='Throughput increase cases')
+ax = sb.barplot(x="Alpha", y="Throughput Increases?", data=t_increases, hue="Algorithm", hue_order=["EXP", "HYBRID", "SIM"], ci=None, capsize=.15, errwidth=1)
+ax.set(xlabel='Configuration', ylabel='Throughput Increase Cases')
 plt.legend(loc='center right')
 figure = plt.gcf()
 figure.set_size_inches(18, 6)
@@ -339,13 +368,18 @@ figure.set_size_inches(18, 6)
 plt.savefig(directory_f+'t_increases_cases.png', dpi=100, bbox_inches='tight')
 plt.clf()
 
-f_increases = pd.concat(list(f_increases_cases.values()), keys=list(f_increases_cases.keys()), names=["N", "Alpha", "algorithm"],axis=1)
-
-ax = sb.barplot(data=t_increases, ci=None, capsize=.15, errwidth=1)
-ax.set(xlabel='Configuration', ylabel='Fairness increase cases')
+ax = sb.barplot(x="Alpha", y="Fairness Increases?", data=t_increases, hue="Algorithm", hue_order=["EXP", "HYBRID", "SIM"], ci=None, capsize=.15, errwidth=1)
+ax.set(xlabel='Configuration', ylabel='Fairness Increase Cases')
 plt.legend(loc='center right')
 figure = plt.gcf()
 figure.set_size_inches(18, 6)
-#plt.xticks(rotation=45)
 plt.savefig(directory_f+'f_increases_cases.png', dpi=100, bbox_inches='tight')
+plt.clf()
+
+ax = sb.barplot(x="Alpha", y="Execution Time", data=t_increases, hue="Algorithm", hue_order=["EXP", "HYBRID", "SIM"], ci=95, capsize=.15, errwidth=1)
+ax.set(xlabel='Configuration', ylabel='Execution Time (s)')
+plt.legend(loc='center right')
+figure = plt.gcf()
+figure.set_size_inches(18, 6)
+plt.savefig(directory_f+'exec_times.png', dpi=100, bbox_inches='tight')
 plt.clf()
