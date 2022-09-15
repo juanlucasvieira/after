@@ -320,9 +320,9 @@ for folder in os.listdir(directory_f):
     d["Both Increases EXP"] = d["Throughput EXP Increases?"] & d["Fairness EXP Increases?"]
     d["Both Increases SIM"] = d["Throughput SIM Increases?"] & d["Fairness SIM Increases?"]
     d["Both Increases HYBRID"] = d["Throughput HYBRID Increases?"] & d["Fairness HYBRID Increases?"]
-    plot_scatter2(args.directory, d, "Fairness EXP Difference", "Throughput EXP Difference", "Diff_Comparison")
-    plot_scatter2(args.directory, d, "Fairness SIM Difference", "Throughput SIM Difference", "Diff_Comparison")
-    plot_scatter2(args.directory, d, "Fairness HYBRID Difference", "Throughput HYBRID Difference", "Diff_Comparison")
+    plot_scatter2(directory_f+folder+"/", d, "Fairness EXP Difference", "Throughput EXP Difference", "Diff_Comparison")
+    plot_scatter2(directory_f+folder+"/", d, "Fairness SIM Difference", "Throughput SIM Difference", "Diff_Comparison")
+    plot_scatter2(directory_f+folder+"/", d, "Fairness HYBRID Difference", "Throughput HYBRID Difference", "Diff_Comparison")
     print(d)
     print("Cases in which EXP increased both Throughput and Fairness compared to baseline: {percentage:.2f}%".format(percentage=(d["Both Increases EXP"].sum() / len(d) * 100)))
     print("Cases in which SIM increased both Throughput and Fairness compared to baseline: {percentage:.2f}%".format(percentage=(d["Both Increases SIM"].sum() / len(d) * 100)))
