@@ -17,15 +17,15 @@ parser.add_argument('-n', '--numberOfFiles', action='store', default=1, type=int
                     help='Number of Files to process.')
 args = parser.parse_args()
 
-exp_dict = {}
-sim_dict = {}
-hybrid_dict = {}
-ns3_exp_dict = {}
-ns3_sim_dict = {}
-ns3_hybrid_dict = {}
-ns3_base_dict = {}
-ns3_throughput_dict = {}
-ns3_fairness_dict = {}
+#exp_dict = {}
+#sim_dict = {}
+#hybrid_dict = {}
+#ns3_exp_dict = {}
+#ns3_sim_dict = {}
+#ns3_hybrid_dict = {}
+#ns3_base_dict = {}
+#ns3_throughput_dict = {}
+#ns3_fairness_dict = {}
 exec_times = {}
 
 t_increases_cases = defaultdict(list)
@@ -93,9 +93,24 @@ f_increases_cases = {}
 
 for folder in os.listdir(directory_f):
 
+    exp_dict = {}
+    sim_dict = {}
+    hybrid_dict = {}
+    ns3_exp_dict = {}
+    ns3_sim_dict = {}
+    ns3_hybrid_dict = {}
+    ns3_base_dict = {}
+    ns3_throughput_dict = {}
+    ns3_fairness_dict = {}
+
     if "proposal-results-N-" not in folder or os.path.isfile(directory_f+folder):
         continue
+
+    #n = int(folder[folder.index("N-")+2:folder.find("-", folder.index("N-")+2)])
+    #alpha = float(folder[folder.index("a-")+2:])
+
     for i in range(1, args.numberOfFiles + 1):
+
         with open(directory_f+folder+"/"+"sim_results_r"+str(i)+".txt") as file:
             lines = file.readlines()
             exp_throughput_values = []
@@ -110,6 +125,7 @@ for folder in os.listdir(directory_f):
                     n = int(line[line.index("N=")+2:line.find(",", line.index("N="))])
                     alpha = float(line[line.index("Alpha=")+6:])
                 elif "CID" in line:
+                #if "CID" in line:
                     #print(line[line.index("GRH-EXP=")+8:])
                     #print(line.index('|',3))
                     #n = int(line[line.index("N=")+2:line.find(" ", line.index("N="))])
@@ -214,9 +230,9 @@ for folder in os.listdir(directory_f):
     t_sim_increase_percentage = (df["SIM Increases?"].sum() / len(df) * 100)
     t_hybrid_increase_percentage = (df["HYBRID Increases?"].sum() / len(df) * 100)
 
-    print("Cases in which EXP increased Throughput compared to baseline: {percentage:.2f}%".format(percentage=t_exp_increase_percentage))
-    print("Cases in which SIM increased Throughput compared to baseline: {percentage:.2f}%".format(percentage=t_sim_increase_percentage))
-    print("Cases in which HYBRID increased Throughput compared to baseline: {percentage:.2f}%".format(percentage=t_hybrid_increase_percentage))
+    print(n,alpha,"Cases in which EXP increased Throughput compared to baseline: {percentage:.2f}%".format(percentage=t_exp_increase_percentage))
+    print(n,alpha,"Cases in which SIM increased Throughput compared to baseline: {percentage:.2f}%".format(percentage=t_sim_increase_percentage))
+    print(n,alpha,"Cases in which HYBRID increased Throughput compared to baseline: {percentage:.2f}%".format(percentage=t_hybrid_increase_percentage))
 
     avg_throughputs[(n,alpha)] = df[["NS3 Best EXP", "NS3 Best SIM", "NS3 Best HYBRID"]]
     #t_increases_cases[(n,alpha)] = df[["EXP Increases?", "SIM Increases?", "HYBRID Increases?"]]
@@ -250,9 +266,9 @@ for folder in os.listdir(directory_f):
 
     #d[(n,alpha)] = (t_exp_increase_percentage, t_sim_increase_percentage, t_hybrid_increase_percentage, f_exp_increase_percentage, f_sim_increase_percentage, f_hybrid_increase_percentage)
 
-    print("Cases in which EXP increased Fairness compared to baseline: {percentage:.2f}%".format(percentage=(fairness_df["EXP Increases?"].sum() / len(fairness_df) * 100)))
-    print("Cases in which SIM increased Fairness compared to baseline: {percentage:.2f}%".format(percentage=(fairness_df["SIM Increases?"].sum() / len(fairness_df) * 100)))
-    print("Cases in which HYBRID increased Fairness compared to baseline: {percentage:.2f}%".format(percentage=(fairness_df["HYBRID Increases?"].sum() / len(fairness_df) * 100)))
+    print(n,alpha,"Cases in which EXP increased Fairness compared to baseline: {percentage:.2f}%".format(percentage=(fairness_df["EXP Increases?"].sum() / len(fairness_df) * 100)))
+    print(n,alpha,"Cases in which SIM increased Fairness compared to baseline: {percentage:.2f}%".format(percentage=(fairness_df["SIM Increases?"].sum() / len(fairness_df) * 100)))
+    print(n,alpha,"Cases in which HYBRID increased Fairness compared to baseline: {percentage:.2f}%".format(percentage=(fairness_df["HYBRID Increases?"].sum() / len(fairness_df) * 100)))
 
     plot_scatter(directory_f+folder+"/", fairness_df, "NS3 Base", "NS3 Best EXP", "Fairness")
     plot_scatter(directory_f+folder+"/", fairness_df, "NS3 Base", "NS3 Best SIM", "Fairness")
@@ -324,9 +340,9 @@ for folder in os.listdir(directory_f):
     plot_scatter2(directory_f+folder+"/", d, "Fairness SIM Difference", "Throughput SIM Difference", "Diff_Comparison")
     plot_scatter2(directory_f+folder+"/", d, "Fairness HYBRID Difference", "Throughput HYBRID Difference", "Diff_Comparison")
     print(d)
-    print("Cases in which EXP increased both Throughput and Fairness compared to baseline: {percentage:.2f}%".format(percentage=(d["Both Increases EXP"].sum() / len(d) * 100)))
-    print("Cases in which SIM increased both Throughput and Fairness compared to baseline: {percentage:.2f}%".format(percentage=(d["Both Increases SIM"].sum() / len(d) * 100)))
-    print("Cases in which HYBRID increased both Throughput and Fairness compared to baseline: {percentage:.2f}%".format(percentage=(d["Both Increases HYBRID"].sum() / len(d) * 100)))
+    print(n,alpha,"Cases in which EXP increased both Throughput and Fairness compared to baseline: {percentage:.2f}%".format(percentage=(d["Both Increases EXP"].sum() / len(d) * 100)))
+    print(n,alpha,"Cases in which SIM increased both Throughput and Fairness compared to baseline: {percentage:.2f}%".format(percentage=(d["Both Increases SIM"].sum() / len(d) * 100)))
+    print(n,alpha,"Cases in which HYBRID increased both Throughput and Fairness compared to baseline: {percentage:.2f}%".format(percentage=(d["Both Increases HYBRID"].sum() / len(d) * 100)))
 
     times = pd.DataFrame.from_dict(exec_times)
     times = times.T
