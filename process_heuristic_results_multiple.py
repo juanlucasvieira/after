@@ -15,6 +15,8 @@ requiredArgs.add_argument('-d', '--directory1', action='store', default="process
                     help='Directory that contains the  files.', required=True)
 parser.add_argument('-n', '--numberOfFiles', action='store', default=1, type=int, dest='numberOfFiles',
                     help='Number of Files to process.')
+parser.add_argument('-v', '--variation', action='store', default="alpha", dest='variation',
+                    help='Whether the varying parameter is n, alpha or both')
 args = parser.parse_args()
 
 #exp_dict = {}
@@ -375,7 +377,16 @@ plt.clf()
 t_increases = pd.DataFrame.from_dict(t_increases_cases)
 #print(t_increases)
 
-ax = sb.barplot(x="Alpha", y="Throughput Increases?", data=t_increases, hue="Algorithm", hue_order=["EXP", "HYBRID", "SIM"], ci=None, capsize=.15, errwidth=1)
+varying_parameter = None
+if args.variation == "n":
+    varying_parameter = "N"
+elif args.variation == "alpha":
+    varying_parameter = "Alpha"
+elif args.variation == "both":
+    varying_parameter = "N_Alpha"
+    t_increases["N_Alpha"] = t_increases["N"].astype(str) + ', ' + t_increases["Alpha"].astype(str)
+
+ax = sb.barplot(x=varying_parameter, y="Throughput Increases?", data=t_increases, hue="Algorithm", hue_order=["EXP", "HYBRID", "SIM"], ci=None, capsize=.15, errwidth=1)
 ax.set(xlabel='Configuration', ylabel='Throughput Increase Cases')
 plt.legend(loc='center right')
 figure = plt.gcf()
@@ -384,7 +395,7 @@ figure.set_size_inches(18, 6)
 plt.savefig(directory_f+'t_increases_cases.png', dpi=100, bbox_inches='tight')
 plt.clf()
 
-ax = sb.barplot(x="Alpha", y="Fairness Increases?", data=t_increases, hue="Algorithm", hue_order=["EXP", "HYBRID", "SIM"], ci=None, capsize=.15, errwidth=1)
+ax = sb.barplot(x=varying_parameter, y="Fairness Increases?", data=t_increases, hue="Algorithm", hue_order=["EXP", "HYBRID", "SIM"], ci=None, capsize=.15, errwidth=1)
 ax.set(xlabel='Configuration', ylabel='Fairness Increase Cases')
 plt.legend(loc='center right')
 figure = plt.gcf()
@@ -392,7 +403,7 @@ figure.set_size_inches(18, 6)
 plt.savefig(directory_f+'f_increases_cases.png', dpi=100, bbox_inches='tight')
 plt.clf()
 
-ax = sb.barplot(x="Alpha", y="Execution Time", data=t_increases, hue="Algorithm", hue_order=["EXP", "HYBRID", "SIM"], ci=95, capsize=.15, errwidth=1)
+ax = sb.barplot(x=varying_parameter, y="Execution Time", data=t_increases, hue="Algorithm", hue_order=["EXP", "HYBRID", "SIM"], ci=95, capsize=.15, errwidth=1)
 ax.set(xlabel='Configuration', ylabel='Execution Time (s)')
 plt.legend(loc='center right')
 figure = plt.gcf()
