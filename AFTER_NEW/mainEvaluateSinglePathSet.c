@@ -813,9 +813,11 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 		}
 	}
 
-	free(bestResultInSta);
-	arrayFree(combination);
-	free(combination);
+	if (forceAfterUse){
+		free(bestResultInSta);
+		arrayFree(combination);
+		free(combination);
+	}
 
 	//printf("Time Local Search: %lf\n",(double)(clock() - begin) / CLOCKS_PER_SEC);
 }
