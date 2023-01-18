@@ -231,9 +231,13 @@ float calculateSuccessProbability(t_graph * topoGraph, t_sgraph * graph, int nod
 
 float calculateTransmissionProbability(t_sgraph * graph, int node_index, t_array * state, t_link_params *** linksParams){
 	float total = 1;
-	total *= calculateNodeTransmissionProbability(graph, node_index, linksParams);
-	//printf("Total update: %f\n", total);
-	if (total == 0) return total;
+	float p = calculateNodeTransmissionProbability(graph, node_index, linksParams);
+	//printf(">> PT -> total[%f] * P(%ld) [%f] = %f\n", total, (long) arrayGet(graph->staArray, node_index), p, total * p);		
+	total *= p;
+	if (total == 0) {
+		//printf("Node %ld cannot transmit!", (long) arrayGet(graph->staArray, node_index));
+		return total;
+	}
 	for (int interfering = (long) listBegin(graph->interferingNodes[node_index]); interfering; interfering = (long) listNext(graph->interferingNodes[node_index])) {
 		int nindex = interfering - 1;
 		int nid = (long) arrayGet(graph->staArray, nindex);
@@ -249,27 +253,27 @@ float calculateTransmissionProbability(t_sgraph * graph, int node_index, t_array
 					//printf("%d and %d can listen each other -> Return zero!\n",clusterTransmittingNodeIndex, neighborId);
 					return 0;
 				} else {
-					clusterTransmittingNodeIndex = neighborId;
+					clusterTransmittingNodeIndex = neighborIndex;
 				}
 			}
 			if (clusterTransmittingNodeIndex < 0 && (long) arrayGet(state, neighborId) < 0){
-				clusterProbSum += calculateNodeTransmissionProbability(graph, neighborIndex, linksParams);
+				p = calculateNodeTransmissionProbability(graph, neighborIndex, linksParams);
+				//printf(">> PT -> P(Cluster) [%f] + P(%ld) [%f] = %f\n", clusterProbSum, (long) arrayGet(graph->staArray, neighborIndex), p, clusterProbSum + p);
+				clusterProbSum += p;
 			}
 			arraySet(state, neighborId, (void *) (long) 0);
 		}
-		if (clusterTransmittingNodeIndex > 0){
-			total *= calculateNodeTransmissionProbability(graph, clusterTransmittingNodeIndex, linksParams);
-			//printf("Total update: %f\n", total);
+		if (clusterTransmittingNodeIndex >= 0){
+			p = calculateNodeTransmissionProbability(graph, clusterTransmittingNodeIndex, linksParams);
+			//printf(">> PT -> total[%f] * P(%ld) [%f] = %f\n", total, (long) arrayGet(graph->staArray, clusterTransmittingNodeIndex), p, total * p);
+			total *= p;
 		} else {
 			clusterProbSum += calculateNodeTransmissionProbability(graph, nindex, linksParams);
+			//printf(">> PT -> total[%f] * (1-P(Cluster)) [%f] = %f\n", total, (1-clusterProbSum), total * (1-clusterProbSum));
 			total *= (1-clusterProbSum);
-			//printf("(1-Prob) - %f\n", clusterProbSum);
-			//printf("Total update: %f\n", total);
 		}
 		//arraySet(state, nid, (void *) (long) -1);
 	}
-	
-	//printf("Return: %f\n", total);
 	return total;
 }
 
@@ -320,9 +324,9 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 		if (t_p > 0){
 			//Calculate success probability
 			float t_s = calculateSuccessProbability(topoGraph, graph, sta_index, state);
+			//printf("> Pweighted [%f] + PT(Interfering) [%f] * PS(%d) [%f] = %f\n", weightedProbability, t_p, staId, t_s, t_p * t_s);
 			weightedProbability += t_p * t_s;
 			weightsSum += t_p;
-			//printf("Success Probability: %f\n", t_s);
 		}
 
 		// Update array that controls transmission possibilities
@@ -340,7 +344,17 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 		arrayClear(state);
 	}
 	//exit(0);
-	return (weightedProbability/weightsSum);
+
+	if (weightedProbability == 0 && weightsSum == 0){
+		printf("Error? %d Numerator: %f / Denominator: %f\n",staId, weightedProbability, weightsSum);
+		exit(0);
+	}
+	if (weightedProbability == 0 || weightsSum == 0){
+		printf("%d Numerator: %f / Denominator: %f\n",staId, weightedProbability, weightsSum);
+		return 0;
+	} else {
+		return (weightedProbability/weightsSum);
+	}
 }
 
 float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, t_link_params *** linksParams){
