@@ -962,7 +962,8 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 		//changed_associations = arrayNew(arrayLength(staArray));
 		//arrayClear(changed_associations);
 		//sgraph->conflictThreshold = -100; // Relax threshold to keep track of interferences.
-		for (int f = 0; f < arrayLength(staArray); f++) expectedResult[f] = 0;
+		memset(expectedResult, 0, arrayLength(staArray) * sizeof(float));
+		//for (int f = 0; f < arrayLength(staArray); f++) expectedResult[f] = 0;
 		initializeCombination(combination);
 	} 
 
