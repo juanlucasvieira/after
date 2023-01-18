@@ -18,9 +18,9 @@
 //#include <sys/resource.h>
 
 
-#define NOISE -93.966
-#define CHUNKSIZE 8000
-#define RX_SENSITIVITY -100.00
+//#define NOISE -93.966
+//#define CHUNKSIZE 8000
+//#define RX_SENSITIVITY -100.00
 
 typedef struct {
 
@@ -3219,7 +3219,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	
 	t_return * r;
 
-	int retry_limit = 4; 
+	int retry_limit = MAX_RETRIES; 
 
 	numberOfFlows = arrayLength(paths);
 

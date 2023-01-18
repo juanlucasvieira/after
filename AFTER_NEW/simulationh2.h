@@ -4,6 +4,11 @@
 #include "graph.h"
 #include "array.h"
 
+#define NOISE -93.966
+#define CHUNKSIZE 8000
+#define RX_SENSITIVITY -100.00
+#define MAX_RETRIES 4
+
 #ifdef USE_SIGNAL_METRIC
     #define TIME_INFINITY INT64_MAX //Considerar trocar para INT32 as estruturas de tempo
 #else
@@ -34,6 +39,11 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 int simulationConflictNodeIndex(int * linkIndexBase, int pathIndex, int linkIndex);
 
 double getLinkSuccessProbability(t_graph * graph, int packetsize, int src, int dst);
+double getLinkSuccessProbabilityWithInterference(t_graph * graph, double noisePlusInterference, int packetsize, int src, int dst);
+double getLinkSignalInWatts(t_graph * graph, int src, int dst);
+
+double dbmToW(double dbmValue);
+double wToDBm(double wattsValue);
 
 #endif
 

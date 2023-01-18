@@ -37,6 +37,7 @@ typedef struct {
 	float * airtimeSum;
 	t_array * staArray;
 	int conflictThreshold;
+	t_list ** interferingNodes;
 	//t_set ** neighborDisabled;
 	//t_weight ** adj;
 } t_sgraph;
@@ -54,6 +55,7 @@ int sGraphGetStaID(t_sgraph * graph, int sta_index);
 int sGraphGetCurrentAssociation(t_sgraph * graph, int sta_index);
 int sGraphGetCurrentChannel(t_sgraph * graph, int sta_index);
 float sGraphGetSTAExpectedThroughput(t_sgraph * graph, int sta_index, t_link_params *** linksParams);
+float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, t_link_params *** linksParams);
 void sGraphMarkConflictArray(t_array * conflictArray, t_sgraph * graph, int nodeIndex);
 void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta, int ap, int channel, t_link_params *** linksParams);
 void sGraphPrintExpectedThroughput(t_sgraph * graph, t_link_params *** linksParams);
