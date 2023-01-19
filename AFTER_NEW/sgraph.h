@@ -35,6 +35,7 @@ typedef struct {
 	int * associationVector;
 	int * channelVector;
 	double * airtimeSum;
+	double * nodeTransProb;
 	t_array * staArray;
 	int conflictThreshold;
 	t_list ** interferingNodes;
