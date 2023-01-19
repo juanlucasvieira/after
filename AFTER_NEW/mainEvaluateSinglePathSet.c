@@ -258,7 +258,8 @@ void calculateLinkParameters(t_graph * graph, int src, int dst, int packetSize, 
 	double nr = ((p * (1 + (1-p) * (2 + (1-p) * 3))) + 4 * (1-p) * (1-p) * (1-p));
 	double tmp = (1-sqrt(p));
 	double z = (packetSize * (1 - (tmp)*(tmp)*(tmp)*(tmp)))/round(nr);
-	double airtime = (txDuration/1000000.0) * (nr/round(nr));
+	double airtime = (txDuration/1000000.0);
+	//double airtime = (txDuration/1000000.0) * (nr/round(nr));
 	//printf("Z: %lf, AT: %lf\n", z, airtime);
 	//int * parameters;
 	//MALLOC(parameters, sizeof(int) * 2);
@@ -266,10 +267,10 @@ void calculateLinkParameters(t_graph * graph, int src, int dst, int packetSize, 
 	//parameters[1] = (int) round(airtime * GRAPH_MULTIPLIER);
 	//return parameters; //RETURN Z and AIRTIME 
 
-	linksParams[src][dst]->zvalue = (float) z;
-	linksParams[src][dst]->airtime = (float) airtime;
-	linksParams[dst][src]->zvalue = (float) z;
-	linksParams[dst][src]->airtime = (float) airtime;
+	linksParams[src][dst]->zvalue = z;
+	linksParams[src][dst]->airtime = airtime;
+	linksParams[dst][src]->zvalue = z;
+	linksParams[dst][src]->airtime = airtime;
 	//printf("%d -> %d - P: %f,  Z: %f, AT: %f\n", src, dst, p, linksParams[src][dst]->zvalue, linksParams[src][dst]->airtime);
 }
 

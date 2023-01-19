@@ -23,7 +23,7 @@ t_sgraph * sGraphNew(t_array * staArray) {
 	MALLOC(graph->channelVector, graph->numberOfNodes * sizeof(int));
 	for (i = 0; i < graph->numberOfNodes; i++) graph->channelVector[i] = -1;
 
-	MALLOC(graph->airtimeSum, graph->numberOfNodes * sizeof(float));
+	MALLOC(graph->airtimeSum, graph->numberOfNodes * sizeof(double));
 	for (i = 0; i < graph->numberOfNodes; i++) graph->airtimeSum[i] = -1;
 
 	MALLOC(graph->interferingNodes, graph->numberOfNodes * sizeof(t_list *));
@@ -165,7 +165,7 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 	int staId = (long) arrayGet(graph->staArray, sta_index);
 	int previously_associated = graph->associationVector[sta_index];
 	if(previously_associated >= 0){
-		float previous_airtime = linksParams[staId][previously_associated]->airtime;
+		double previous_airtime = linksParams[staId][previously_associated]->airtime;
 		
 		//int * neighbor;
 		for (int neighbor = (long) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (long) listNext(graph->neighborhood[sta_index])) {
@@ -183,14 +183,17 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 
 		listFree(graph->neighborhood[sta_index]); // Access with STA Index + 1 since Stas are stored with Index + 1 in neighbor list
 		graph->neighborhood[sta_index] = listNew();
+		listFree(graph->interferingNodes[sta_index]);
+		graph->interferingNodes[sta_index] = listNew();
 	}
 	graph->associationVector[sta_index] = ap;
 	graph->channelVector[sta_index] = channel;
 
 	checkConflictingLinks(topoGraph, graph, sta_index); //Check Conflicts
 
-	float new_airtime = linksParams[staId][ap]->airtime;
-	float airtimesSum = 0;
+	double new_airtime = linksParams[staId][ap]->airtime;
+	double airtimesSum = 0;
+
 	for (int neighbor = (long) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (long) listNext(graph->neighborhood[sta_index])) {
 		
 		//int aux = (int) neighbor;
@@ -207,8 +210,8 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 float calculateNodeTransmissionProbability(t_sgraph * graph, int node_index, t_link_params *** linksParams){
 	int nid = (long) arrayGet(graph->staArray, node_index);
 	int ap = graph->associationVector[node_index];
-	float airtime = linksParams[nid][ap]->airtime * S_GRAPH_MULTIPLIER;
-	float airtimeSum = graph->airtimeSum[node_index] * S_GRAPH_MULTIPLIER;
+	double airtime = linksParams[nid][ap]->airtime * S_GRAPH_MULTIPLIER;
+	double airtimeSum = graph->airtimeSum[node_index] * S_GRAPH_MULTIPLIER;
 	//printf("Node %d transmission Probability: %f (%f/%f)\n", nid, (airtime / airtimeSum), airtime, airtimeSum);
 	return (airtime / airtimeSum);
 }
@@ -347,7 +350,7 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 
 	if (weightedProbability == 0 && weightsSum == 0){
 		printf("Error? %d Numerator: %f / Denominator: %f\n",staId, weightedProbability, weightsSum);
-		exit(0);
+		//exit(0);
 	}
 	if (weightedProbability == 0 || weightsSum == 0){
 		printf("%d Numerator: %f / Denominator: %f\n",staId, weightedProbability, weightsSum);
@@ -371,7 +374,7 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 		}
 		int staId = (long) arrayGet(graph->staArray,sta_index);
 		int ap = graph->associationVector[sta_index];
-		float airtimeSum = graph->airtimeSum[sta_index] * S_GRAPH_MULTIPLIER;
+		double airtimeSum = graph->airtimeSum[sta_index] * S_GRAPH_MULTIPLIER;
 		float expThroughput =  (packetSize * p_accumulated) / (airtimeSum * numberOfTransmissions);
 		//printf("%d -> %d - ExpT: %f\n", staId, ap, expThroughput);
 		return expThroughput;
@@ -424,7 +427,8 @@ void sGraphPrint(t_sgraph * graph) {
 	for (int i = 0; i < graph->numberOfNodes; i++) {
 		printf("%d : ", i);
 		for (int neighbor = (long) listBegin(graph->neighborhood[i]); neighbor; neighbor = (long) listNext(graph->neighborhood[i])) {
-			int neighborId = neighbor - 1;
+			int neighborIndex = neighbor - 1;
+			int neighborId = (long) arrayGet(graph->staArray, neighborIndex);
 			printf(" %d,", neighborId);
 		}
 		printf("\n");

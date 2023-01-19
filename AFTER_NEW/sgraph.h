@@ -34,7 +34,7 @@ typedef struct {
 	t_list ** neighborhood;
 	int * associationVector;
 	int * channelVector;
-	float * airtimeSum;
+	double * airtimeSum;
 	t_array * staArray;
 	int conflictThreshold;
 	t_list ** interferingNodes;
@@ -43,8 +43,8 @@ typedef struct {
 } t_sgraph;
 
 typedef struct {
-	float zvalue;
-	float airtime;
+	double zvalue;
+	double airtime;
 } t_link_params;
 
 t_sgraph * sGraphNew(t_array * staArray);
