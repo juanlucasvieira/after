@@ -197,28 +197,6 @@ float calculateSuccessProbability(t_graph * topoGraph, t_sgraph * graph, int nod
 	return (float) chunkSuccessRate;
 }
 
-// Identify nodes clusters with an cluster id. The id is positive if the node interferes with station and negative if not.
-int markClusters(t_sgraph * graph, int node_index, t_array * marked_clusters){
-	arrayClear(marked_clusters);
-	int cluster_id = 1;
-	arraySet(marked_clusters, (long) arrayGet(graph->staArray, node_index), (void *) (long) cluster_id);
-	for (int interfering = (long) listBegin(graph->interferingNodes[node_index]); interfering; interfering = (long) listNext(graph->interferingNodes[node_index])) {
-		int nindex = interfering - 1;
-		int nodeId = (long) arrayGet(graph->staArray, nindex);
-		if ((long) arrayGet(marked_clusters, nodeId) == 0){
-			cluster_id += 1;
-			arraySet(marked_clusters, (long) arrayGet(graph->staArray, nindex), (void *) (long) cluster_id);
-			for (int neighbor = (long) listBegin(graph->neighborhood[nindex]); neighbor; neighbor = (long) listNext(graph->neighborhood[nindex])) {
-				int neighborIndex = neighbor - 1;
-				arraySet(marked_clusters, (long) arrayGet(graph->staArray, neighborIndex), (void *) (long) (cluster_id * -1));
-			}
-		} else {
-			arraySet(marked_clusters, nodeId, ((long) arrayGet(marked_clusters, nodeId)) * -1);
-		}
-	}
-	return cluster_id;
-}
-
 double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_array * state, t_link_params *** linksParams){
 	double total = 1;
 	//printf(">>>>>>>> PT(%ld) <<<<<<<<\n",(long) arrayGet(graph->staArray, node_index));
@@ -339,7 +317,7 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 	if(previously_associated >= 0){
 		double previous_airtime = linksParams[staId][previously_associated]->airtime;
 		
-		//int * neighbor;
+		//Update previous neighbors airtime
 		for (int neighbor = (long) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (long) listNext(graph->neighborhood[sta_index])) {
 			int neighborIndex = neighbor - 1;
 			//printf("Neighbor DEL %d\n", arrayGet(graph->staArray,neighborIndex));
@@ -347,8 +325,8 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 			
 			listDel(graph->neighborhood[neighborIndex], (void *) (long) (sta_index + 1));
 
-			graph->nodeTransProb[neighborIndex] = calculateNodeTransmissionProbability(graph, neighborIndex, linksParams);
-
+			graph->nodeTransProb[neighborIndex] = -1;
+			graph->nodeAvgSuccessProb[neighborIndex] = -1;
 			listAdd(modifiedIndexes, (void *) (long) (neighborIndex + 1));
 			//graph->nodeAvgSuccessProb[neighborIndex] = calculateProbability(topoGraph, graph, neighborIndex, linksParams);
 		}
@@ -371,6 +349,7 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 	double new_airtime = linksParams[staId][ap]->airtime;
 	double airtimesSum = 0;
 
+	//Update new neighbors airtime
 	for (int neighbor = (long) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (long) listNext(graph->neighborhood[sta_index])) {
 		
 		//int aux = (int) neighbor;
@@ -381,8 +360,12 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 		
 		airtimesSum += linksParams[(long) arrayGet(graph->staArray,neighborIndex)][graph->associationVector[neighborIndex]]->airtime;
 
-		graph->nodeTransProb[neighborIndex] = calculateNodeTransmissionProbability(graph, neighborIndex, linksParams);
-		listAdd(modifiedIndexes, (void *) (long) (neighborIndex + 1));
+		if (graph->nodeAvgSuccessProb[neighborIndex] != -1){
+			listAdd(modifiedIndexes, (void *) (long) (neighborIndex + 1));
+			graph->nodeAvgSuccessProb[neighborIndex] = -1;
+			graph->nodeTransProb[neighborIndex] = -1;
+		}
+
 		//graph->nodeAvgSuccessProb[neighborIndex] = calculateProbability(topoGraph, graph, neighborIndex, linksParams);
 	}
 
@@ -390,17 +373,19 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 
 	graph->nodeTransProb[sta_index] = calculateNodeTransmissionProbability(graph, sta_index, linksParams);
 	listAdd(modifiedIndexes, (void *) (long) (sta_index + 1));
-	//graph->nodeAvgSuccessProb[sta_index] = calculateProbability(topoGraph, graph, sta_index, linksParams);
+
 	//printf("Assoc. %d -> %d, ATS: %f\n", staId, ap, graph->airtimeSum[sta_index]);
+
 	for (int midx = (long) listBegin(modifiedIndexes); midx; midx = (long) listNext(modifiedIndexes)) {
-		int modifiedIndexes = midx - 1;
-		graph->nodeAvgSuccessProb[modifiedIndexes] = calculateProbability(topoGraph, graph, modifiedIndexes, linksParams);
+		int modifiedIndex = midx - 1;
+		graph->nodeTransProb[modifiedIndex] = calculateNodeTransmissionProbability(graph, modifiedIndex, linksParams);
 	}
+	for (int midx = (long) listBegin(modifiedIndexes); midx; midx = (long) listNext(modifiedIndexes)) {
+		int modifiedIndex = midx - 1;
+		graph->nodeAvgSuccessProb[modifiedIndex] = calculateProbability(topoGraph, graph, modifiedIndex, linksParams);
+	}
+	listFree(modifiedIndexes);
 }
-
-
-
-
 
 float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, t_link_params *** linksParams){
 	if (graph->airtimeSum[sta_index] >= 0) {
@@ -415,8 +400,8 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				p_accumulated = p_accumulated + (1 - p_accumulated) * p;
 			}
 		}
-		int staId = (long) arrayGet(graph->staArray,sta_index);
-		int ap = graph->associationVector[sta_index];
+		//int staId = (long) arrayGet(graph->staArray,sta_index);
+		//int ap = graph->associationVector[sta_index];
 		double airtimeSum = graph->airtimeSum[sta_index] * S_GRAPH_MULTIPLIER;
 		float expThroughput =  (packetSize * p_accumulated) / (airtimeSum * numberOfTransmissions);
 		//printf("%d -> %d - ExpT: %f\n", staId, ap, expThroughput);
@@ -424,7 +409,6 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 	}
 	return 0;
 }
-
 
 float sGraphGetSTAExpectedThroughput(t_sgraph * graph, int sta_index, t_link_params *** linksParams){
 	if (graph->airtimeSum[sta_index] >= 0) {
