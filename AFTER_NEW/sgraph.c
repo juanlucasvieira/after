@@ -205,6 +205,7 @@ double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_arra
 		int nid = (long) arrayGet(graph->staArray, nindex);
 		if ((long) arrayGet(state, nid) > 0) {
 			double numeral = getNodeTransmissionProbability(graph, nindex, linksParams);
+			//printf("numeral <- P(%d) [%f]\n", nid, getNodeTransmissionProbability(graph, nindex, linksParams));
 			double neighborsSum = 0;
 			for (int neighbor = (long) listBegin(graph->neighborhood[nindex]); neighbor; neighbor = (long) listNext(graph->neighborhood[nindex])) {
 				int neighborIndex = neighbor - 1;
@@ -213,16 +214,39 @@ double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_arra
 					//printf("Nodes %d and %d are neighbors and transmitting! Return zero!\n", nid, neighborId);
 					return 0;
 				} else if ((long) arrayGet(state, neighborId) == 0) {
-					neighborsSum += getNodeTransmissionProbability(graph, neighborIndex, linksParams);
+					//printf("neighborsSum <- P(%d) [%f]\n",neighborId, getNodeTransmissionProbability(graph, neighborIndex, linksParams));
+					
+					int neighborAp = graph->associationVector[neighborIndex];
+					neighborsSum += linksParams[neighborId][neighborAp]->airtime * S_GRAPH_MULTIPLIER;
+					//neighborsSum += getNodeTransmissionProbability(graph, neighborIndex, linksParams);
 				}
 			}
+			float airtimeSum = graph->airtimeSum[nindex] * S_GRAPH_MULTIPLIER;
 			//printf("total <- P(%d) [%f] / (1-%f) = %f\n", nid, numeral, neighborsSum, (numeral / (1-neighborsSum)));
-			if (numeral <= 0 || numeral > 1 || neighborsSum > 1 || neighborsSum < 0){
-				printf("total <- P(%d) [%f] / (1-%f) = %f\n", nid, numeral, neighborsSum, (numeral / (1-neighborsSum)));
+			//if (numeral <= 0 || numeral > 1 || neighborsSum > 1 || neighborsSum < 0){
+			if (numeral <= 0 || numeral > 1 || (neighborsSum/airtimeSum) > 1 || (neighborsSum/airtimeSum) < 0){
+				//printf("total <- P(%d) [%f] / (1-%f) = %f\n", nid, numeral, (neighborsSum/airtimeSum), (numeral / (1-(neighborsSum/airtimeSum))));
+				if (neighborsSum > 1) neighborsSum = 1;
 				exit(0);
 			}
-			total *= (numeral / (1-neighborsSum));
+			
+			total *= (numeral / (1-(neighborsSum/airtimeSum)));
+			//total *= (numeral / (1-neighborsSum));
+		} else if ((long) arrayGet(state, nid) < 0){
+			int foundEnabled = 0;
+			for (int neighbor = (long) listBegin(graph->neighborhood[nindex]); neighbor; neighbor = (long) listNext(graph->neighborhood[nindex])) {
+				int neighborIndex = neighbor - 1;
+				int neighborId = (long) arrayGet(graph->staArray, neighborIndex);
+				if ((long) arrayGet(state, neighborId) > 0) {
+					foundEnabled = 1;
+					break;
+				}
+			}
+			if (foundEnabled == 0) {
+				return 0;
+			}
 		}
+		
 	}
 	return total;
 }
@@ -276,6 +300,8 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 			}
 		}
 		//printf("\n");
+
+		//sGraphPrint(graph);
 
 		//Calculates probabilities
 		float t_p = calculateTransmissionProbability(graph, sta_index, state, linksParams); //Can be stored to reduce overhead?
