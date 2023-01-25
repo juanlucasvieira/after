@@ -37,16 +37,13 @@ t_sgraph * sGraphNew(t_array * staArray) {
 	//MALLOC(graph->neighborDisabled, numberOfNodes * sizeof(t_set *));
 	//for (i = 0; i < numberOfNodes; i++) graph->neighborDisabled[i] = setNew();
 
-	//MALLOC(graph->adj, numberOfNodes * sizeof(t_weight *));
-	//for (i = 0; i < numberOfNodes; i++) {
-	//	
-	//	MALLOC(graph->adj[i], numberOfNodes * sizeof(t_weight));
-	//	for (j = 0; j < numberOfNodes; j++) {
-	//	
-	//		if (i == j) graph->adj[i][j] = 0;
-	//		else graph->adj[i][j] = GRAPH_INFINITY;
-	//	}
-	//}
+	MALLOC(graph->neighborhoodMatrix, graph->numberOfNodes * sizeof(t_weight *));
+	for (i = 0; i < graph->numberOfNodes; i++) {
+		MALLOC(graph->neighborhoodMatrix[i], graph->numberOfNodes * sizeof(t_weight));
+		for (int j = 0; j < graph->numberOfNodes; j++) {
+			graph->neighborhoodMatrix[i][j] = 0;
+		}
+	}
 
 	return(graph);
 }
@@ -181,6 +178,10 @@ double getNodeTransmissionProbability(t_sgraph * graph, int node_index, t_link_p
 	return graph->nodeTransProb[node_index];
 }
 
+int isNeighborsById(t_sgraph * graph, int node1_id, int node2_id){
+	return (graph->neighborhoodMatrix[node1_id][node2_id] == 1);
+}
+
 float calculateSuccessProbability(t_graph * topoGraph, t_sgraph * graph, int node_index, t_array * state){
 	int nid = (long) arrayGet(graph->staArray, node_index);
 	int ap = graph->associationVector[node_index];
@@ -199,40 +200,49 @@ float calculateSuccessProbability(t_graph * topoGraph, t_sgraph * graph, int nod
 
 double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_array * state, t_link_params *** linksParams){
 	double total = 1;
+	//total *= getNodeTransmissionProbability(graph, node_index, linksParams);
 	//printf(">>>>>>>> PT(%ld) <<<<<<<<\n",(long) arrayGet(graph->staArray, node_index));
 	for (int interfering = (long) listBegin(graph->interferingNodes[node_index]); interfering; interfering = (long) listNext(graph->interferingNodes[node_index])) {
 		int nindex = interfering - 1;
 		int nid = (long) arrayGet(graph->staArray, nindex);
 		if ((long) arrayGet(state, nid) > 0) {
-			double numeral = getNodeTransmissionProbability(graph, nindex, linksParams);
+			double numeral = linksParams[nid][graph->associationVector[nindex]]->airtime;
+			//double numeral = getNodeTransmissionProbability(graph, nindex, linksParams);
 			//printf("numeral <- P(%d) [%f]\n", nid, getNodeTransmissionProbability(graph, nindex, linksParams));
-			double neighborsSum = 0;
+			double neighborsSum = numeral;
 			for (int neighbor = (long) listBegin(graph->neighborhood[nindex]); neighbor; neighbor = (long) listNext(graph->neighborhood[nindex])) {
 				int neighborIndex = neighbor - 1;
 				int neighborId = (long) arrayGet(graph->staArray, neighborIndex);
 				if ((long) arrayGet(state, neighborId) > 0) {
 					//printf("Nodes %d and %d are neighbors and transmitting! Return zero!\n", nid, neighborId);
 					return 0;
-				} else if ((long) arrayGet(state, neighborId) == 0) {
+				} else if ((long) arrayGet(state, neighborId) < 0) {
 					//printf("neighborsSum <- P(%d) [%f]\n",neighborId, getNodeTransmissionProbability(graph, neighborIndex, linksParams));
 					
+					
+					//arraySet(state, neighborId, (void *) (long) 0);
+
 					int neighborAp = graph->associationVector[neighborIndex];
-					neighborsSum += linksParams[neighborId][neighborAp]->airtime * S_GRAPH_MULTIPLIER;
+					neighborsSum += linksParams[neighborId][neighborAp]->airtime;
+
+					//printf("neighborsSum + Airtime(%d) [%f]\n",neighborId, linksParams[neighborId][neighborAp]->airtime * S_GRAPH_MULTIPLIER);
+					
 					//neighborsSum += getNodeTransmissionProbability(graph, neighborIndex, linksParams);
 				}
 			}
-			float airtimeSum = graph->airtimeSum[nindex] * S_GRAPH_MULTIPLIER;
+			//float airtimeSum = graph->airtimeSum[nindex] * S_GRAPH_MULTIPLIER;
 			//printf("total <- P(%d) [%f] / (1-%f) = %f\n", nid, numeral, neighborsSum, (numeral / (1-neighborsSum)));
 			//if (numeral <= 0 || numeral > 1 || neighborsSum > 1 || neighborsSum < 0){
-			if (numeral <= 0 || numeral > 1 || (neighborsSum/airtimeSum) > 1 || (neighborsSum/airtimeSum) < 0){
+			//if (numeral <= 0 || numeral > 1 || (neighborsSum/airtimeSum) > 1 || (neighborsSum/airtimeSum) < 0){
 				//printf("total <- P(%d) [%f] / (1-%f) = %f\n", nid, numeral, (neighborsSum/airtimeSum), (numeral / (1-(neighborsSum/airtimeSum))));
-				if (neighborsSum > 1) neighborsSum = 1;
-				exit(0);
-			}
+			//	if (neighborsSum > 1) neighborsSum = 1;
+			//	exit(0);
+			//}
 			
-			total *= (numeral / (1-(neighborsSum/airtimeSum)));
-			//total *= (numeral / (1-neighborsSum));
-		} else if ((long) arrayGet(state, nid) < 0){
+			//total *= (numeral / (1-(neighborsSum/airtimeSum)));
+			total *= (numeral / neighborsSum);
+
+		}/* else if ((long) arrayGet(state, nid) < 0){
 			int foundEnabled = 0;
 			for (int neighbor = (long) listBegin(graph->neighborhood[nindex]); neighbor; neighbor = (long) listNext(graph->neighborhood[nindex])) {
 				int neighborIndex = neighbor - 1;
@@ -243,12 +253,147 @@ double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_arra
 				}
 			}
 			if (foundEnabled == 0) {
+				printf("Enabled neighbor not found!\n");
+				//exit(1);
 				return 0;
 			}
-		}
+		}*/
 		
 	}
 	return total;
+}
+
+int checkValidCombination(t_sgraph * sgraph, t_array * transmissionControl, int limit){
+	if (limit == 0) limit = arrayLength(transmissionControl);
+	//limit = arrayLength(transmissionControl);
+	
+	for(int i = 0; i < limit; i++){
+		int n1 = (long) arrayGet(transmissionControl, i);
+		if (n1 > 0){
+			for(int j = 0; j < limit; j++){
+				//if (i == j) continue;
+				int n2 = (long) arrayGet(transmissionControl, j);
+				if (n2 > 0 && isNeighborsById(sgraph, abs(n1)-1, abs(n2)-1)){ //Both neighbors are enabled
+					/*printf("Invalid Combination: ");
+					for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+						int id = (long) arrayGet(transmissionControl, k);
+						if ((long) arrayGet(transmissionControl, k) > 0){
+							printf("%d, ",abs(id)-1);
+						} else {
+							printf("%d, ",(abs(id)-1)*-1);
+						}
+					}
+					printf(" - %d and %d are neighbors and enabled!", abs(n1)-1, abs(n2)-1);
+					printf("\n");*/
+					return 0;
+				}
+			}
+		} /*else {
+			int foundEnabled = 0;
+			int hasInterferingNeighbor = 0;
+			int foundDisabledNeighborInFuture = 0;
+			//printf("%d Interfering Neighbors: [", abs(n1)-1);
+			for(int j = 0; j < arrayLength(transmissionControl); j++){
+				//if (i == j) continue;
+				int n2 = (long) arrayGet(transmissionControl, j);
+				if (isNeighborsById(sgraph, abs(n1)-1, abs(n2)-1)){
+					hasInterferingNeighbor = 1;
+					//printf("%d, ", abs(n2)-1);
+					if(foundDisabledNeighborInFuture)
+				}
+				if (n2 > 0 && isNeighborsById(sgraph, abs(n1)-1, abs(n2)-1)){ //Both neighbors are enabled
+					foundEnabled = 1;
+				}
+				if (j >= limit && n2 < 0 && isNeighborsById(sgraph, abs(n1)-1, abs(n2)-1)){
+					return 1;
+				}
+			}
+			//printf("]\n");
+			//if (foundEnabled == 0 && hasInterferingNeighbor == 1){
+			if (foundEnabled == 0){
+				printf("Invalid Combination: ");
+				for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+					int id = (long) arrayGet(transmissionControl, k);
+					if ((long) arrayGet(transmissionControl, k) > 0){
+						printf("%d, ",abs(id)-1);
+					} else {
+						printf("-%d, ",(abs(id)-1));
+					}
+				}
+				printf(" >> %d has no neighbors enabled!", abs(n1)-1);
+				printf("\n");
+				return 0;
+			}
+		}*/
+	}
+	/*printf("Valid Combination: ");
+	for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+		int id = (long) arrayGet(transmissionControl, k);
+		if ((long) arrayGet(transmissionControl, k) > 0){
+			printf("%d, ",abs(id)-1);
+		} else {
+			printf("%d, ",(abs(id)-1)*-1);
+		}
+	}
+	printf("\n");*/
+	return 1;
+}
+
+void generateTransmissionCombinations(t_sgraph * sgraph, t_array * transmissionControl, int index, t_list * validCombinations){
+	//if (index == 1) generateTransmissionCombinations(sgraph, transmissionControl, index + 1, validCombinations);
+	int max = 2;
+	if (index == 1) max = 1;
+	for (int i = 0; i < max ; i++){
+		//printf("Idx: %d , I value: %d\n", index, i);
+		if (checkValidCombination(sgraph, transmissionControl, index)){
+			if (index < arrayLength(transmissionControl)){
+				generateTransmissionCombinations(sgraph, transmissionControl, index + 1, validCombinations);
+			} else {
+				t_array * combination = arrayNew(arrayLength(transmissionControl));
+				arrayCopy(combination, transmissionControl);
+				listAdd(validCombinations, combination);
+
+				/*printf("Saving Combination: ");
+				for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+					int id = (long) arrayGet(transmissionControl, k);
+					if ((long) arrayGet(transmissionControl, k) > 0){
+						printf("%d, ",abs(id)-1);
+					} else {
+						printf("%d, ",(abs(id)-1)*-1);
+					}
+				}
+				printf("\n");*/
+				
+			}
+
+		//long a = ((long) arrayGet(transmissionControl, index))
+		}
+		arraySet(transmissionControl, index - 1, (void *) (long) (((long) arrayGet(transmissionControl, index - 1)) * -1));
+		/*
+		printf("Combination: ");
+		for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+			int id = (long) arrayGet(transmissionControl, k);
+			if ((long) arrayGet(transmissionControl, k) > 0){
+				printf("%d, ",abs(id)-1);
+			} else {
+				printf("%d, ",(abs(id)-1)*-1);
+			}
+		}		
+		printf("\n");
+		
+		printf("Post Combination: ");
+		for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+			int id = (long) arrayGet(transmissionControl, k);
+			if ((long) arrayGet(transmissionControl, k) > 0){
+				printf("%d, ",abs(id)-1);
+			} else {
+				printf("%d, ",(abs(id)-1)*-1);
+			}
+		}		
+		printf("\n");
+		*/
+	}
+	//arraySet(transmissionControl, index, (void *) (long) (((long) arrayGet(transmissionControl, index)) * -1));
 }
 
 float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_link_params *** linksParams){
@@ -280,32 +425,31 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 	//}
 	//printf("]\n");
 
-	//sGraphPrint(graph);
-	//checkNeighborsDebug(graph);
-	int remainingPossibilities = 1;
-	while(remainingPossibilities){
-		remainingPossibilities = 0;
-		//printf("%d\n",j);
-		// Set 1 in the nodes that are transmitting
-		//printf("Combination: ");
-		for (int k = 0 ; k < arrayLength(transmissionControl);k++){
-			int id = (long) arrayGet(transmissionControl, k);
-			if ((long) arrayGet(transmissionControl, k) > 0){
+
+
+	t_list * validCombinations = listNew();
+	generateTransmissionCombinations(graph, transmissionControl, 1, validCombinations);
+
+	//printf("Valid combinations: %d\n",listLength(validCombinations));
+
+	t_array * combination;
+	for (combination = listBegin(validCombinations); combination; combination = listNext(validCombinations)){
+		//printf("Calculating Combination Probability: [");
+		for (int k = 0 ; k < arrayLength(combination);k++){
+			int id = (long) arrayGet(combination, k);
+			if ((long) arrayGet(combination, k) > 0){
 				//printf("%d, ",abs(id)-1);
 				arraySet(state, abs(id)-1, (void *) (long) 1);
-				//printf("Setting position %d to 1\n", abs(id)-1);
 			} else {
-				//printf("%d, ",(abs(id)-1)*-1);
+				//printf("-%d, ",(abs(id)-1));
 				arraySet(state, abs(id)-1, (void *) (long) -1);
 			}
 		}
-		//printf("\n");
-
-		//sGraphPrint(graph);
-
-		//Calculates probabilities
+		//printf("]\n");
+		//printf("] ->");
 		float t_p = calculateTransmissionProbability(graph, sta_index, state, linksParams); //Can be stored to reduce overhead?
-		//printf("Transmission Probability: %f\n", t_p);
+		//printf("%ld Transmission Probability: %f\n", (long) arrayGet(graph->staArray, sta_index), t_p);
+		//printf(" Transmission Probability: %f\n", t_p);
 		if (t_p > 0){
 			//printf("Transmission Probability: %f\n", t_p);
 			//Calculate success probability
@@ -313,6 +457,49 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 			//printf("> Pweighted [%f] + PT(Interfering) [%f] * PS(%d) [%f] = %f\n", weightedProbability, t_p, staId, t_s, t_p * t_s);
 			weightedProbability += t_p * t_s;
 			weightsSum += t_p;
+		}
+		arrayClear(state);
+	}
+	
+
+	/*
+	//sGraphPrint(graph);
+	//checkNeighborsDebug(graph);
+	int remainingPossibilities = 1;
+	while(remainingPossibilities){
+		remainingPossibilities = 0;
+		//printf("%d\n",j);
+		// Set 1 in the nodes that are transmitting
+		
+		if (checkValidCombination(graph, transmissionControl)){
+		
+		//printf("Combination: ");
+			for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+				int id = (long) arrayGet(transmissionControl, k);
+				if ((long) arrayGet(transmissionControl, k) > 0){
+					//printf("%d, ",abs(id)-1);
+					arraySet(state, abs(id)-1, (void *) (long) 1);
+					//printf("Setting position %d to 1\n", abs(id)-1);
+				} else {
+					//printf("%d, ",(abs(id)-1)*-1);
+					arraySet(state, abs(id)-1, (void *) (long) -1);
+				}
+			}
+			//printf("\n");
+
+			//sGraphPrint(graph);
+		
+			//Calculates probabilities
+			float t_p = calculateTransmissionProbability(graph, sta_index, state, linksParams); //Can be stored to reduce overhead?
+			//printf("Transmission Probability: %f\n", t_p);
+			if (t_p > 0){
+				//printf("Transmission Probability: %f\n", t_p);
+				//Calculate success probability
+				float t_s = calculateSuccessProbability(topoGraph, graph, sta_index, state);
+				//printf("> Pweighted [%f] + PT(Interfering) [%f] * PS(%d) [%f] = %f\n", weightedProbability, t_p, staId, t_s, t_p * t_s);
+				weightedProbability += t_p * t_s;
+				weightsSum += t_p;
+			}
 		}
 
 		for(int j = interferingNodesNumber; j > 0; j--){
@@ -328,12 +515,24 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 		}
 		arrayClear(state);
 	}
+	*/
 
 	if (weightsSum == 0){
 		printf("Error? %d Numerator: %f / Denominator: %f\n", staId, weightedProbability, weightsSum);
 		exit(0);
 	}
+	//if (weightsSum != 1){
+	//	printf("Error? %d Numerator: %f / Denominator: %f\n", staId, weightedProbability, weightsSum);
+	//	exit(0);
+	//}
 	return (weightedProbability/weightsSum);
+}
+
+double getNodeAvgProbability(t_graph * topoGraph, t_sgraph * graph, int node_index, t_link_params *** linksParams){
+	if (graph->nodeAvgSuccessProb[node_index] < 0){
+		graph->nodeAvgSuccessProb[node_index] = calculateProbability(topoGraph, graph, node_index, linksParams);
+	}
+	return graph->nodeAvgSuccessProb[node_index];
 }
 
 void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_index, int ap, int channel, t_link_params *** linksParams){
@@ -350,6 +549,9 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 			graph->airtimeSum[neighborIndex] = graph->airtimeSum[neighborIndex] - previous_airtime;
 			
 			listDel(graph->neighborhood[neighborIndex], (void *) (long) (sta_index + 1));
+
+			graph->neighborhoodMatrix[staId][(long) arrayGet(graph->staArray, neighborIndex)] = 0;
+			graph->neighborhoodMatrix[(long) arrayGet(graph->staArray, neighborIndex)][staId] = 0;
 
 			graph->nodeTransProb[neighborIndex] = -1;
 			graph->nodeAvgSuccessProb[neighborIndex] = -1;
@@ -383,6 +585,9 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 		//printf("Neighbor SUM %d\n", arrayGet(graph->staArray,neighborIndex));
 		graph->airtimeSum[neighborIndex] = graph->airtimeSum[neighborIndex] + new_airtime; 	//Add airtime to new neighbors.
 		//printf("Neighbor airtime sum %f\n", graph->airtimeSum[neighborIndex]);
+
+		graph->neighborhoodMatrix[staId][(long) arrayGet(graph->staArray, neighborIndex)] = 1;
+		graph->neighborhoodMatrix[(long) arrayGet(graph->staArray, neighborIndex)][staId] = 1;
 		
 		airtimesSum += linksParams[(long) arrayGet(graph->staArray,neighborIndex)][graph->associationVector[neighborIndex]]->airtime;
 
@@ -397,15 +602,17 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 
 	graph->airtimeSum[sta_index] = airtimesSum + linksParams[staId][ap]->airtime;
 
+	//graph->nodeAvgSuccessProb[sta_index] = -1;
+	//graph->nodeTransProb[sta_index] = -1;
 	graph->nodeTransProb[sta_index] = calculateNodeTransmissionProbability(graph, sta_index, linksParams);
 	listAdd(modifiedIndexes, (void *) (long) (sta_index + 1));
 
 	//printf("Assoc. %d -> %d, ATS: %f\n", staId, ap, graph->airtimeSum[sta_index]);
 
-	for (int midx = (long) listBegin(modifiedIndexes); midx; midx = (long) listNext(modifiedIndexes)) {
-		int modifiedIndex = midx - 1;
-		graph->nodeTransProb[modifiedIndex] = calculateNodeTransmissionProbability(graph, modifiedIndex, linksParams);
-	}
+	//for (int midx = (long) listBegin(modifiedIndexes); midx; midx = (long) listNext(modifiedIndexes)) {
+	//	int modifiedIndex = midx - 1;
+	//	graph->nodeTransProb[modifiedIndex] = calculateNodeTransmissionProbability(graph, modifiedIndex, linksParams);
+	//}
 	for (int midx = (long) listBegin(modifiedIndexes); midx; midx = (long) listNext(modifiedIndexes)) {
 		int modifiedIndex = midx - 1;
 		graph->nodeAvgSuccessProb[modifiedIndex] = calculateProbability(topoGraph, graph, modifiedIndex, linksParams);
@@ -416,8 +623,12 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, t_link_params *** linksParams){
 	if (graph->airtimeSum[sta_index] >= 0) {
 		//float p = calculateProbability(topoGraph, graph, sta_index, linksParams);
-		float p = graph->nodeAvgSuccessProb[sta_index];
-		float p_accumulated = p;
+		double p = getNodeAvgProbability(topoGraph, graph, sta_index, linksParams);
+		if(p < 0 || p > 1){
+			printf("Error: probability out of range [0,1]");
+			exit(1);
+		} 
+		double p_accumulated = p;
 		int numberOfTransmissions = 1;
 		for (numberOfTransmissions = 1; numberOfTransmissions <= MAX_RETRIES; numberOfTransmissions++){
 			if (p_accumulated > 0.5){

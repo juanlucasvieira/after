@@ -41,7 +41,7 @@ typedef struct {
 	int conflictThreshold;
 	t_list ** interferingNodes;
 	//t_set ** neighborDisabled;
-	//t_weight ** adj;
+	t_weight ** neighborhoodMatrix;
 } t_sgraph;
 
 typedef struct {
