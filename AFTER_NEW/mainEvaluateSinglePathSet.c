@@ -1145,11 +1145,11 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 	double time_spent_sim_grh = 0;
 	clock_t begin = clock();
 
-	if(forceAfterUse){
-		buildSGraphAndRunPartialAfter(simulationResult, combination, staArray, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
-	} else {
-		runSplitSimulationForAllStations(simulationResult, topoGraph, sgraph, combination, packetSizes, txDurations, flowTimes, verbose);
-	}
+	//if(forceAfterUse){
+	buildSGraphAndRunPartialAfter(simulationResult, combination, staArray, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
+	//} else {
+	//	runSplitSimulationForAllStations(simulationResult, topoGraph, sgraph, combination, packetSizes, txDurations, flowTimes, verbose);
+	//}
 
 	//AVG btw GRH-E and GRH-S
 	for (int r = 0; r < arrayLength(staArray); r++){
