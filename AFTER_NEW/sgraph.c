@@ -614,7 +614,7 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 
 	//graph->nodeAvgSuccessProb[sta_index] = -1;
 	//graph->nodeTransProb[sta_index] = -1;
-	graph->nodeTransProb[sta_index] = calculateNodeTransmissionProbability(graph, sta_index, linksParams);
+	//graph->nodeTransProb[sta_index] = calculateNodeTransmissionProbability(graph, sta_index, linksParams);
 	listAdd(modifiedIndexes, (void *) (long) (sta_index + 1));
 
 	//printf("Assoc. %d -> %d, ATS: %f\n", staId, ap, graph->airtimeSum[sta_index]);
