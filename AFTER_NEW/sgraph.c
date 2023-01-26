@@ -37,9 +37,9 @@ t_sgraph * sGraphNew(t_array * staArray) {
 	//MALLOC(graph->neighborDisabled, numberOfNodes * sizeof(t_set *));
 	//for (i = 0; i < numberOfNodes; i++) graph->neighborDisabled[i] = setNew();
 
-	MALLOC(graph->neighborhoodMatrix, graph->numberOfNodes * sizeof(t_weight *));
+	MALLOC(graph->neighborhoodMatrix, graph->numberOfNodes * sizeof(int *));
 	for (i = 0; i < graph->numberOfNodes; i++) {
-		MALLOC(graph->neighborhoodMatrix[i], graph->numberOfNodes * sizeof(t_weight));
+		MALLOC(graph->neighborhoodMatrix[i], graph->numberOfNodes * sizeof(int *));
 		for (int j = 0; j < graph->numberOfNodes; j++) {
 			graph->neighborhoodMatrix[i][j] = 0;
 		}
@@ -241,8 +241,8 @@ double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_arra
 			
 			//total *= (numeral / (1-(neighborsSum/airtimeSum)));
 			total *= (numeral / neighborsSum);
-
-		}/* else if ((long) arrayGet(state, nid) < 0){
+			//total *= numeral;
+		} /*else if ((long) arrayGet(state, nid) < 0){
 			int foundEnabled = 0;
 			for (int neighbor = (long) listBegin(graph->neighborhood[nindex]); neighbor; neighbor = (long) listNext(graph->neighborhood[nindex])) {
 				int neighborIndex = neighbor - 1;
@@ -459,6 +459,7 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 			weightsSum += t_p;
 		}
 		arrayClear(state);
+		arrayFree(combination);
 	}
 	
 
@@ -525,6 +526,15 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 	//	printf("Error? %d Numerator: %f / Denominator: %f\n", staId, weightedProbability, weightsSum);
 	//	exit(0);
 	//}
+	
+	arrayFree(state);
+	arrayFree(transmissionControl);
+	listFree(validCombinations);
+	free(combination);
+	free(validCombinations);
+	free(transmissionControl);
+	free(state);
+
 	return (weightedProbability/weightsSum);
 }
 
@@ -679,10 +689,24 @@ void sGraphFree(t_sgraph * graph) {
 		free(graph->neighborhood[i]);
 	}
 
+	for (int i = 0; i < graph->numberOfNodes; i++) {
+		listFree(graph->interferingNodes[i]);
+		free(graph->interferingNodes[i]);
+	}
+
+	for (int i = 0; i < graph->numberOfNodes; i++) {
+		free(graph->neighborhoodMatrix[i]);
+	}
+
 	free(graph->airtimeSum);
 	free(graph->associationVector);
 	free(graph->channelVector);
 	free(graph->neighborhood);
+
+	free(graph->interferingNodes);
+	free(graph->nodeAvgSuccessProb);
+	free(graph->nodeTransProb);
+	free(graph->neighborhoodMatrix);
 }
 
 void sGraphPrint(t_sgraph * graph) {
