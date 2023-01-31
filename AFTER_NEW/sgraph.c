@@ -1,3 +1,4 @@
+#include <string.h>
 #include "sgraph.h"
 #include "memory.h"
 #include "simulationh2.h"
@@ -36,6 +37,8 @@ t_sgraph * sGraphNew(t_array * staArray) {
 	for (i = 0; i < graph->numberOfNodes; i++) graph->nodeAvgSuccessProb[i] = -1;
 	//MALLOC(graph->neighborDisabled, numberOfNodes * sizeof(t_set *));
 	//for (i = 0; i < numberOfNodes; i++) graph->neighborDisabled[i] = setNew();
+
+	MALLOC(graph->changed_neighborhood_nodes, sizeof(int) * graph->numberOfNodes);
 
 	MALLOC(graph->neighborhoodMatrix, graph->numberOfNodes * sizeof(int *));
 	for (i = 0; i < graph->numberOfNodes; i++) {
@@ -125,6 +128,10 @@ int checkConflict(t_graph * graph, int headL1, int tailL1, int headL2, int tailL
 	   (sGraphCheckLinkConflict(graph, headL1, tailL2, conflictThreshold))) {
 		   return 1;
 	}
+	/*if ((sGraphCheckLinkConflict(graph, headL1, headL2, conflictThreshold)) || 
+	   (sGraphCheckLinkConflict(graph, headL2, headL1, conflictThreshold))) {
+		   return 1;
+	}*/
 	return 0;
 }
 
@@ -213,22 +220,24 @@ double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_arra
 			for (int neighbor = (long) listBegin(graph->neighborhood[nindex]); neighbor; neighbor = (long) listNext(graph->neighborhood[nindex])) {
 				int neighborIndex = neighbor - 1;
 				int neighborId = (long) arrayGet(graph->staArray, neighborIndex);
-				if ((long) arrayGet(state, neighborId) > 0) {
-					//printf("Nodes %d and %d are neighbors and transmitting! Return zero!\n", nid, neighborId);
-					return 0;
-				} else if ((long) arrayGet(state, neighborId) < 0) {
+				if ((long) arrayGet(state, neighborId) < 0) {
 					//printf("neighborsSum <- P(%d) [%f]\n",neighborId, getNodeTransmissionProbability(graph, neighborIndex, linksParams));
 					
 					
 					//arraySet(state, neighborId, (void *) (long) 0);
 
-					int neighborAp = graph->associationVector[neighborIndex];
-					neighborsSum += linksParams[neighborId][neighborAp]->airtime;
+					//int neighborAp = graph->associationVector[neighborIndex];
+					//neighborsSum += linksParams[neighborId][neighborAp]->airtime;
+
+					neighborsSum += linksParams[neighborId][graph->associationVector[neighborIndex]]->airtime;
 
 					//printf("neighborsSum + Airtime(%d) [%f]\n",neighborId, linksParams[neighborId][neighborAp]->airtime * S_GRAPH_MULTIPLIER);
 					
 					//neighborsSum += getNodeTransmissionProbability(graph, neighborIndex, linksParams);
-				}
+				} else if ((long) arrayGet(state, neighborId) > 0) {
+					//printf("Nodes %d and %d are neighbors and transmitting! Return zero!\n", nid, neighborId);
+					return 0;
+				}  
 			}
 			//float airtimeSum = graph->airtimeSum[nindex] * S_GRAPH_MULTIPLIER;
 			//printf("total <- P(%d) [%f] / (1-%f) = %f\n", nid, numeral, neighborsSum, (numeral / (1-neighborsSum)));
@@ -264,7 +273,7 @@ double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_arra
 }
 
 int checkValidCombination(t_sgraph * sgraph, t_array * transmissionControl, int limit){
-	if (limit == 0) limit = arrayLength(transmissionControl);
+	//if (limit == 0) limit = arrayLength(transmissionControl);
 	//limit = arrayLength(transmissionControl);
 	
 	for(int i = 0; i < limit; i++){
@@ -458,7 +467,7 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 			weightedProbability += t_p * t_s;
 			weightsSum += t_p;
 		}
-		arrayClear(state);
+		//arrayClear(state);
 		arrayFree(combination);
 	}
 	
@@ -549,22 +558,26 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 	t_list * modifiedIndexes = listNew();
 	int staId = (long) arrayGet(graph->staArray, sta_index);
 	int previously_associated = graph->associationVector[sta_index];
+
+	memset(graph->changed_neighborhood_nodes, 0, sizeof(int) * graph->numberOfNodes);
 	if(previously_associated >= 0){
 		double previous_airtime = linksParams[staId][previously_associated]->airtime;
-		
+
 		//Update previous neighbors airtime
 		for (int neighbor = (long) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (long) listNext(graph->neighborhood[sta_index])) {
 			int neighborIndex = neighbor - 1;
 			//printf("Neighbor DEL %d\n", arrayGet(graph->staArray,neighborIndex));
 			graph->airtimeSum[neighborIndex] = graph->airtimeSum[neighborIndex] - previous_airtime;
-			
+
 			listDel(graph->neighborhood[neighborIndex], (void *) (long) (sta_index + 1));
 
 			graph->neighborhoodMatrix[staId][(long) arrayGet(graph->staArray, neighborIndex)] = 0;
 			graph->neighborhoodMatrix[(long) arrayGet(graph->staArray, neighborIndex)][staId] = 0;
 
+			graph->changed_neighborhood_nodes[neighborIndex] = 1;
+
 			graph->nodeTransProb[neighborIndex] = -1;
-			graph->nodeAvgSuccessProb[neighborIndex] = -1;
+			//graph->nodeAvgSuccessProb[neighborIndex] = -1;
 			listAdd(modifiedIndexes, (void *) (long) (neighborIndex + 1));
 			//graph->nodeAvgSuccessProb[neighborIndex] = calculateProbability(topoGraph, graph, neighborIndex, linksParams);
 		}
@@ -572,6 +585,7 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 		for (int neighbor = (long) listBegin(graph->interferingNodes[sta_index]); neighbor; neighbor = (long) listNext(graph->interferingNodes[sta_index])) {
 			int neighborIndex = neighbor - 1;
 			listDel(graph->interferingNodes[neighborIndex], (void *) (long) (sta_index + 1));
+
 		}
 
 		listFree(graph->neighborhood[sta_index]); // Access with STA Index + 1 since Stas are stored with Index + 1 in neighbor list
@@ -598,17 +612,25 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 
 		graph->neighborhoodMatrix[staId][(long) arrayGet(graph->staArray, neighborIndex)] = 1;
 		graph->neighborhoodMatrix[(long) arrayGet(graph->staArray, neighborIndex)][staId] = 1;
-		
+
 		airtimesSum += linksParams[(long) arrayGet(graph->staArray,neighborIndex)][graph->associationVector[neighborIndex]]->airtime;
 
-		if (graph->nodeAvgSuccessProb[neighborIndex] != -1){
+		if(graph->changed_neighborhood_nodes[neighborIndex] == 1){
+			graph->changed_neighborhood_nodes[neighborIndex] = 0;
+		} else {
 			listAdd(modifiedIndexes, (void *) (long) (neighborIndex + 1));
-			graph->nodeAvgSuccessProb[neighborIndex] = -1;
-			graph->nodeTransProb[neighborIndex] = -1;
+			graph->changed_neighborhood_nodes[neighborIndex] = 1;
 		}
+
+		//if (graph->nodeAvgSuccessProb[neighborIndex] == -1){
+		//	listAdd(modifiedIndexes, (void *) (long) (neighborIndex + 1));
+		//	graph->nodeAvgSuccessProb[neighborIndex] = -1;
+		//	graph->nodeTransProb[neighborIndex] = -1;
+		//}
 
 		//graph->nodeAvgSuccessProb[neighborIndex] = calculateProbability(topoGraph, graph, neighborIndex, linksParams);
 	}
+
 
 	graph->airtimeSum[sta_index] = airtimesSum + linksParams[staId][ap]->airtime;
 
@@ -623,9 +645,14 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 	//	int modifiedIndex = midx - 1;
 	//	graph->nodeTransProb[modifiedIndex] = calculateNodeTransmissionProbability(graph, modifiedIndex, linksParams);
 	//}
+
+	graph->changed_neighborhood_nodes[sta_index] = 1;
 	for (int midx = (long) listBegin(modifiedIndexes); midx; midx = (long) listNext(modifiedIndexes)) {
 		int modifiedIndex = midx - 1;
-		graph->nodeAvgSuccessProb[modifiedIndex] = calculateProbability(topoGraph, graph, modifiedIndex, linksParams);
+
+		if (graph->changed_neighborhood_nodes[modifiedIndex] == 1){
+			graph->nodeAvgSuccessProb[modifiedIndex] = calculateProbability(topoGraph, graph, modifiedIndex, linksParams);
+		}
 	}
 	listFree(modifiedIndexes);
 }
@@ -707,6 +734,8 @@ void sGraphFree(t_sgraph * graph) {
 	free(graph->nodeAvgSuccessProb);
 	free(graph->nodeTransProb);
 	free(graph->neighborhoodMatrix);
+
+	free(graph->changed_neighborhood_nodes);
 }
 
 void sGraphPrint(t_sgraph * graph) {
