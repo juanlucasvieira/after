@@ -122,16 +122,16 @@ int checkConflict(t_graph * graph, int headL1, int tailL1, int headL2, int tailL
 		   return 1;
 	}
 	*/
-	if ((sGraphCheckLinkConflict(graph, headL1, headL2, conflictThreshold)) || 
+	/*if ((sGraphCheckLinkConflict(graph, headL1, headL2, conflictThreshold)) || 
 	   (sGraphCheckLinkConflict(graph, headL2, headL1, conflictThreshold)) || 
 	   (sGraphCheckLinkConflict(graph, headL2, tailL1, conflictThreshold)) || 
 	   (sGraphCheckLinkConflict(graph, headL1, tailL2, conflictThreshold))) {
 		   return 1;
-	}
-	/*if ((sGraphCheckLinkConflict(graph, headL1, headL2, conflictThreshold)) || 
+	}*/
+	if ((sGraphCheckLinkConflict(graph, headL1, headL2, conflictThreshold)) || 
 	   (sGraphCheckLinkConflict(graph, headL2, headL1, conflictThreshold))) {
 		   return 1;
-	}*/
+	}
 	return 0;
 }
 
