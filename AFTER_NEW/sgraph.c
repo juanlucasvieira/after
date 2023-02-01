@@ -274,6 +274,31 @@ double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_arra
 	return total;
 }
 
+int checkValidCombination2(t_sgraph * sgraph, t_array * transmissionControl, int limit){
+	int n1 = (long) arrayGet(transmissionControl, limit - 1);
+	if (n1 > 0){
+		for(int j = limit - 2; j >= 0; j--){
+			//if (i == j) continue;
+			int n2 = (long) arrayGet(transmissionControl, j);
+			if (n2 > 0 && isNeighborsById(sgraph, abs(n1)-1, abs(n2)-1)){ //Both neighbors are enabled
+				/*printf("Invalid Combination: ");
+				for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+					int id = (long) arrayGet(transmissionControl, k);
+					if ((long) arrayGet(transmissionControl, k) > 0){
+						printf("%d, ",abs(id)-1);
+					} else {
+						printf("%d, ",(abs(id)-1)*-1);
+					}
+				}
+				printf(" - %d and %d are neighbors and enabled!", abs(n1)-1, abs(n2)-1);
+				printf("\n");*/
+				return 0;
+			}
+		}
+	}
+	return 1;
+}
+
 int checkValidCombination(t_sgraph * sgraph, t_array * transmissionControl, int limit){
 	//if (limit == 0) limit = arrayLength(transmissionControl);
 	//limit = arrayLength(transmissionControl);
@@ -351,8 +376,8 @@ void generateTransmissionCombinations(t_sgraph * sgraph, t_array * transmissionC
 	if (index == 1) max = 1;
 	for (int i = 0; i < max ; i++){
 		//printf("Idx: %d , I value: %d\n", index, i);
-		//if (i == 0 || checkValidCombination(sgraph, transmissionControl, index)){ # Faster but only valid with second restriction disabled
-		if (checkValidCombination(sgraph, transmissionControl, index)){
+		//if (checkValidCombination(sgraph, transmissionControl, index)){ 
+		if (i == 0 || checkValidCombination2(sgraph, transmissionControl, index)){ // Disable second restriction (at least one neighbor must be transmitting)
 			if (index < arrayLength(transmissionControl)){
 				generateTransmissionCombinations(sgraph, transmissionControl, index + 1, validCombinations);
 			} else {
