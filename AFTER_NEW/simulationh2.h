@@ -41,6 +41,7 @@ int simulationConflictNodeIndex(int * linkIndexBase, int pathIndex, int linkInde
 double getLinkSuccessProbability(t_graph * graph, int packetsize, int src, int dst);
 double getLinkSuccessProbabilityWithInterference(t_graph * graph, double noisePlusInterference, int packetsize, int src, int dst);
 double getLinkSignalInWatts(t_graph * graph, int src, int dst);
+double getLinkSignal(t_graph * graph, int src, int dst);
 
 double dbmToW(double dbmValue);
 double wToDBm(double wattsValue);

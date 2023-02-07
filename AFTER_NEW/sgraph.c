@@ -30,7 +30,8 @@ t_sgraph * sGraphNew(t_array * staArray) {
 	MALLOC(graph->interferingNodes, graph->numberOfNodes * sizeof(t_list *));
 	for (i = 0; i < graph->numberOfNodes; i++) graph->interferingNodes[i] = listNew();
 
-	//MALLOC(graph->nodeTransProb, graph->numberOfNodes * sizeof(double));
+	MALLOC(graph->nodeTransProb, graph->numberOfNodes * sizeof(double));
+	memset(graph->nodeTransProb, 0, sizeof(double) * graph->numberOfNodes);
 	//for (i = 0; i < graph->numberOfNodes; i++) graph->nodeTransProb[i] = -1;
 
 	MALLOC(graph->nodeAvgSuccessProb, graph->numberOfNodes * sizeof(double));
@@ -137,6 +138,23 @@ int checkConflict(t_graph * graph, int headL1, int tailL1, int headL2, int tailL
 	return 0;
 }
 
+int is_below_signal_difference_threshold(t_graph * topoGraph, t_sgraph * graph, int sta_node_index, int interfering_node_index){
+	return 1;
+	int sta_id = (long) arrayGet(graph->staArray, sta_node_index);
+	int sta_ap = graph->associationVector[sta_node_index];
+	double sta_signal = getLinkSignal(topoGraph, sta_id, sta_ap);
+
+	int inter_n_id = (long) arrayGet(graph->staArray, interfering_node_index);
+	double inter_n_signal = getLinkSignal(topoGraph, inter_n_id, sta_ap);
+
+	if ((sta_signal - inter_n_signal) < (3 * 8)){
+		return 1;
+	}
+	//printf("%f vs %f -> Diff: %f\n", sta_signal, inter_n_signal, (sta_signal - inter_n_signal));
+	return 0;
+}
+
+
 void checkConflictingLinks(t_graph * topoGraph, t_sgraph * graph, int staOfInterest) {
 
 	int channel = graph->channelVector[staOfInterest];
@@ -163,8 +181,10 @@ void checkConflictingLinks(t_graph * topoGraph, t_sgraph * graph, int staOfInter
 					//printf("%d LIST ADD: %d\n", arrayGet(graph->staArray,sta2), arrayGet(graph->staArray,staOfInterest));
 					listAdd(graph->neighborhood[sta2], (void *) (long) (staOfInterest + 1));
 				} else {
-					listAdd(graph->interferingNodes[staOfInterest], (void *) (long) (sta2 + 1));
-					listAdd(graph->interferingNodes[sta2], (void *) (long) (staOfInterest + 1));
+					if (is_below_signal_difference_threshold(topoGraph, graph, staOfInterest, sta2Id)){
+						listAdd(graph->interferingNodes[staOfInterest], (void *) (long) (sta2 + 1));
+						listAdd(graph->interferingNodes[sta2], (void *) (long) (staOfInterest + 1));
+					}
 				}
 			}
 		}
@@ -186,6 +206,7 @@ double calculateNodeTransmissionProbability(t_sgraph * graph, int node_index, t_
 	}
 	return graph->nodeTransProb[node_index];
 }*/
+
 
 int isNeighborsById(t_sgraph * graph, int node1_id, int node2_id){
 	return (graph->neighborhoodMatrix[node1_id][node2_id] == 1);
@@ -215,6 +236,10 @@ double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_arra
 		int nindex = interfering - 1;
 		int nid = (long) arrayGet(graph->staArray, nindex);
 		if ((long) arrayGet(state, nid) > 0) {
+			if (graph->nodeTransProb[nid] > 0){
+				total *= graph->nodeTransProb[nid];
+				continue;
+			}  
 			double numeral = linksParams[nid][graph->associationVector[nindex]]->airtime;
 			//double numeral = getNodeTransmissionProbability(graph, nindex, linksParams);
 			//printf("numeral <- P(%d) [%f]\n", nid, getNodeTransmissionProbability(graph, nindex, linksParams));
@@ -249,6 +274,8 @@ double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_arra
 			//	if (neighborsSum > 1) neighborsSum = 1;
 			//	exit(0);
 			//}
+
+			graph->nodeTransProb[nid] = (numeral / neighborsSum);
 			
 			//total *= (numeral / (1-(neighborsSum/airtimeSum)));
 			total *= (numeral / neighborsSum);
@@ -556,6 +583,8 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 	//	printf("Error? %d Numerator: %f / Denominator: %f\n", staId, weightedProbability, weightsSum);
 	//	exit(0);
 	//}
+
+	memset(graph->nodeTransProb, 0, sizeof(double) * graph->numberOfNodes);
 	
 	arrayFree(state);
 	arrayFree(transmissionControl);
@@ -738,7 +767,7 @@ void sGraphFree(t_sgraph * graph) {
 
 	free(graph->interferingNodes);
 	free(graph->nodeAvgSuccessProb);
-	//free(graph->nodeTransProb);
+	free(graph->nodeTransProb);
 	free(graph->neighborhoodMatrix);
 
 	free(graph->changed_neighborhood_nodes);
