@@ -89,21 +89,22 @@ SCRIPT_PATH=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 
 echo $SCRIPT_PATH
 
-mkdir -p experiment-parallelism-N-${N}-a-${alpha}
+mkdir -p experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%
 mkdir -p topologies
 
-cd $NS3_PATH
+
 
 if [ "$topologyGeneration" = true ] ; then
+    cd $NS3_PATH
     sleep .$[ ( $RANDOM % 99 ) + 1 ]s
     echo "Generating random topology using NS3..."
-    ./waf --run "scratch/wireless-unified.cc --distance=50 --autoGenerate=true --staNum=50 --apNum=10 --packetSize=1000 --interval=0.0004 --tracing=false --createTopoFile=${SCRIPT_PATH}/$AFTERTOPO --saveGenerated=${SCRIPT_PATH}/$NS3TOPO --etxOnly --setRun=$RUN" > ${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}/debug_log_ns3_r${RUN}.txt 2>&1
+    ./waf --run "scratch/wireless-unified.cc --distance=50 --autoGenerate=true --staNum=50 --apNum=10 --packetSize=1000 --interval=0.0004 --tracing=false --createTopoFile=${SCRIPT_PATH}/$AFTERTOPO --saveGenerated=${SCRIPT_PATH}/$NS3TOPO --etxOnly --setRun=$RUN" > ${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%/debug_log_ns3_r${RUN}.txt 2>&1
 fi
 
 cd $SCRIPT_PATH
 
 #echo "Evaluating best solution using GRH algorithms..."
-#${SIM_PATH}/evaluateSinglePathSetH2 -n ${N} -a ${alpha} -ls -ea -v -p experiment-parallelism-N-${N}-a-${alpha}/best_solution_r${RUN}. $AFTERTOPO > experiment-parallelism-N-${N}-a-${alpha}/sim_results_r${RUN}.txt
+#${SIM_PATH}/evaluateSinglePathSetH2 -n ${N} -a ${alpha} -ls -ea -v -p experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%/best_solution_r${RUN}. $AFTERTOPO > experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%/sim_results_r${RUN}.txt
 bash parallelism_proof_of_concept.sh -j ${jobs} -n ${N} -a ${alpha} -r ${RUN}
 
 if [ "$runNS3" = true ] ; then
@@ -111,19 +112,19 @@ if [ "$runNS3" = true ] ; then
     upper_part=$(sed -e "/$matchtext/,\$d" $NS3TOPO)
 
     #for f in ls -d proposal-results/best_solution_r$RUN.*proposal-results/best_solution_r$RUN.*; do 
-    for f in $(ls -d experiment-parallelism-N-${N}-a-${alpha}/best_solution_r${RUN}.g*); do 
+    for f in $(ls -d experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%/best_solution_r${RUN}.g*); do 
     #echo $f
     extension="${f##*.}"
     #echo $extension
     lower_part=$(cat ${f})
 
-    echo -e "$upper_part\n$lower_part" > experiment-parallelism-N-${N}-a-${alpha}/topology_best_${extension}_r${RUN}.ns3
+    echo -e "$upper_part\n$lower_part" > experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%/topology_best_${extension}_r${RUN}.ns3
 
     cd $NS3_PATH
     echo "Evaluating ${extension} best solution using NS3..."
-    ./waf --run "scratch/wireless-unified.cc --flowFile=${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}/topology_best_${extension}_r${RUN}.ns3 --createNodePosFile=${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}/plot_best_${extension}_r${RUN}.plt --tracing=false --flowsOnly=true --setRun=$RUN" > ${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}/ns3_result_${extension}_r${RUN}.txt 2>&1
+    ./waf --run "scratch/wireless-unified.cc --flowFile=${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%/topology_best_${extension}_r${RUN}.ns3 --createNodePosFile=${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%/plot_best_${extension}_r${RUN}.plt --tracing=false --flowsOnly=true --setRun=$RUN" > ${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%/ns3_result_${extension}_r${RUN}.txt 2>&1
     cd $SCRIPT_PATH
-    gnuplot ${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}/plot_best_${extension}_r${RUN}.plt
+    gnuplot ${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%/plot_best_${extension}_r${RUN}.plt
     done
 
     sleep .$[ ( $RANDOM % 99 ) + 1 ]s
@@ -131,8 +132,8 @@ fi
 
 #cd $NS3_PATH
 #echo "Evaluating baseline using NS3..."
-#./waf --run "scratch/wireless-unified.cc --flowFile=${SCRIPT_PATH}/$NS3TOPO --createNodePosFile=${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}/plot_baseline_r${RUN}.plt --tracing=false --flowsOnly=true --setRun=$RUN" > ${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}/ns3_result_base_r${RUN}.txt 2>&1
+#./waf --run "scratch/wireless-unified.cc --flowFile=${SCRIPT_PATH}/$NS3TOPO --createNodePosFile=${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%/plot_baseline_r${RUN}.plt --tracing=false --flowsOnly=true --setRun=$RUN" > ${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%/ns3_result_base_r${RUN}.txt 2>&1
 #cd $SCRIPT_PATH
 #gnuplot ${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}/plot_baseline_r${RUN}.plt
 
-mv experiment-parallelism-N-${N}-a-${alpha} experiment-parallelism-N-${N}-a-${alpha}-${jobs}
+#mv experiment-parallelism-N-${N}-a-${alpha} experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%

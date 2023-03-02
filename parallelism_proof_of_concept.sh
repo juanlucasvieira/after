@@ -59,12 +59,13 @@ function runExperiment()
   RUN=$5
   real_n=$6
   fake_n=$7
+  jobs=$8
   seed=$(($RUN + $fake_n))
   #${SIM_PATH}/evaluateSinglePathSetH2 -n 1 -a ${alpha} -ls -esf ${esf} -ea -fa -v -p experiment-parallelism-N-${real_n}-a-${alpha}/solution_r${RUN}_n${fake_n}. $AFTERTOPO > experiment-parallelism-N-${real_n}-a-${alpha}/results_r${RUN}_n${fake_n}.txt
-  ${SIM_PATH}/AFTER_NEW/evaluateSinglePathSetH2 -n 1 -a ${alpha} -s ${seed} -ls -ea -v -p ${SIM_PATH}/experiment-parallelism-N-${real_n}-a-${alpha}/solution_r${RUN}_n${fake_n}. $AFTERTOPO > ${SIM_PATH}/experiment-parallelism-N-${real_n}-a-${alpha}/results_r${RUN}_n${fake_n}.txt
+  ${SIM_PATH}/AFTER_NEW/evaluateSinglePathSetH2 -n 1 -a ${alpha} -s ${seed} -ls -ea -v -p ${SIM_PATH}/experiment-parallelism-N-${real_n}-a-${alpha}-${jobs}\%/solution_r${RUN}_n${fake_n}. $AFTERTOPO > ${SIM_PATH}/experiment-parallelism-N-${real_n}-a-${alpha}-${jobs}\%/results_r${RUN}_n${fake_n}.txt
 }
 
-mkdir -p ${SIM_PATH}/experiment-parallelism-N-${N}-a-${alpha}
+mkdir -p ${SIM_PATH}/experiment-parallelism-N-${N}-a-${alpha}-${jobs}\%
 
 AFTERTOPO=topologies/auto_topology_r${RUN}.top
 
@@ -84,4 +85,4 @@ end=`date +%s.%N`
 runtime=$( echo "$end - $start" | bc -l )
 echo $runtime
 
-python3 parallelism_process.py -d ${SIM_PATH}/experiment-parallelism-N-${N}-a-${alpha} -n ${N} -a $alpha -r $RUN -t $runtime
+python3 parallelism_process.py -d ${SIM_PATH}/experiment-parallelism-N-${N}-a-${alpha}-${jobs}\% -n ${N} -a $alpha -r $RUN -t $runtime
