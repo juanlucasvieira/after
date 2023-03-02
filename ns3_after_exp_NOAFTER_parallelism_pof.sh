@@ -134,3 +134,5 @@ fi
 #./waf --run "scratch/wireless-unified.cc --flowFile=${SCRIPT_PATH}/$NS3TOPO --createNodePosFile=${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}/plot_baseline_r${RUN}.plt --tracing=false --flowsOnly=true --setRun=$RUN" > ${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}/ns3_result_base_r${RUN}.txt 2>&1
 #cd $SCRIPT_PATH
 #gnuplot ${SCRIPT_PATH}/experiment-parallelism-N-${N}-a-${alpha}/plot_baseline_r${RUN}.plt
+
+mv experiment-parallelism-N-${N}-a-${alpha} experiment-parallelism-N-${N}-a-${alpha}-${jobs}
