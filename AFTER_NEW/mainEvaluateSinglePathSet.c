@@ -1152,9 +1152,9 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 	//}
 
 	//AVG btw GRH-E and GRH-S
-	for (int r = 0; r < arrayLength(staArray); r++){
-		simulationResult[r] = (simulationResult[r] + expectedResult[r]) / 2;
-	}
+	//for (int r = 0; r < arrayLength(staArray); r++){
+	//	simulationResult[r] = (simulationResult[r] + expectedResult[r]) / 2;
+	//}
 
 	clock_t end = clock();
 	/*
