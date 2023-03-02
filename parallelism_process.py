@@ -74,7 +74,7 @@ def main():
             if sim > best_sim[1]:
                 best_sim = (i, sim)
 
-    print(line_storage)
+    #print(line_storage)
 
     with open(str(args.directory)+"/sim_results_r"+str(args.run)+".txt",'w') as file:
         for i in range(1, args.real_n + 1):

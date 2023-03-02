@@ -2,7 +2,7 @@ N=5
 alpha=0.2
 esf=0
 RUN=1
-SIM_PATH=${HOME}/after/AFTER_NEW
+SIM_PATH=${HOME}/after
 jobs=80%
 
 while [[ $# -gt 0 ]]
@@ -60,7 +60,7 @@ function runExperiment()
   real_n=$6
   fake_n=$7
   #${SIM_PATH}/evaluateSinglePathSetH2 -n 1 -a ${alpha} -ls -esf ${esf} -ea -fa -v -p experiment-parallelism-N-${real_n}-a-${alpha}/solution_r${RUN}_n${fake_n}. $AFTERTOPO > experiment-parallelism-N-${real_n}-a-${alpha}/results_r${RUN}_n${fake_n}.txt
-  ${SIM_PATH}/evaluateSinglePathSetH2 -n 1 -a ${alpha} -ls -ea -v -p ${SIM_PATH}/experiment-parallelism-N-${real_n}-a-${alpha}/solution_r${RUN}_n${fake_n}. $AFTERTOPO > ${SIM_PATH}/experiment-parallelism-N-${real_n}-a-${alpha}/results_r${RUN}_n${fake_n}.txt
+  ${SIM_PATH}/AFTER_NEW/evaluateSinglePathSetH2 -n 1 -a ${alpha} -ls -ea -v -p ${SIM_PATH}/experiment-parallelism-N-${real_n}-a-${alpha}/solution_r${RUN}_n${fake_n}. $AFTERTOPO > ${SIM_PATH}/experiment-parallelism-N-${real_n}-a-${alpha}/results_r${RUN}_n${fake_n}.txt
 }
 
 mkdir -p ${SIM_PATH}/experiment-parallelism-N-${N}-a-${alpha}
