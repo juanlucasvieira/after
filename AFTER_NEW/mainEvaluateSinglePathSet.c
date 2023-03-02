@@ -1146,7 +1146,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 	clock_t begin = clock();
 
 	//if(forceAfterUse){
-	buildSGraphAndRunPartialAfter(simulationResult, combination, staArray, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
+	buildSGraphAndRunPartialAfter(simulationResult, combination, staArray, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
 	//} else {
 	//	runSplitSimulationForAllStations(simulationResult, topoGraph, sgraph, combination, packetSizes, txDurations, flowTimes, verbose);
 	//}
