@@ -99,7 +99,7 @@ cd $SCRIPT_PATH
 
 #echo "Evaluating best solution using GRH algorithms..."
 #${SIM_PATH}/evaluateSinglePathSetH2 -n ${N} -a ${alpha} -ls -ea -v -p experiment-parallelism-N-${N}-a-${alpha}/best_solution_r${RUN}. $AFTERTOPO > experiment-parallelism-N-${N}-a-${alpha}/sim_results_r${RUN}.txt
-bash ${SIM_PATH}/parallelism_proof_of_concept.sh -j ${jobs} -n ${N} -a ${alpha} -r ${RUN}
+bash parallelism_proof_of_concept.sh -j ${jobs} -n ${N} -a ${alpha} -r ${RUN}
 
 
 matchtext=Flows
