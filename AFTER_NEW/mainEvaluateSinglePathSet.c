@@ -1971,7 +1971,7 @@ fflush(stdout);
 		}
 	}
 
-	if (skipBaseline){
+	if (!skipBaseline){
 		t_array * baseCombination = singleSimulation(currentPaths, apArray); //ENABLE TO RUN ONLY ONE SIMULATION, WITHOUT COMBINING
 		float * baseCombinationResult;
 		MALLOC(baseCombinationResult, sizeof(float) * arrayLength(flowTimes));
@@ -2002,7 +2002,7 @@ fflush(stdout);
 	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated EXP Throughput: %f\n", N, alpha, *heuristicBestExpectedResult);
 	//if(enableAfter) printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated SIM Throughput: %f\n", N, alpha, grh_exp_comparison_w_sim);
 
-	if (skipStandalone){
+	if (!skipStandalone){
 		float * greedyRandomExpSimComparisson;
 		MALLOC(greedyRandomExpSimComparisson, sizeof(float) * arrayLength(flowTimes));
 		buildSGraphAndRunPartialAfter(greedyRandomExpSimComparisson, heuristicBestExpComb, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
