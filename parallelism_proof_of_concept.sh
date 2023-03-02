@@ -73,7 +73,7 @@ start=`date +%s.%N`
 
 if [ "$parallelism" = true ]; then
   export -f runExperiment
-  parallel --jobs ${jobs} runExperiment $SIM_PATH $alpha $esf $AFTERTOPO $RUN ${N} ::: $(seq 1 ${N})
+  parallel --jobs ${jobs}\% runExperiment $SIM_PATH $alpha $esf $AFTERTOPO $RUN ${N} ::: $(seq 1 ${N}) ::: $jobs
 
 else
 	for i in $(seq 1 ${N}); do
