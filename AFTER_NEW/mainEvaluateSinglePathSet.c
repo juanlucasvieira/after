@@ -1248,6 +1248,9 @@ int main(int argc, char ** argv) {
 	t_array * flowTimes;
 	int * currentFlt;
 
+	int skipBaseline = 1;
+	int skipStandalone = 1;
+
 	t_list * ftx;
 	t_array * txDurations;
 	int * currentTxTime;
@@ -1968,20 +1971,22 @@ fflush(stdout);
 		}
 	}
 
-	t_array * baseCombination = singleSimulation(currentPaths, apArray); //ENABLE TO RUN ONLY ONE SIMULATION, WITHOUT COMBINING
-	float * baseCombinationResult;
-	MALLOC(baseCombinationResult, sizeof(float) * arrayLength(flowTimes));
-	buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
-	if(forceAfter){
-		float * baseCombinationHeuristicResult;
-		MALLOC(baseCombinationHeuristicResult, sizeof(float) * arrayLength(flowTimes));
-		buildSGraphAndRunPartialAfter(baseCombinationHeuristicResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
-		printCombinationWithResults(graph, baseCombination, baseCombinationHeuristicResult, baseCombinationResult, packetSizes);
-		printf("Baseline Combination Heuristic Throughput: %f - Fairness: %f | Simulation Throughput: %f - Fairness: %f \n", getAggregatedResult(baseCombinationHeuristicResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationHeuristicResult,arrayLength(baseCombination)), getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
-	} else {
-		printBaselineCombinationWithResults(graph, baseCombination, baseCombinationResult, packetSizes);
-		printf("Baseline Combination SIM STANDALONE Throughput: %f - Fairness: %f\n", getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
+	if (skipBaseline){
+		t_array * baseCombination = singleSimulation(currentPaths, apArray); //ENABLE TO RUN ONLY ONE SIMULATION, WITHOUT COMBINING
+		float * baseCombinationResult;
+		MALLOC(baseCombinationResult, sizeof(float) * arrayLength(flowTimes));
+		buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
+		if(forceAfter){
+			float * baseCombinationHeuristicResult;
+			MALLOC(baseCombinationHeuristicResult, sizeof(float) * arrayLength(flowTimes));
+			buildSGraphAndRunPartialAfter(baseCombinationHeuristicResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
+			printCombinationWithResults(graph, baseCombination, baseCombinationHeuristicResult, baseCombinationResult, packetSizes);
+			printf("Baseline Combination Heuristic Throughput: %f - Fairness: %f | Simulation Throughput: %f - Fairness: %f \n", getAggregatedResult(baseCombinationHeuristicResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationHeuristicResult,arrayLength(baseCombination)), getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
+		} else {
+			printBaselineCombinationWithResults(graph, baseCombination, baseCombinationResult, packetSizes);
+			printf("Baseline Combination SIM STANDALONE Throughput: %f - Fairness: %f\n", getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
 
+		}
 	}
 	
 	if(enableAfter){
@@ -1997,10 +2002,12 @@ fflush(stdout);
 	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated EXP Throughput: %f\n", N, alpha, *heuristicBestExpectedResult);
 	//if(enableAfter) printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated SIM Throughput: %f\n", N, alpha, grh_exp_comparison_w_sim);
 
-	float * greedyRandomExpSimComparisson;
-	MALLOC(greedyRandomExpSimComparisson, sizeof(float) * arrayLength(flowTimes));
-	buildSGraphAndRunPartialAfter(greedyRandomExpSimComparisson, heuristicBestExpComb, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
-	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated SIM STANDALONE Throughput: %f\n", N, alpha, getAggregatedResult(greedyRandomExpSimComparisson, arrayLength(comb)));
+	if (skipStandalone){
+		float * greedyRandomExpSimComparisson;
+		MALLOC(greedyRandomExpSimComparisson, sizeof(float) * arrayLength(flowTimes));
+		buildSGraphAndRunPartialAfter(greedyRandomExpSimComparisson, heuristicBestExpComb, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
+		printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated SIM STANDALONE Throughput: %f\n", N, alpha, getAggregatedResult(greedyRandomExpSimComparisson, arrayLength(comb)));
+	}
 
 	if(enableAfter && enableExaustiveSearch){
 		printf("E-SIM Best Combination:\n");
@@ -2048,7 +2055,7 @@ fflush(stdout);
 	*/
 
 	getrusage(RUSAGE_SELF, & usage);
-	printf("Done in %.6f\n", usage.ru_utime.tv_sec + usage.ru_utime.tv_usec / 1.0e6);
+	printf("Done in %.6f\n", usage.ru_utime.tv_sec + usage.ru_utime.tv_usec / 1.0e6); // User CPU time usage
 
 	freeArrayWithArray(apArray);
 	//arrayFree(apArray);
