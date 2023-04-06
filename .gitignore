@@ -26,3 +26,5 @@ heuristic_comparison_ls_bug/
 ns3_new_after_old_after_comparison/
 
 heuristic_comparison_bug_fixed/
+
+experiment-parallelism*
