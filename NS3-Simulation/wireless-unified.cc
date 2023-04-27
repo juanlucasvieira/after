@@ -59,8 +59,8 @@ class Flow {
   public:
     int originIndex, destIndex;
     uint32_t flowPacketSize;
-    std::__cxx11::string interval;
-  Flow (int originNode, int destinationNode, uint32_t pcktSize, std::__cxx11::string packetInterval){
+    std::string interval;
+  Flow (int originNode, int destinationNode, uint32_t pcktSize, std::string packetInterval){
       originIndex = originNode;
       destIndex = destinationNode;
       flowPacketSize = pcktSize;
@@ -791,7 +791,7 @@ int ParseTopologyFile (std::string filename){
         case 3: //Flows
           int origin, dest;
           uint32_t pckt_size;
-          std::__cxx11::string interval;
+          std::string interval;
           if ((iss >> origin >> dest >> pckt_size >> interval)) { 
                 if (origin == dest){
                   std::cerr << "Error: Origin and Destination are the same node" << std::endl;
@@ -861,7 +861,7 @@ void SaveGeneratedTopology(std::list<Station> stas_list, std::list<AccessPnt> ap
   file.close();
 }
 
-void GenerateTopology(int staNum, int apNum, int distance, int packetSizeBytes, std::__cxx11::string flowInterval, std::string generatedTopoFilePath){
+void GenerateTopology(int staNum, int apNum, int distance, int packetSizeBytes, std::string flowInterval, std::string generatedTopoFilePath){
 
   Ptr<UniformRandomVariable> randPosChooser = CreateObject<UniformRandomVariable> ();
 
@@ -1034,8 +1034,8 @@ void installRandomBoxLocation(NodeContainer wifiNodes, double maxPosition){
 
 void getQualityOfLinks(int nodeNumber, double distance, WifiStandard standardMode, std::string qDataTxMode, std::string qControlTxMode, uint32_t qPacketSize, bool tracing, bool verbose, bool randomPos, std::string afterFilePath) {
   
-  std::__cxx11::string interval = "0.005";
-  //std::__cxx11::string interval = "0.0004";
+  std::string interval = "0.005";
+  //std::string interval = "0.0004";
 
 
   NodeContainer wifiNodes;
@@ -1378,7 +1378,7 @@ int main (int argc, char *argv[])
   //std::string controlTxMode = "ErpOfdmRate54Mbps";
   std::string controlTxMode = "ErpOfdmRate6Mbps";
 
-  std::__cxx11::string intervalAutoGen = "0.0004";
+  std::string intervalAutoGen = "0.0004";
 
   CommandLine cmd (__FILE__);
   cmd.AddValue ("verbose", "Tell echo applications to log if true", verbose);
