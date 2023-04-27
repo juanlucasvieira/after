@@ -755,9 +755,11 @@ bool ReadSignalInfoCache(std::string filePath){
   std::ifstream infile;
   std::stringstream ss_file_name;
   ss_file_name << filePath << ".signal_cache";
-  infile.open(ss_file_name.str());
+  std::string file_path_txt = ss_file_name.str();
+  infile.open(file_path_txt);
   std::string line;
   if(!infile){
+    std::cout << "Could not open for reading " << file_path_txt << std::endl;
     return false;
   }
   bool signalInfoAvailable = false;

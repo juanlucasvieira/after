@@ -35,6 +35,7 @@
 #include "ns3/traffic-control-helper.h"
 #include "ns3/traffic-control-layer.h"
 #include "ns3/gnuplot.h"
+#include <chrono>
 
 using namespace ns3;
 
@@ -688,6 +689,40 @@ void SaveNodePositionGraph(NodeContainer wifiNodes, std::list<Flow> flows, int r
   plotFile.close ();
 }
 
+size_t GetPositionHash(){
+  std::hash<std::string> hasher;
+  std::stringstream string_to_hash;
+  for (std::map<int, Vector>::iterator it = node_position_map.begin(); it != node_position_map.end(); it++) {
+    int id = it->first;    // key
+    Vector pos = it->second;
+    string_to_hash << id << " [x=" << pos.x << ", y=" << pos.y << ", z=" << pos.z << "] ";
+    std::cout << id << " [x=" << pos.x << ", y=" << pos.y << ", z=" << pos.z << "] " << std::endl;
+  }
+  size_t hash = hasher(string_to_hash.str());
+  std::cout << "Position Hash is:" << hash << std::endl;
+  return hash;
+}
+
+void WriteSignalInfoCache(std::string filePath){
+  std::ofstream file;
+  std::stringstream ss_file_name;
+  ss_file_name << filePath << ".signal_cache";
+  file.open (ss_file_name.str(), std::ios::out | std::ios::trunc);
+  if(file.is_open()){
+    std::stringstream ss;
+    ss << GetPositionHash();
+    file << ss.str() << "\n";
+    for (std::map<std::string, LinkStats>::iterator it = linksStats.begin(); it != linksStats.end(); it++) {
+    //for (std::map<int, Vector>::iterator it = node_position_map.begin(); it != node_position_map.end(); it++) {
+      int n1 = MacToInt(it->second.source) - 1;
+      int n2 = MacToInt(it->second.destination) - 1;
+      double rssi = it->second.getSignal();
+      file << n1 << " " << n2 << " " << std::to_string(rssi) << "\n";
+    }
+  }
+  file.close();
+}
+
 void GenerateAfterFile(NodeContainer n, std::string filePath){
   std::ofstream file;
   file.open (filePath, std::ios::out | std::ios::trunc);
@@ -896,6 +931,7 @@ void GenerateTopology(int staNum, int apNum, int distance, int packetSizeBytes, 
     node_position_map.insert(std::make_pair(ap_id, Vector(randPosChooser->GetValue(0,distance), randPosChooser->GetValue(0,distance), 0)));
   }
 
+  auto start_time = std::chrono::high_resolution_clock::now();
   for (std::list<Station>::iterator sta_it = stas_list.begin(); sta_it != stas_list.end(); sta_it++) {
       Vector sta_pos = node_position_map.at(sta_it->id);
       
@@ -912,6 +948,10 @@ void GenerateTopology(int staNum, int apNum, int distance, int packetSizeBytes, 
       Flow f (sta_it->id, closer_ap, packetSizeBytes, flowInterval);
       flows_list.push_back(f);
   }
+  auto end_time = std::chrono::high_resolution_clock::now();
+  auto time = end_time - start_time;
+
+  std::cout << "SRS decisions took " << time/std::chrono::microseconds(1) << " us to run.\n";
 
   if(generatedTopoFilePath != ""){
       SaveGeneratedTopology(stas_list, aps_list, flows_list, node_position_map, generatedTopoFilePath);
@@ -1152,7 +1192,7 @@ void getQualityOfLinks(int nodeNumber, double distance, WifiStandard standardMod
 
   if(afterFilePath.size() > 0) GenerateAfterFile(wifiNodes, afterFilePath);
 
-  linksStats.clear();
+  //linksStats.clear();
   Simulator::Destroy ();
 
 }
@@ -1435,6 +1475,15 @@ int main (int argc, char *argv[])
     qdataTxMode = lowestRateMode;
     uint32_t qPcktSize = 20;
     getQualityOfLinks(nodeNumber, distance, standardMode, lowestRateMode, lowestRateMode, qPcktSize, tracing, verbose, randomPos, afterFilePath);
+    std::string cachefile;
+    if(generatedTopoFilePath != ""){
+      cachefile = generatedTopoFilePath;
+    } else {
+      cachefile = filename;
+    }
+    if (cachefile != ""){
+      WriteSignalInfoCache(cachefile);
+    }
   }
 
   //SeedManager::SetRun (7);
