@@ -36,6 +36,8 @@
 #include "ns3/traffic-control-helper.h"
 #include "ns3/traffic-control-layer.h"
 #include "ns3/gnuplot.h"
+#include "chrono"
+#include <unordered_map>
 
 using namespace ns3;
 
@@ -1546,6 +1548,7 @@ int main (int argc, char *argv[])
   double distance = 50;
 
   int setRun = -1;
+  int staOrderSeed = -1;
   
   double simulationTime = 10;
   std::string filename;
@@ -1580,6 +1583,7 @@ int main (int argc, char *argv[])
   cmd.AddValue ("interval", "Flow interval when generating topology with --autoGenerate option.", intervalAutoGen);
   cmd.AddValue ("saveGenerated", "Save generated topology to file (--autoGenerate enabled).", generatedTopoFilePath);
   cmd.AddValue ("flowStatistics", "Print Flow Statistics in UDP traffic", printFlowStatistics);
+  cmd.AddValue ("staOrderSeed", "Set STAs arrival order seed", staOrderSeed);
 
   cmd.Parse (argc, argv);
 
@@ -1609,18 +1613,32 @@ int main (int argc, char *argv[])
 
   std::list<std::list<Flow>> allCombinations;
 
-  if(!flowsOnly){
+  //if(!flowsOnly){
     //getQualityOfLinks(nodeNumber, distance, standardMode, controlTxMode, tracing, verbose, randomPos, afterFilePath);
-    std::string lowestRateMode = "ErpOfdmRate6Mbps"; //Use lowest mode for RSSI gathering phase
-    qdataTxMode = lowestRateMode;
-    uint32_t qPcktSize = 20;
-    getQualityOfLinks(nodeNumber, distance, standardMode, lowestRateMode, lowestRateMode, qPcktSize, tracing, verbose, randomPos, afterFilePath);
-  }
+  //  std::string lowestRateMode = "ErpOfdmRate6Mbps"; //Use lowest mode for RSSI gathering phase
+  //  qdataTxMode = lowestRateMode;
+  //  uint32_t qPcktSize = 20;
+  //  getQualityOfLinks(nodeNumber, distance, standardMode, lowestRateMode, lowestRateMode, qPcktSize, tracing, verbose, randomPos, afterFilePath);
+  //}
 
   //SeedManager::SetRun (7);
 
   //GenerateAfterFile();
-  if (etxOnly) return 0;
+  //if (etxOnly) return 0;
+
+  if (staOrderSeed == -1){
+    auto start_time = std::chrono::high_resolution_clock::now();
+    int s = std::chrono::duration_cast<std::chrono::nanoseconds>(start_time.time_since_epoch()).count();
+    std::cout << "STA ARRIVAL ORDER SEED: " << s << " (Real - R+S: "<< setRun + s << ")"<< std::endl;
+    SeedManager::SetSeed(setRun + s);
+  } else {
+    std::hash<std::string> hasher;
+    std::stringstream string_to_hash;
+    string_to_hash << setRun << "" << staOrderSeed;
+    size_t hash = hasher(string_to_hash.str());
+    std::cout << "STA ARRIVAL ORDER SEED: " << staOrderSeed << " (Real - Hash: "<< hash << ")" << std::endl;
+    SeedManager::SetSeed(hash);
+  }
 
   double bestAggThroughput = 0;
   std::list<Flow> bestCombination;

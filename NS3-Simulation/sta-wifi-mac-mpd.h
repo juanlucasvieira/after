@@ -340,6 +340,7 @@ private:
   uint16_t m_maxChannelNumber;
   bool m_activeProbing;        ///< active probing
   Time m_lastProbeSentTime;    ///< lastProbeSent time
+  double total_mpd_decisions_time_us;
   std::vector<ApInfoMPD> m_candidateAps; ///< list of candidate APs to associate to
   // Note: std::multiset<ApInfo> might be a candidate container to implement
   // this sorted list, but we are using a std::vector because we want to sort

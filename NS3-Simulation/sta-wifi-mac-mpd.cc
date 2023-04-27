@@ -31,6 +31,7 @@
 #include "wifi-net-device.h"
 #include "ht-configuration.h"
 #include "he-configuration.h"
+#include <chrono>
 
 namespace ns3 {
 
@@ -393,7 +394,7 @@ StaWifiMacMPD::ScanningSwitchChannel(void)
     else
       {
           NS_LOG_DEBUG ("switch to channel number:" << m_scanChannelNumber);
-          std::cout << Simulator::Now().GetSeconds() << " - " <<  GetAddress() << " switching to CH " << m_scanChannelNumber << std::endl;
+          //std::cout << Simulator::Now().GetSeconds() << " - " <<  GetAddress() << " switching to CH " << m_scanChannelNumber << std::endl;
           m_phy->SetChannelNumber (m_scanChannelNumber);
           SendProbeRequest ();
           m_probeRequestEvent = Simulator::Schedule (m_probeRequestTimeout,
@@ -409,6 +410,7 @@ StaWifiMacMPD::StartScanning (void)
 {
   NS_LOG_FUNCTION (this);
   m_candidateAps.clear ();
+  total_mpd_decisions_time_us = 0;
   if (m_probeRequestEvent.IsRunning ())
     {
       m_probeRequestEvent.Cancel ();
@@ -809,6 +811,7 @@ StaWifiMacMPD::Receive (Ptr<WifiMacQueueItem> mpdu)
           if (assocResp.GetStatusCode ().IsSuccess ())
             {
               SetState (ASSOCIATED);
+              std::cout << GetAddress() <<" - MPD decisions took " << total_mpd_decisions_time_us << " us to run.\n";
               m_aid = assocResp.GetAssociationId ();
               if (hdr->IsReassocResp ())
                 {
@@ -851,7 +854,8 @@ StaWifiMacMPD::UpdateCandidateApList (ApInfoMPD newApInfo)
 {
   NS_LOG_FUNCTION (this << newApInfo.m_bssid << newApInfo.m_apAddr << newApInfo.m_snr << newApInfo.m_activeProbing << newApInfo.m_beacon << newApInfo.m_probeResp);
   // Get ApInfo entry and remove it from in vector
- 
+  auto start_time = std::chrono::high_resolution_clock::now();
+
   for (std::vector<ApInfoMPD>::iterator i = m_candidateAps.begin(); i != m_candidateAps.end(); ++i)
     {
       if (newApInfo.m_bssid == (*i).m_bssid)
@@ -868,8 +872,8 @@ StaWifiMacMPD::UpdateCandidateApList (ApInfoMPD newApInfo)
     }
   double ap_mpd = newApInfo.m_probe_delay_sum.GetMicroSeconds() / newApInfo.m_received_probes;
 
-  //std::cout << newApInfo.m_bssid << " MPD:" << ap_mpd << " ("<< newApInfo.m_probe_delay_sum.GetMicroSeconds() << "/" << newApInfo.m_received_probes << ")" << std::endl;
-  std::cout << Simulator::Now().GetSeconds() << " - " << GetAddress() << " received ProbResp from " << newApInfo.m_bssid << " MPD:" << ap_mpd << " us ("<< newApInfo.m_probe_delay_sum.GetMicroSeconds() << "/" << newApInfo.m_received_probes << ") at CH " << newApInfo.m_channel_number << std::endl;
+  //std::cout << Simulator::Now().GetSeconds() << " - " << GetAddress() << " received ProbResp from " << newApInfo.m_bssid << " MPD:" << ap_mpd << " us ("<< newApInfo.m_probe_delay_sum.GetMicroSeconds() << "/" << newApInfo.m_received_probes << ") at CH " << newApInfo.m_channel_number << std::endl;
+  
   // Insert before the entry with higher MPD
   for (std::vector<ApInfoMPD>::iterator i = m_candidateAps.begin(); i != m_candidateAps.end(); ++i)
     {
@@ -883,9 +887,15 @@ StaWifiMacMPD::UpdateCandidateApList (ApInfoMPD newApInfo)
     }
   // If new ApInfo is the highest, insert at back
   m_candidateAps.push_back(newApInfo);
+
+
   if (newApInfo.m_sent_probes < (int) m_numberOfProbes){
     SendProbeRequestToAP(newApInfo);
   }
+
+  auto end_time = std::chrono::high_resolution_clock::now();
+  auto elapsed_time = end_time - start_time;
+  total_mpd_decisions_time_us += elapsed_time/std::chrono::microseconds(1);
 }
 
 void
