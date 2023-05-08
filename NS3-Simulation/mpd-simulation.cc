@@ -433,71 +433,86 @@ void AssocCallback(std::string context, Mac48Address bssid){
     }
   }
 
-  association_map.insert(std::make_pair(nodeIdSta, ap_node->GetId()));
-
-  //std::cout << "STA " << nodeIdSta << " associated to AP " << ap_node->GetId() << std::endl;
-  std::cout << Simulator::Now().GetSeconds() << " STA " << nodeIdSta << " associated to AP " << ap_node->GetId() << " (CH " << ap_ch << ")" << " - " << (int) association_map.size() << " of " << (int) stas_list.size() << std::endl;
-      
-  uint32_t flowPacketSize;
-  std::string interval;
-
-  for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
-    if (fit->originIndex == nodeIdSta){
-      flowPacketSize = fit->flowPacketSize;
-      interval = fit->interval;
-      //Flow nf (8, 8, fit->flowPacketSize, fit->interval);
-      //flows_list.erase(fit);
-      //std::cout << Simulator::Now().GetSeconds() << " STA " << nodeIdSta << " associated to AP " << ap_node->GetId() << " (CH " << ap_ch << ")" << std::endl;
-      fit->SetDestination((int) ap_node->GetId());
-      //std::cout << "DESTINATION IS: " << fit->destIndex << std::endl;
-      //flows_list.push_back(nf);
-      //std::cout << "LENGTH IS: " << (int) flows_list.size() << std::endl;
-      break;
+  if(association_map.count(nodeIdSta) && association_map.at(nodeIdSta) == (int) ap_node->GetId()){
+    //int prev_ap = association_map.at(nodeIdSta);
+    //if (prev_ap == ap_node->GetId()){
+      std::cout << Simulator::Now().GetSeconds() << " STA " << nodeIdSta << " REASSOCIATED to AP " << ap_node->GetId() << " (CH " << ap_ch << ")" << " - " << (int) association_map.size() << " of " << (int) stas_list.size() << std::endl;
+    //} else {
+    //  std::cout << Simulator::Now().GetSeconds() << " STA " << nodeIdSta << " CHANGED its association to AP " << ap_node->GetId() << " (CH " << ap_ch << ")" << " - " << (int) association_map.size() << " of " << (int) stas_list.size() << std::endl;
+    exit(-1);
+    //}
+  } else {
+    if(association_map.count(nodeIdSta) && association_map.at(nodeIdSta) != (int) ap_node->GetId()){
+      std::cout << Simulator::Now().GetSeconds() << " STA " << nodeIdSta << " CHANGED ASSOCIATION to AP " << ap_node->GetId() << " (CH " << ap_ch << ")" << " - " << (int) association_map.size() << " of " << (int) stas_list.size() << std::endl;
+      exit(-1);
+    } else {
+      association_map.insert(std::make_pair(nodeIdSta, ap_node->GetId()));
+      //std::cout << "STA " << nodeIdSta << " associated to AP " << ap_node->GetId() << std::endl;
+      std::cout << Simulator::Now().GetSeconds() << " STA " << nodeIdSta << " associated to AP " << ap_node->GetId() << " (CH " << ap_ch << ")" << " - " << (int) association_map.size() << " of " << (int) stas_list.size() << std::endl;
     }
+
+    uint32_t flowPacketSize;
+    std::string interval;
+
+    for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
+      if (fit->originIndex == nodeIdSta){
+        flowPacketSize = fit->flowPacketSize;
+        interval = fit->interval;
+        //Flow nf (8, 8, fit->flowPacketSize, fit->interval);
+        //flows_list.erase(fit);
+        //std::cout << Simulator::Now().GetSeconds() << " STA " << nodeIdSta << " associated to AP " << ap_node->GetId() << " (CH " << ap_ch << ")" << std::endl;
+        fit->SetDestination((int) ap_node->GetId());
+        //std::cout << "DESTINATION IS: " << fit->destIndex << std::endl;
+        //flows_list.push_back(nf);
+        //std::cout << "LENGTH IS: " << (int) flows_list.size() << std::endl;
+        break;
+      }
+    }
+
+    //Flow& f = *(findFlowByStaID(nodeIdSta));
+
+    //Flow& f1 = *(Flow*) f; 
+
+    //f1.SetDestination((int) ap_node->GetId());
+
+    //f.destIndex = (int) ap_node->GetId();
+
+    //Flow newF = Flow(f->originIndex, (int) ap_node->GetId(), f->flowPacketSize, f->interval);
+
+    //flows_list.erase(f);
+    //flows_list.push_back(newF);
+
+    UdpServerHelper server (nodeIdSta + 1);
+    ApplicationContainer serverUDPApp = server.Install(ap_node);
+    
+    UdpClientHelper client (ip_addr, nodeIdSta + 1);
+    client.SetAttribute ("MaxPackets", UintegerValue (4294967295u));
+    client.SetAttribute ("Interval", TimeValue (Time (interval))); //packets/s
+    client.SetAttribute ("PacketSize", UintegerValue (flowPacketSize)); //bytes
+    ApplicationContainer clientUDPApp = client.Install(sta_node);
+
+    if (udpClients != NULL){
+      clientUDPApp.Add((*udpClients));
+    }
+
+    udpClients = &clientUDPApp;
+
+    //udpClients.Add(clientUDPApp);
+
+    //clientUDPApp.Add(udpClients);
+
+    //udpClients = clientUDPApp;
+
+    //std::cout << "# apps: " << clientUDPApp.GetN() << std::endl;
+
+    //udpClients.push_back(&clientUDPApp);
+
+    //udpClients.Add(client.Install(sta_node));
+
+    float rate = ((flowPacketSize * 8) / std::stod(interval)) / 1000000.0;
+    std::cout << "Setting UDP flow: " << nodeIdSta << "->" << ip_addr << " - Rate:" << rate << " Mbps" << std::endl;
+
   }
-
-  //Flow& f = *(findFlowByStaID(nodeIdSta));
-
-  //Flow& f1 = *(Flow*) f; 
-
-  //f1.SetDestination((int) ap_node->GetId());
-
-  //f.destIndex = (int) ap_node->GetId();
-
-  //Flow newF = Flow(f->originIndex, (int) ap_node->GetId(), f->flowPacketSize, f->interval);
-
-  //flows_list.erase(f);
-  //flows_list.push_back(newF);
-
-  UdpServerHelper server (nodeIdSta + 1);
-  ApplicationContainer serverUDPApp = server.Install(ap_node);
-  
-  UdpClientHelper client (ip_addr, nodeIdSta + 1);
-  client.SetAttribute ("MaxPackets", UintegerValue (4294967295u));
-  client.SetAttribute ("Interval", TimeValue (Time (interval))); //packets/s
-  client.SetAttribute ("PacketSize", UintegerValue (flowPacketSize)); //bytes
-  ApplicationContainer clientUDPApp = client.Install(sta_node);
-
-  if (udpClients != NULL){
-    clientUDPApp.Add((*udpClients));
-  }
-
-  udpClients = &clientUDPApp;
-
-  //udpClients.Add(clientUDPApp);
-
-  //clientUDPApp.Add(udpClients);
-
-  //udpClients = clientUDPApp;
-
-  //std::cout << "# apps: " << clientUDPApp.GetN() << std::endl;
-
-  //udpClients.push_back(&clientUDPApp);
-
-  //udpClients.Add(client.Install(sta_node));
-
-  float rate = ((flowPacketSize * 8) / std::stod(interval)) / 1000000.0;
-  std::cout << "Setting UDP flow: " << nodeIdSta << "->" << ip_addr << " - Rate:" << rate << " Mbps" << std::endl;
 
   if (stas_list.size() == association_map.size()){
     std::cout << Simulator::Now().GetSeconds() << " All STAs associated" << std::endl;

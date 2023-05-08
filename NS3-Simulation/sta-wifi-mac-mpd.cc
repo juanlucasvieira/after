@@ -505,6 +505,9 @@ StaWifiMacMPD::AssocRequestTimeout (void)
 void
 StaWifiMacMPD::MissedBeacons (void)
 {
+  if (IsAssociated()) {
+    return; //Avoid reassociations when MPD choice was made!
+  }
   NS_LOG_FUNCTION (this);
   if (m_beaconWatchdogEnd > Simulator::Now ())
     {
