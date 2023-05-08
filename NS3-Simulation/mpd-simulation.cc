@@ -451,7 +451,7 @@ void AssocCallback(std::string context, Mac48Address bssid){
       std::cout << Simulator::Now().GetSeconds() << " STA " << nodeIdSta << " associated to AP " << ap_node->GetId() << " (CH " << ap_ch << ")" << " - " << (int) association_map.size() << " of " << (int) stas_list.size() << std::endl;
     }
 
-    uint32_t flowPacketSize;
+    uint32_t flowPacketSize = -1;
     std::string interval;
 
     for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
@@ -484,6 +484,11 @@ void AssocCallback(std::string context, Mac48Address bssid){
 
     UdpServerHelper server (nodeIdSta + 1);
     ApplicationContainer serverUDPApp = server.Install(ap_node);
+
+    if (flowPacketSize < 0){
+      std::cout << "Flow Packet Size incorrect!" << std::endl;
+      exit(1);
+    }
     
     UdpClientHelper client (ip_addr, nodeIdSta + 1);
     client.SetAttribute ("MaxPackets", UintegerValue (4294967295u));
