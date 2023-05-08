@@ -1782,7 +1782,8 @@ fflush(stdout);
 			t_array * eliteCombination = eliteElement->combination;
 			//printCombination(graph,eliteCombination);
 			clock_t begin = clock();
-			buildSGraphAndRunPartialAfter(grh_exp_hybrid_elite_result, eliteCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
+			//buildSGraphAndRunPartialAfter(grh_exp_hybrid_elite_result, eliteCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose); //SE-AFTER
+			buildSGraphAndRunPartialAfter(grh_exp_hybrid_elite_result, eliteCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose); //E-AFTER
 			time_spent_elite += (double)(clock() - begin) / CLOCKS_PER_SEC;
 			//printf("GRH-EXP-HYBRID (N=%d,Alpha=%.1f) Throughput: %f (SIM) vs %f (EXP)\n", N, alpha, getAggregatedResult(grh_exp_hybrid_elite_result, arrayLength(eliteCombination)), eliteElement->value);
 			fillIfBestThroughput(grh_exp_hybrid_best_comb, grh_exp_hybrid_best_result, eliteCombination, grh_exp_hybrid_elite_result);
