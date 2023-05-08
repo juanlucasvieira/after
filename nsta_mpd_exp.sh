@@ -5,10 +5,12 @@ alpha=0.2
 esf=0.2
 topologyGeneration=false
 localExec=false
+mrl=10000
+ci=1
 
 function printUsage()
 {
-  echo "USAGE: ns3_after_exp.sh -r|--run <ns3_run_number> -k <number_of_nsta_mpd_repetitions> -n <grh_n_value> -a|--alpha <grh_alpha_value> -e|--eliteSetFactor <elite_set_factor> -t|--enableTopoGeneration"
+  echo "USAGE: nsta_mpd_exp.sh -r|--run <ns3_run_number> -n <grh_n_value> -a|--alpha <grh_alpha_value> -e|--eliteSetFactor <elite_set_factor> -t|--enableTopoGeneration"
 }
 
 while [[ $# -gt 0 ]]
@@ -38,6 +40,16 @@ case $key in
     ;;
     -e|--eliteSetFactor)
     esf="$2"
+    shift # past argument
+    shift # past value
+    ;;
+    -m|--maxRunLimit)
+    mrl="$2"
+    shift # past argument
+    shift # past value
+    ;;
+    -c|--minConfidenceInterval)
+    ci="$2"
     shift # past argument
     shift # past value
     ;;
@@ -72,7 +84,9 @@ NS3TOPO=topologies/generated_topology_r${RUN}.ns3
 AFTERTOPO=topologies/auto_topology_r${RUN}.top
 
 #Server
-NS3_PATH=${HOME}/ns-3-allinone/ns-3.33
+#NS3_PATH=${HOME}/ns-3-allinone/ns-3.33
+
+NS3_PATH=${HOME}/ns-allinone-3.33/ns-3.33
 SIM_PATH=${HOME}/after/AFTER_NEW
 
 # Local
@@ -92,7 +106,7 @@ cd $NS3_PATH
 #if [ "$topologyGeneration" = true ] ; then
     sleep .$[ ( $RANDOM % 99 ) + 1 ]s
     echo "Generating random topology using NS3..."
-    ./waf --run "scratch/wireless-unified.cc --distance=50 --autoGenerate=true --staNum=50 --apNum=10 --packetSize=1000 --interval=0.0004 --tracing=false --createTopoFile=${SCRIPT_PATH}/$AFTERTOPO --createNodePosFile=${SCRIPT_PATH}/proposal-results-N-${N}-a-${alpha}/plot_srs_r${RUN}.plt --saveGenerated=${SCRIPT_PATH}/$NS3TOPO --setRun=$RUN" > ${SCRIPT_PATH}/proposal-results-N-${N}-a-${alpha}/ns3_result_base_r${RUN}.txt 2>&1
+    ./waf --run "scratch/wireless-unified.cc --distance=100 --autoGenerate=true --staNum=50 --apNum=10 --packetSize=1000 --interval=0.0004 --tracing=false --createTopoFile=${SCRIPT_PATH}/$AFTERTOPO --createNodePosFile=${SCRIPT_PATH}/proposal-results-N-${N}-a-${alpha}/plot_srs_r${RUN}.plt --saveGenerated=${SCRIPT_PATH}/$NS3TOPO --setRun=$RUN" > ${SCRIPT_PATH}/proposal-results-N-${N}-a-${alpha}/ns3_result_base_r${RUN}.txt 2>&1
 #fi
 
 cd $SCRIPT_PATH
@@ -122,16 +136,64 @@ done
 
 cd $NS3_PATH
 
-echo "Running NSTA ${K} times..."
-for i in $(seq 1 ${K}); do
+#fi
+
+#echo "Running NSTA ${K} times..."
+#for i in $(seq 1 ${K}); do
+i=1
+while true; do
+    if [ $i -gt $mrl ]; then
+        echo "Maximum NSTA run limit achieved"
+        break;
+    fi
+
+    echo "Running #${i} execution of NSTA..."
     ./waf --run "scratch/nsta-simulation.cc --flowFile=${SCRIPT_PATH}/$NS3TOPO --tracing=false --setRun=$RUN --staOrderSeed=$i" > ${SCRIPT_PATH}/proposal-results-N-${N}-a-${alpha}/nsta_result_r${RUN}_s${i}.txt 2>&1
+    
+    if [ $i -gt 1 ]; then
+        cd $SCRIPT_PATH
+        OUTPUT=$(python3 conf-interv-checker.py -d ${SCRIPT_PATH}/proposal-results-N-${N}-a-${alpha}/ -p nsta -c $ci -r $RUN 2>&1)
+        echo $OUTPUT 
+        grep_output=$(echo $OUTPUT | grep "achieved confidence interval")
+        grep_return_code=$? 
+        if [ $grep_return_code -eq 0 ]; then
+            break
+        fi
+    fi
+
+    i=$((i+1))
+    cd $NS3_PATH
 done
 
 sleep .$[ ( $RANDOM % 99 ) + 1 ]s
 
-echo "Running MPD ${K} times..."
-for i in $(seq 1 ${K}); do
+cd $NS3_PATH
+
+#echo "Running MPD ${K} times..."
+#for i in $(seq 1 ${K}); do
+i=1
+while true; do
+    if [ $i -gt $mrl ]; then
+        echo "Maximum MPD run limit achieved"
+        break;
+    fi
+
+    echo "Running #${i} execution of MPD..."
     ./waf --run "scratch/mpd-simulation.cc --flowFile=${SCRIPT_PATH}/$NS3TOPO --tracing=false --setRun=$RUN --staOrderSeed=$i" > ${SCRIPT_PATH}/proposal-results-N-${N}-a-${alpha}/mpd_result_r${RUN}_s${i}.txt 2>&1
+
+    if [ $i -gt 1 ]; then
+        cd $SCRIPT_PATH
+        OUTPUT=$(python3 conf-interv-checker.py -d ${SCRIPT_PATH}/proposal-results-N-${N}-a-${alpha}/ -p mpd -c $ci -r $RUN 2>&1)
+        echo $OUTPUT 
+        grep_output=$(echo $OUTPUT | grep "achieved confidence interval")
+        grep_return_code=$? 
+        if [ $grep_return_code -eq 0 ]; then
+            break
+        fi
+    fi
+
+    i=$((i+1))
+    cd $NS3_PATH
 done
 
 
