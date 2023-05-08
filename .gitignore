@@ -28,3 +28,15 @@ ns3_new_after_old_after_comparison/
 heuristic_comparison_bug_fixed/
 
 experiment-parallelism*
+
+all_results_heuristic/
+
+Results/
+
+proposal*/
+
+summary-*
+
+summary_*
+
+AFTER_NEW/executions
