@@ -517,21 +517,20 @@ void AssocCallback(std::string context, Mac48Address bssid){
     float rate = ((flowPacketSize * 8) / std::stod(interval)) / 1000000.0;
     std::cout << "Setting UDP flow: " << nodeIdSta << "->" << ip_addr << " - Rate:" << rate << " Mbps" << std::endl;
 
-  }
-
-  if (stas_list.size() == association_map.size()){
-    std::cout << Simulator::Now().GetSeconds() << " All STAs associated" << std::endl;
-    //(*udpClients).Stop(MicroSeconds(1));
-    //for (uint32_t i = 0; i < udpClients.GetN() ; i++) {
-    //  udpClients.Get(i).Stop(MicroSeconds(1));
-    //}
-    //for (std::list<ApplicationContainer>::iterator app_it = udpClients.begin(); app_it != udpClients.end(); app_it++) {
-    //  (*app_it).Stop(MicroSeconds(1));
-    //  std::cout << Simulator::Now().GetSeconds() << " Stopping App" << std::endl;
-    //}
-    //clientUDPApp.Stop(MicroSeconds(1));
-    //udpClients.Stop(Simulator::Now() + Seconds(1));
-    Simulator::Schedule(Seconds(5), &RestartUDPFlow);
+    if (stas_list.size() == association_map.size()){
+      std::cout << Simulator::Now().GetSeconds() << " All STAs associated" << std::endl;
+      //(*udpClients).Stop(MicroSeconds(1));
+      //for (uint32_t i = 0; i < udpClients.GetN() ; i++) {
+      //  udpClients.Get(i).Stop(MicroSeconds(1));
+      //}
+      //for (std::list<ApplicationContainer>::iterator app_it = udpClients.begin(); app_it != udpClients.end(); app_it++) {
+      //  (*app_it).Stop(MicroSeconds(1));
+      //  std::cout << Simulator::Now().GetSeconds() << " Stopping App" << std::endl;
+      //}
+      //clientUDPApp.Stop(MicroSeconds(1));
+      //udpClients.Stop(Simulator::Now() + Seconds(1));
+      Simulator::Schedule(Seconds(5), &RestartUDPFlow);
+    }
   }
 }
 
