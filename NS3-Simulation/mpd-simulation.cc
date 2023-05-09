@@ -439,7 +439,7 @@ void AssocCallback(std::string context, Mac48Address bssid){
       std::cout << Simulator::Now().GetSeconds() << " STA " << nodeIdSta << " REASSOCIATED to AP " << ap_node->GetId() << " (CH " << ap_ch << ")" << " - " << (int) association_map.size() << " of " << (int) stas_list.size() << std::endl;
     //} else {
     //  std::cout << Simulator::Now().GetSeconds() << " STA " << nodeIdSta << " CHANGED its association to AP " << ap_node->GetId() << " (CH " << ap_ch << ")" << " - " << (int) association_map.size() << " of " << (int) stas_list.size() << std::endl;
-    exit(-1);
+    //exit(-1);
     //}
   } else {
     if(association_map.count(nodeIdSta) && association_map.at(nodeIdSta) != (int) ap_node->GetId()){
@@ -1064,6 +1064,8 @@ void GenerateStationArrivalSchedule(NodeContainer wifiNodes, Time start_time) {
     Simulator::Schedule(start_time + (interval_between_arrivals * counter), &WifiPhy::ResumeFromOff, wifiPhy); 
     counter += 1;
   }
+  std::cout << "EXEC LIMIT IS:" << (start_time + (interval_between_arrivals * counter) + Seconds(30)).GetSeconds() << std::endl;
+  Simulator::Schedule(start_time + (interval_between_arrivals * counter) + Seconds(30), &RestartUDPFlow);
 }
 
 void GenerateTopology(int staNum, int apNum, int distance, int packetSizeBytes, std::string flowInterval, std::string generatedTopoFilePath){
