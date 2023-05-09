@@ -58,7 +58,9 @@ for file_name in files:
     with open(str(args.directory)+file_name) as file:
         lines = file.readlines()
         matched_lines = [line for line in lines if "Aggregated Throughput" in line]
-        
+        if (len(matched_lines) == 0):
+            print("WARNING: Did not find aggregated throughput result in file",file_name, "- Skipping")
+            continue
         agg_throughput_value = float(matched_lines[0][matched_lines[0].index("Aggregated Throughput:")+22:-1])
         #values_list.append(agg_throughput_value)
                 
