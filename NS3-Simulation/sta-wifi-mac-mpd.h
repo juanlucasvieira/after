@@ -163,6 +163,11 @@ public:
    */
   uint16_t GetAssociationId (void) const;
 
+  /**
+   * Disable Scanning and Reassociations.
+   */
+  void DisableScanning (void);
+
 private:
   /**
    * The current MAC state of the STA.
@@ -339,6 +344,7 @@ private:
   uint32_t m_scanChannelNumber;
   uint16_t m_maxChannelNumber;
   bool m_activeProbing;        ///< active probing
+  bool m_disableScanning; ///< Disable reassociations / scanning
   Time m_lastProbeSentTime;    ///< lastProbeSent time
   double total_mpd_decisions_time_us;
   std::vector<ApInfoMPD> m_candidateAps; ///< list of candidate APs to associate to

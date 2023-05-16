@@ -116,6 +116,7 @@ void
 StaWifiMacMPD::DoInitialize (void)
 {
   NS_LOG_FUNCTION (this);
+  m_disableScanning = false;
   StartScanning ();
 }
 
@@ -374,6 +375,9 @@ StaWifiMacMPD::TryToEnsureAssociated (void)
 void
 StaWifiMacMPD::ScanningSwitchChannel(void)
 {
+  if (m_disableScanning){
+    return;
+  }
   if ((m_phy->IsStateOff() || m_phy->IsStateCcaBusy())){ // Prohibited WifiPhy states
     m_probeRequestEvent = Simulator::Schedule (m_probeRequestTimeout,
                                             &StaWifiMacMPD::ScanningSwitchChannel,
@@ -409,6 +413,9 @@ void
 StaWifiMacMPD::StartScanning (void)
 {
   NS_LOG_FUNCTION (this);
+  if (m_disableScanning){
+    return;
+  }
   m_candidateAps.clear ();
   total_mpd_decisions_time_us = 0;
   if (m_probeRequestEvent.IsRunning ())
@@ -459,9 +466,14 @@ StaWifiMacMPD::ScanningTimeout (void)
   if (!m_candidateAps.empty ())
     {
       if ((m_phy->IsStateOff() || m_phy->IsStateCcaBusy())){ // Prohibited WifiPhy states
-        m_probeRequestEvent = Simulator::Schedule (m_probeRequestTimeout,
-                                            &StaWifiMacMPD::ScanningTimeout,
-                                            this);
+        if (m_disableScanning == false){
+          m_probeRequestEvent = Simulator::Schedule (m_probeRequestTimeout,
+                                              &StaWifiMacMPD::ScanningTimeout,
+                                              this);
+        }
+        return;
+      }
+      if (m_disableScanning){
         return;
       }
       ApInfoMPD bestAp = m_candidateAps.front();
@@ -505,7 +517,7 @@ StaWifiMacMPD::AssocRequestTimeout (void)
 void
 StaWifiMacMPD::MissedBeacons (void)
 {
-  if (IsAssociated()) {
+  if (IsAssociated() && m_disableScanning) {
     return; //Avoid reassociations when MPD choice was made!
   }
   NS_LOG_FUNCTION (this);
@@ -522,6 +534,11 @@ StaWifiMacMPD::MissedBeacons (void)
   NS_LOG_DEBUG ("beacon missed");
   SetState (UNASSOCIATED);
   TryToEnsureAssociated ();
+}
+
+void
+StaWifiMacMPD::DisableScanning (void) {
+  m_disableScanning = true;
 }
 
 void

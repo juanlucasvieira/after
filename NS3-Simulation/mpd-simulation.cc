@@ -32,6 +32,7 @@
 #include "ns3/wifi-mac-header.h"
 #include "ns3/wifi-net-device.h"
 #include "ns3/wifi-phy.h"
+#include "ns3/sta-wifi-mac-mpd.h"
 #include "ns3/regular-wifi-mac.h"
 #include "ns3/traffic-control-helper.h"
 #include "ns3/traffic-control-layer.h"
@@ -184,6 +185,13 @@ class FlowStats {
 };
 
 std::map<std::string, FlowStats> flowStats;
+
+Ptr<WifiMac> getWifiMacOfNode(Ptr<Node> n, int phy_index){
+  Ptr<NetDevice> device = n->GetDevice(phy_index);
+  Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
+  Ptr<WifiMac> wifiMac = wifiDevice->GetMac();
+  return wifiMac;
+}
 
 double calculateJainFairness(std::list<double> flow_results){
 	double throughputSum = 0;
@@ -390,7 +398,10 @@ std::map<std::string, uint64_t> flow2phase;
 
 double flow2PhaseDurationSeconds;
 
-void RestartUDPFlow(){
+bool assoc_disabled = false;
+
+void MeasureReceivedPacketsAndScheduleStop(){
+  std::cout << "MPD second phase start. Measuring received packets so far" << std::endl;
   for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
     Ptr<Node> serverNode = NodeList::GetNode(ap_it->id);
     for (uint32_t i = 0; i < serverNode->GetNApplications() ; i++) {
@@ -403,16 +414,26 @@ void RestartUDPFlow(){
         std::string server_id = idstream.str();
         //std::cout << portNum.Get() << std::endl;
         uint64_t totalPacketsThrough = udpServer->GetReceived();
-        std::cout << Simulator::Now().GetSeconds() << " " << server_id << " Packets Received So Far: " << (int) totalPacketsThrough << std::endl;
+        std::cout << "At: "<< Simulator::Now().GetSeconds() << "s - AP: " << 
+                      ap_it->id << " STA: " << (int) portNum.Get() - 1 << 
+                      " - Packets Received So Far: " << (int) totalPacketsThrough << std::endl;
         flow2phase.insert(std::make_pair(server_id, totalPacketsThrough));
       }
     }
   }
-
   Simulator::Stop (Seconds (flow2PhaseDurationSeconds));
-  //udpClients.Stop(Seconds(1 + flow2PhaseDurationSeconds));
-  //udpClients.Start(Seconds(1));
+}
 
+void DisableScanningForAllSTAs(){
+  assoc_disabled = true;
+  std::cout << "Disabling Scanning for all STAs to start 2nd phase" << std::endl;
+  for (std::list<Station>::iterator sta_it = stas_list.begin(); sta_it != stas_list.end(); sta_it++) {
+    Ptr<Node> staNode = NodeList::GetNode(sta_it->id);
+    Ptr<WifiMac> wifiMac = getWifiMacOfNode(staNode, 0);
+    Ptr<StaWifiMacMPD> wifiMacMPD = DynamicCast<StaWifiMacMPD> (wifiMac);
+    wifiMacMPD->DisableScanning();
+  }
+  Simulator::Schedule(Seconds(10), &MeasureReceivedPacketsAndScheduleStop);
 }
 
 void AssocCallback(std::string context, Mac48Address bssid){
@@ -444,7 +465,10 @@ void AssocCallback(std::string context, Mac48Address bssid){
   } else {
     if(association_map.count(nodeIdSta) && association_map.at(nodeIdSta) != (int) ap_node->GetId()){
       std::cout << Simulator::Now().GetSeconds() << " STA " << nodeIdSta << " CHANGED ASSOCIATION to AP " << ap_node->GetId() << " (CH " << ap_ch << ")" << " - " << (int) association_map.size() << " of " << (int) stas_list.size() << std::endl;
-      exit(-1);
+      if (assoc_disabled){
+        std::cout << "STA changed association during throughput measurement phase!" << std::endl;
+        exit(-1);
+      }
     } else {
       association_map.insert(std::make_pair(nodeIdSta, ap_node->GetId()));
       //std::cout << "STA " << nodeIdSta << " associated to AP " << ap_node->GetId() << std::endl;
@@ -517,8 +541,8 @@ void AssocCallback(std::string context, Mac48Address bssid){
     float rate = ((flowPacketSize * 8) / std::stod(interval)) / 1000000.0;
     std::cout << "Setting UDP flow: " << nodeIdSta << "->" << ip_addr << " - Rate:" << rate << " Mbps" << std::endl;
 
-    if (stas_list.size() == association_map.size()){
-      std::cout << Simulator::Now().GetSeconds() << " All STAs associated" << std::endl;
+    //if (stas_list.size() == association_map.size()){
+    //  std::cout << Simulator::Now().GetSeconds() << " All STAs associated" << std::endl;
       //(*udpClients).Stop(MicroSeconds(1));
       //for (uint32_t i = 0; i < udpClients.GetN() ; i++) {
       //  udpClients.Get(i).Stop(MicroSeconds(1));
@@ -529,8 +553,8 @@ void AssocCallback(std::string context, Mac48Address bssid){
       //}
       //clientUDPApp.Stop(MicroSeconds(1));
       //udpClients.Stop(Simulator::Now() + Seconds(1));
-      Simulator::Schedule(Seconds(5), &RestartUDPFlow);
-    }
+    //  Simulator::Schedule(Seconds(5), &DisableScanningAndMeasureReceivedPackets);
+    //}
   }
 }
 
@@ -700,13 +724,6 @@ void EnablePhyStateTracing () {
 
 void DisablePhyStateTracing () {
   Config::Disconnect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Phy/State/State",MakeCallback (&PhyStateChange));
-}
-
-Ptr<WifiMac> getWifiMacOfNode(Ptr<Node> n, int phy_index){
-  Ptr<NetDevice> device = n->GetDevice(phy_index);
-  Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
-  Ptr<WifiMac> wifiMac = wifiDevice->GetMac();
-  return wifiMac;
 }
 
 Ptr<WifiPhy> getWifiPhyOfNode(Ptr<Node> n, int phy_index){
@@ -992,9 +1009,9 @@ int ParseTopologyFile (std::string filename){
                   std::cerr << "Error: Destination must be an access point!- Line: " << line << std::endl;
                   exit(1);
                 }
-                Flow f (origin, dest, pckt_size, interval);
+                Flow f (origin, -1, pckt_size, interval);
                 flows_list.push_back(f);
-                std::cout << "Flow - Source:" << origin << " Destination:" << dest << " Pct Size:" << pckt_size << " Interval:" << interval << std::endl;
+                std::cout << "Flow - Source:" << origin << " Destination:" << -1 << " Pct Size:" << pckt_size << " Interval:" << interval << std::endl;
           } else {
             std::cerr << "Expected flow configuration! <src> <dst> <packet_size> <packet_interval> - Line: " << line << std::endl;
             exit(-1);
@@ -1063,8 +1080,8 @@ void GenerateStationArrivalSchedule(NodeContainer wifiNodes, Time start_time) {
     Simulator::Schedule(start_time + (interval_between_arrivals * counter), &WifiPhy::ResumeFromOff, wifiPhy); 
     counter += 1;
   }
-  std::cout << "EXEC LIMIT IS:" << (start_time + (interval_between_arrivals * counter) + Seconds(30)).GetSeconds() << std::endl;
-  Simulator::Schedule(start_time + (interval_between_arrivals * counter) + Seconds(30), &RestartUDPFlow);
+  std::cout << "Scanning will be disabled at" << (start_time + (interval_between_arrivals * counter) + Seconds(10)).GetSeconds() << std::endl;
+  Simulator::Schedule(start_time + (interval_between_arrivals * counter) + Seconds(10), &DisableScanningForAllSTAs);
 }
 
 void GenerateTopology(int staNum, int apNum, int distance, int packetSizeBytes, std::string flowInterval, std::string generatedTopoFilePath){
@@ -1511,22 +1528,27 @@ std::list<double> simulateTopology(int nodeNumber, double distance, WifiStandard
     //std::cout << fit->originIndex << std::endl;
     //std::cout << fit->destIndex << std::endl;
     //std::cout << fit->flowPacketSize << std::endl;
-    Ptr<Node> serverNode = wifiNodes.Get(fit->destIndex);
-    for (uint32_t j = 0; j < serverNode->GetNApplications() ; j++) {
-      Ptr<UdpServer> udpServer = DynamicCast<UdpServer> (serverNode->GetApplication(j));
-      if(udpServer){
-        UintegerValue portNum;
-        udpServer->GetAttribute("Port", portNum);
-        if((int) portNum.Get() == fit->originIndex + 1){
-          std::stringstream idstream;
-          idstream << fit->destIndex << "-" << fit->originIndex + 1;
-          std::string id = idstream.str();
-          //std::cout << portNum.Get() << std::endl;
-          uint64_t totalPacketsThrough = udpServer->GetReceived() - flow2phase.at(id);
-          //uint32_t totalPacketsLosts = udpServer->GetLost ();
-          double throughput = totalPacketsThrough * fit->flowPacketSize * 8 / (simulationTime * 1000000.0); //Mbit/s
-          results.push_back(throughput);
-          std::cout << infraNodesInterfaces.GetAddress(fit->originIndex) << " -> " << infraNodesInterfaces.GetAddress(fit->destIndex) << ":" << (int) portNum.Get() << " Throughput: " << throughput << " Mbit/s (" << totalPacketsThrough  << " Pckts Delivered ("<< udpServer->GetReceived() << " - " << (int) flow2phase.at(id) << ")" << std::endl;
+    if (fit->destIndex < 0){
+      results.push_back(0);
+      std::cout << infraNodesInterfaces.GetAddress(fit->originIndex) << " -> " << "UNASSOCIATED" << " Throughput: " << 0 << " Mbit/s (" << 0  << " Pckts Delivered ("<< 0 << " - " << 0 << ")" << std::endl;  
+    } else {
+      Ptr<Node> serverNode = wifiNodes.Get(fit->destIndex);
+      for (uint32_t j = 0; j < serverNode->GetNApplications() ; j++) {
+        Ptr<UdpServer> udpServer = DynamicCast<UdpServer> (serverNode->GetApplication(j));
+        if(udpServer){
+          UintegerValue portNum;
+          udpServer->GetAttribute("Port", portNum);
+          if((int) portNum.Get() == fit->originIndex + 1){
+            std::stringstream idstream;
+            idstream << fit->destIndex << "-" << fit->originIndex + 1;
+            std::string id = idstream.str();
+            //std::cout << portNum.Get() << std::endl;
+            uint64_t totalPacketsThrough = udpServer->GetReceived() - flow2phase.at(id);
+            //uint32_t totalPacketsLosts = udpServer->GetLost ();
+            double throughput = totalPacketsThrough * fit->flowPacketSize * 8 / (simulationTime * 1000000.0); //Mbit/s
+            results.push_back(throughput);
+            std::cout << infraNodesInterfaces.GetAddress(fit->originIndex) << " -> " << infraNodesInterfaces.GetAddress(fit->destIndex) << ":" << (int) portNum.Get() << " Throughput: " << throughput << " Mbit/s (" << totalPacketsThrough  << " Pckts Delivered ("<< udpServer->GetReceived() << " - " << (int) flow2phase.at(id) << ")" << std::endl;
+          }
         }
       }
     }
