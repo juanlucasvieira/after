@@ -507,6 +507,19 @@ void AssocCallback(std::string context, Mac48Address bssid){
     //flows_list.erase(f);
     //flows_list.push_back(newF);
 
+    //bool server_for_sta_found = false;
+    for (uint32_t j = 0; j < ap_node->GetNApplications() ; j++) {
+        Ptr<UdpServer> udpServer = DynamicCast<UdpServer> (ap_node->GetApplication(j));
+        if(udpServer){
+          UintegerValue portNum;
+          udpServer->GetAttribute("Port", portNum);
+          if((int) portNum.Get() == nodeIdSta + 1){
+            std::cout << "Flow already set between STA " << nodeIdSta << " and AP " << ap_node->GetId() << ". Skipping flow creation/start..."<< std::endl;
+            return;
+          }
+        }
+      }
+
     UdpServerHelper server (nodeIdSta + 1);
     ApplicationContainer serverUDPApp = server.Install(ap_node);
 
