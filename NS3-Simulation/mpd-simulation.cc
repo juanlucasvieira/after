@@ -433,7 +433,7 @@ void DisableScanningForAllSTAs(){
     Ptr<StaWifiMacMPD> wifiMacMPD = DynamicCast<StaWifiMacMPD> (wifiMac);
     wifiMacMPD->DisableScanning();
   }
-  Simulator::Schedule(Seconds(10), &MeasureReceivedPacketsAndScheduleStop);
+  Simulator::Schedule(Seconds(5), &MeasureReceivedPacketsAndScheduleStop);
 }
 
 void AssocCallback(std::string context, Mac48Address bssid){
@@ -464,11 +464,12 @@ void AssocCallback(std::string context, Mac48Address bssid){
     //}
   } else {
     if(association_map.count(nodeIdSta) && association_map.at(nodeIdSta) != (int) ap_node->GetId()){
-      std::cout << Simulator::Now().GetSeconds() << " STA " << nodeIdSta << " CHANGED ASSOCIATION to AP " << ap_node->GetId() << " (CH " << ap_ch << ")" << " - " << (int) association_map.size() << " of " << (int) stas_list.size() << std::endl;
+      std::cout << Simulator::Now().GetSeconds() << " STA " << nodeIdSta << " CHANGED ASSOCIATION FROM "<< association_map.at(nodeIdSta)<<" to AP " << ap_node->GetId() << " (CH " << ap_ch << ")" << " - " << (int) association_map.size() << " of " << (int) stas_list.size() << std::endl;
       if (assoc_disabled){
         std::cout << "STA changed association during throughput measurement phase!" << std::endl;
         exit(-1);
       }
+      association_map.at(nodeIdSta) = ap_node->GetId();
     } else {
       association_map.insert(std::make_pair(nodeIdSta, ap_node->GetId()));
       //std::cout << "STA " << nodeIdSta << " associated to AP " << ap_node->GetId() << std::endl;
@@ -1081,7 +1082,7 @@ void GenerateStationArrivalSchedule(NodeContainer wifiNodes, Time start_time) {
     counter += 1;
   }
   std::cout << "Scanning will be disabled at" << (start_time + (interval_between_arrivals * counter) + Seconds(10)).GetSeconds() << std::endl;
-  Simulator::Schedule(start_time + (interval_between_arrivals * counter) + Seconds(10), &DisableScanningForAllSTAs);
+  Simulator::Schedule(start_time + (interval_between_arrivals * counter) + Seconds(5), &DisableScanningForAllSTAs);
 }
 
 void GenerateTopology(int staNum, int apNum, int distance, int packetSizeBytes, std::string flowInterval, std::string generatedTopoFilePath){
