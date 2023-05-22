@@ -401,6 +401,7 @@ double flow2PhaseDurationSeconds;
 bool assoc_disabled = false;
 
 void MeasureReceivedPacketsAndScheduleStop(){
+  assoc_disabled = true;
   std::cout << "MPD second phase start. Measuring received packets so far" << std::endl;
   for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
     Ptr<Node> serverNode = NodeList::GetNode(ap_it->id);
@@ -425,7 +426,6 @@ void MeasureReceivedPacketsAndScheduleStop(){
 }
 
 void DisableScanningForAllSTAs(){
-  assoc_disabled = true;
   std::cout << "Disabling Scanning for all STAs to start 2nd phase" << std::endl;
   for (std::list<Station>::iterator sta_it = stas_list.begin(); sta_it != stas_list.end(); sta_it++) {
     Ptr<Node> staNode = NodeList::GetNode(sta_it->id);
