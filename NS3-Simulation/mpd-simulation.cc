@@ -1557,11 +1557,17 @@ std::list<double> simulateTopology(int nodeNumber, double distance, WifiStandard
             idstream << fit->destIndex << "-" << fit->originIndex + 1;
             std::string id = idstream.str();
             //std::cout << portNum.Get() << std::endl;
-            uint64_t totalPacketsThrough = udpServer->GetReceived() - flow2phase.at(id);
+            uint64_t packets_to_subtract;
+            if(flow2phase.count(id)){
+              packets_to_subtract = flow2phase.at(id);
+            } else {
+              packets_to_subtract = 0;
+            }
+            uint64_t totalPacketsThrough = udpServer->GetReceived() - packets_to_subtract;
             //uint32_t totalPacketsLosts = udpServer->GetLost ();
             double throughput = totalPacketsThrough * fit->flowPacketSize * 8 / (simulationTime * 1000000.0); //Mbit/s
             results.push_back(throughput);
-            std::cout << infraNodesInterfaces.GetAddress(fit->originIndex) << " -> " << infraNodesInterfaces.GetAddress(fit->destIndex) << ":" << (int) portNum.Get() << " Throughput: " << throughput << " Mbit/s (" << totalPacketsThrough  << " Pckts Delivered ("<< udpServer->GetReceived() << " - " << (int) flow2phase.at(id) << ")" << std::endl;
+            std::cout << infraNodesInterfaces.GetAddress(fit->originIndex) << " -> " << infraNodesInterfaces.GetAddress(fit->destIndex) << ":" << (int) portNum.Get() << " Throughput: " << throughput << " Mbit/s (" << totalPacketsThrough  << " Pckts Delivered ("<< udpServer->GetReceived() << " - " << (int) packets_to_subtract << ")" << std::endl;
           }
         }
       }
