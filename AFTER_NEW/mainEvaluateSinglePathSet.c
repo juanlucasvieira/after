@@ -774,7 +774,7 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 			int previousBestAp = bestAp;
 			int oldCH = bestApCh;
 			for (int k = 0; k < arrayLength(apArray); k++) {
-				if ((double)(clock() - begin) / CLOCKS_PER_SEC > timeLimitInSeconds){
+				if (timeLimitInSeconds >= 0 && (double)(clock() - begin) / CLOCKS_PER_SEC > timeLimitInSeconds){
 					break;
 				}
 				if (hasChanged == 0 && selected_sta_index == best_last_sta_index && k == best_last_ap_index){
@@ -1300,7 +1300,7 @@ int main(int argc, char ** argv) {
 	t_array * linksArray;
 	t_list * allCombinations;
 
-	float maxTimeForLS;
+	float maxTimeForLS = -1;
 
 	char * topoFileName;
 	int topoFileSet = 0;
@@ -1677,7 +1677,10 @@ fflush(stdout);
 	printf("Running Greedy Random Heuristic...\n");
 	//clock_t begin = clock();
 
-	float lsTimeLimit = maxTimeForLS / (float) N;
+	float lsTimeLimit = -1;
+	if (maxTimeForLS >= 0){
+		lsTimeLimit = maxTimeForLS / (float) N;
+	}
 	if(!timeLimitedGRHExpHeuristic){
 		for (int r = 0; r < N; r++) {
 			t_sgraph * sGraph = sGraphNew(staArray);
