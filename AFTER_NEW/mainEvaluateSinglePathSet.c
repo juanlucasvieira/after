@@ -730,7 +730,7 @@ void runSplitSimulationForAllStations(float * result, t_graph * topoGraph, t_sgr
 	runSplitSimulationForGivenStations(result, topoGraph, sgraph, combination, changed_associations, packetSizes, txDurations, flowTimes, 0, verbose);
 }
 
-void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float * currentResult, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int avoidZeroProbLink, int forceAfterUse){
+void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float * currentResult, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int avoidZeroProbLink, int forceAfterUse, float timeLimitInSeconds){
 	
 	clock_t begin = clock();
 	int ls_iterations = 0;
@@ -767,6 +767,9 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 			int previousBestAp = bestAp;
 			int oldCH = bestApCh;
 			for (int k = 0; k < arrayLength(apArray); k++) {
+				if ((double)(clock() - begin) / CLOCKS_PER_SEC > timeLimitInSeconds){
+					break;
+				}
 				if (hasChanged == 0 && selected_sta_index == best_last_sta_index && k == best_last_ap_index){
 					break;
 				}
@@ -847,7 +850,7 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 	printf("Time Local Search: %lf (%d iterations - best found in %d-th iteration)\n", (double)(clock() - begin) / CLOCKS_PER_SEC, ls_iterations, best_found_in_iteration);
 }
 
-double * alternativeGreedyRandomizedHeuristicLocalSearchComparison(float * withLocalSearchResult, float * noLocalSearchResult, t_array * combination, t_array * lSCombination, float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose, int enableLocalSearch, int avoidZeroProbLink){
+double * alternativeGreedyRandomizedHeuristicLocalSearchComparison(float * withLocalSearchResult, float * noLocalSearchResult, t_array * combination, t_array * lSCombination, float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose, int enableLocalSearch, int avoidZeroProbLink, float lsTimeLimit){
 	
 	double * executionTimes;
 	MALLOC(executionTimes, 2 * sizeof(double));
@@ -953,7 +956,7 @@ double * alternativeGreedyRandomizedHeuristicLocalSearchComparison(float * withL
 
 	if(enableLocalSearch){
 		begin = clock();
-		localSearch(staArray, apArray, sgraph, withLocalSearchResult, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, avoidZeroProbLink, 0);
+		localSearch(staArray, apArray, sgraph, withLocalSearchResult, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, avoidZeroProbLink, 0, lsTimeLimit);
 	
 		for (int j = 0; j < arrayLength(staArray); j++) {
 			t_array * association = arrayNew(3);
@@ -973,7 +976,7 @@ double * alternativeGreedyRandomizedHeuristicLocalSearchComparison(float * withL
 	return executionTimes;
 }
 
-double greedyRandomizedHeuristic(float * simulationResult, float * expectedResult, t_array * combination, float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose, int enableAfter, int enableLocalSearch, int avoidZeroProbLink, int forceAfterUse){
+double greedyRandomizedHeuristic(float * simulationResult, float * expectedResult, t_array * combination, float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose, int enableAfter, int enableLocalSearch, int avoidZeroProbLink, int forceAfterUse, float lsTimeLimit){
 	//clock_t begin2 = clock();
 	
 	t_list * unallocated_stas = listNew(); // S set
@@ -1096,7 +1099,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 	}
 
 	if(enableLocalSearch){
-		localSearch(staArray, apArray, sgraph, expectedResult, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, avoidZeroProbLink, forceAfterUse);
+		localSearch(staArray, apArray, sgraph, expectedResult, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, avoidZeroProbLink, forceAfterUse, lsTimeLimit);
 	}
 
 	
@@ -1271,6 +1274,8 @@ int main(int argc, char ** argv) {
 	t_array * linksArray;
 	t_list * allCombinations;
 
+	float maxTimeForLS;
+
 	char * topoFileName;
 	int topoFileSet = 0;
 
@@ -1329,6 +1334,14 @@ int main(int argc, char ** argv) {
             } else if (argv[token_index][1] == 'l' && argv[token_index][2] == 's' && argv[token_index][3] == 'c') {
                 timeLimitedGRHExpHeuristic = 1;
 				timeLimitedLSC = 1;
+            } else if (argv[token_index][1] == 'l' && argv[token_index][2] == 's' && argv[token_index][3] == 'm' && argv[token_index][4] == 't') {
+                token_index++;
+				float floatvar = -1;
+				if (token_index < argc && sscanf (argv[token_index], "%f", &floatvar) != 1) {
+    				fprintf(stderr, "Max total time for local search must be a float, positive number (seconds)! Invalid parameter: %s\n",argv[token_index]);
+					exit(-1);
+				}
+				maxTimeForLS = floatvar;
             } else if (argv[token_index][1] == 'l' && argv[token_index][2] == 's') {
                 enableLocalSearch = 1;
             } else if (argv[token_index][1] == 'a') {
@@ -1637,15 +1650,17 @@ fflush(stdout);
 	//float grh_exp_comparison_w_sim = 0;
 	printf("Running Greedy Random Heuristic...\n");
 	//clock_t begin = clock();
+
+	float lsTimeLimit = maxTimeForLS / (float) N;
 	if(!timeLimitedGRHExpHeuristic){
 		for (int r = 0; r < N; r++) {
 			t_sgraph * sGraph = sGraphNew(staArray);
 
 			clock_t begin = clock();
-			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < grh_sim_N_limit ? enableAfter:0, enableLocalSearch, avoidZeroProbLink, forceAfter);
+			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < grh_sim_N_limit ? enableAfter:0, enableLocalSearch, avoidZeroProbLink, forceAfter, lsTimeLimit);
 			clock_t end = clock();
 			double total_time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
-
+			
 			//float grh_exp = getAggregatedResult(greedyRandomExpResult, arrayLength(comb));
 			
 			//printf("Result GRH-EXP: %f | ", grh_exp);
@@ -1691,7 +1706,7 @@ fflush(stdout);
 			t_sgraph * sGraph = sGraphNew(staArray);
 
 			clock_t begin = clock();
-			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < N ? enableAfter:0, enableLocalSearch, avoidZeroProbLink, forceAfter);
+			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < N ? enableAfter:0, enableLocalSearch, avoidZeroProbLink, forceAfter, lsTimeLimit);
 			clock_t end = clock();
 			double total_time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
 
@@ -1731,7 +1746,7 @@ fflush(stdout);
 		enableLocalSearch = 1;
 		while(time_spent_no_ls <= time_spent_w_ls) {
 			t_sgraph * sGraph = sGraphNew(staArray);
-			double * times = alternativeGreedyRandomizedHeuristicLocalSearchComparison(withLocalSearchResult, noLocalSearchResult, noLSCombination, lSCombination, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < N ? enableLocalSearch:0, avoidZeroProbLink);
+			double * times = alternativeGreedyRandomizedHeuristicLocalSearchComparison(withLocalSearchResult, noLocalSearchResult, noLSCombination, lSCombination, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < N ? enableLocalSearch:0, avoidZeroProbLink, lsTimeLimit);
 
 			if(r < N){
 				time_spent_w_ls += times[1];
