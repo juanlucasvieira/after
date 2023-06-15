@@ -54,6 +54,30 @@ t_sgraph * sGraphNew(t_array * staArray) {
 	return(graph);
 }
 
+long getSGraphUID(t_sgraph * graph, int apArraySize){
+	long h = 4294967291;
+	unsigned long sum = graph->associationVector[0] + 3;
+	int base = (apArraySize + 3);
+	for (int f = 0; f < graph->numberOfNodes; f++) {
+		sum = sum * base + (graph->associationVector[f] + 3);
+	}
+	return sum % h;
+}
+
+long getAssocUIDIfChanged(t_sgraph * graph, int apArraySize, int staId, int apId){
+	long h = 39887;
+	unsigned long sum = graph->associationVector[0] + 3;
+	int base = (apArraySize + 3);
+	for (int f = 0; f < graph->numberOfNodes; f++) {
+		if (f == staId){
+			sum = sum * base + (apId + 3);
+		} else {
+			sum = sum * base + (graph->associationVector[f] + 3);
+		}
+	}
+	return sum % h;
+}
+
 void sGraphAddLink(t_sgraph * graph, int sta_src, int sta_dst) {
 
 	listAdd(graph->neighborhood[sta_src], (void *) (long) (sta_dst + 1));
@@ -228,6 +252,13 @@ float calculateSuccessProbability(t_graph * topoGraph, t_sgraph * graph, int nod
 	return (float) chunkSuccessRate;
 }
 
+float calculateSuccessProbabilityNoInterference(t_graph * topoGraph, t_sgraph * graph, int node_index){
+	int nid = (long) arrayGet(graph->staArray, node_index);
+	int ap = graph->associationVector[node_index];
+	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, NOISE, CHUNKSIZE, nid, ap);
+	return (float) chunkSuccessRate;
+}
+
 double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_array * state, t_link_params *** linksParams){
 	double total = 1;
 	//total *= getNodeTransmissionProbability(graph, node_index, linksParams);
@@ -248,6 +279,7 @@ double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_arra
 				int neighborIndex = neighbor - 1;
 				int neighborId = (long) arrayGet(graph->staArray, neighborIndex);
 				if ((long) arrayGet(state, neighborId) < 0) {
+				//if ((long) arrayGet(state, neighborId) <= 0 && isNeighborsById(graph, (long) arrayGet(graph->staArray, node_index), neighborId) == 0){
 					//printf("neighborsSum <- P(%d) [%f]\n",neighborId, getNodeTransmissionProbability(graph, neighborIndex, linksParams));
 					
 					
@@ -459,6 +491,17 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 	float weightedProbability = 0;
 	float weightsSum = 0;
 	int staId = (long) arrayGet(graph->staArray, sta_index);
+
+
+
+	float success_prob_without_interference = calculateSuccessProbabilityNoInterference(topoGraph, graph, sta_index);
+	//printf("SuccProbNoInterference=%f\n", success_prob_without_interference);
+	if (success_prob_without_interference < 0.01){
+		//printf("IS ZERO!\n");
+		return 0.0;
+	}
+
+
 	int interferingNodesNumber = listLength(graph->interferingNodes[sta_index]);
 	//printf("Calculate Probability of node %d\n", staId);
 	//printf("Node %d has %d interfering nodes\n", staId, interferingNodesNumber);
@@ -475,8 +518,7 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 	}
 	//printf("]\n");
 	//int i = interferingNodesNumber - 1;
-	t_array * state = arrayNew(graph->numberOfNodes);
-	arrayClear(state);
+
 
 	//printf("Marked: [");
 	//for (int i = 0 ; i < arrayLength(marked_clusters);i++){
@@ -488,6 +530,8 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 	generateTransmissionCombinations(graph, transmissionControl, 1, validCombinations);
 
 	//printf("Valid combinations: %d\n",listLength(validCombinations));
+	t_array * state = arrayNew(graph->numberOfNodes);
+	arrayClear(state);
 
 	t_array * combination;
 	for (combination = listBegin(validCombinations); combination; combination = listNext(validCombinations)){
@@ -696,6 +740,7 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 	if (graph->airtimeSum[sta_index] >= 0) {
 		//float p = calculateProbability(topoGraph, graph, sta_index, linksParams);
 		double p = getNodeAvgProbability(topoGraph, graph, sta_index, linksParams);
+		//printf("Prob=%f\n",p);
 		if(p < 0 || p > 1){
 			printf("Error: probability out of range [0,1]");
 			exit(1);
@@ -717,6 +762,58 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 		return expThroughput;
 	}
 	return 0;
+}
+
+float sGraphGetSTABestCaseExpectedThroughputGivenAP(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, int ap_id, int channel, t_link_params *** linksParams){
+	//float p = calculateProbability(topoGraph, graph, sta_index, linksParams);
+	int sta_id = (long) arrayGet(graph->staArray, sta_index);
+	int ap = ap_id;
+	double noisePlusInterference = dbmToW(NOISE);
+	double noisePlusInterferenceIndBm = wToDBm(noisePlusInterference);
+	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, noisePlusInterferenceIndBm, packetSize, sta_id, ap);
+	double p = chunkSuccessRate;
+	//p = getNodeAvgProbability(topoGraph, graph, sta_index, linksParams);
+	//printf("UpperProb=%f\n",p);
+	if(p < 0 || p > 1){
+		printf("Error: probability out of range [0,1]");
+		exit(1);
+	} 
+
+	double p_accumulated = p;
+	int numberOfTransmissions = 1;
+	for (numberOfTransmissions = 1; numberOfTransmissions <= MAX_RETRIES; numberOfTransmissions++){
+		if (p_accumulated > 0.5){
+			break;
+		} else {
+			p_accumulated = p_accumulated + (1 - p_accumulated) * p;
+		}
+	}
+
+	/*t_list * neighbors = listNew();
+	for (int sta2 = 0; sta2 < graph->numberOfNodes; sta2++) {
+		if(sta2 != sta_index && channel == graph->channelVector[sta2] && graph->channelVector[sta2] >= 0){ //If channels are different, no need to check
+			int ap1 = ap;
+			int ap2 = graph->associationVector[sta2];
+			if(ap2 >= 0){
+				int sta2Id = (long) arrayGet(graph->staArray,sta2);
+				if(checkConflict(topoGraph, sta_id, ap1, sta2Id, ap2, graph->conflictThreshold)){
+					listAdd(neighbors, (void *) (long) (sta2 + 1)); //Adds STA Index + 1 to avoid conflicting with zero pointer.
+				}
+			}
+		}
+	}
+	*/
+	
+	double airtimesSum = 0;
+	//for (int neighbor = (long) listBegin(neighbors); neighbor; neighbor = (long) listNext(neighbors)) {
+	//	int neighborIndex = neighbor - 1;
+	//	airtimesSum += linksParams[(long) arrayGet(graph->staArray,neighborIndex)][graph->associationVector[neighborIndex]]->airtime;
+	//}
+	airtimesSum = airtimesSum + linksParams[sta_id][ap]->airtime;
+	double airtimeSum = airtimesSum * S_GRAPH_MULTIPLIER;
+	float expThroughput =  (packetSize * p_accumulated) / (airtimeSum * numberOfTransmissions);
+	//printf("%d -> %d - ExpT: %f\n", staId, ap, expThroughput);
+	return expThroughput;
 }
 
 float sGraphGetSTAExpectedThroughput(t_sgraph * graph, int sta_index, t_link_params *** linksParams){
@@ -783,6 +880,14 @@ void sGraphPrint(t_sgraph * graph) {
 			int neighborId = (long) arrayGet(graph->staArray, neighborIndex);
 			printf(" %d,", neighborId);
 		}
+		printf("\n");
+	}
+}
+
+void sGraphPrintAssociations(t_sgraph * graph) {
+	printf("Associations:\n");
+	for (int i = 0; i < graph->numberOfNodes; i++) {
+		printf("%d -> %d (CH %d)", i, graph->associationVector[i], graph->channelVector[i]);
 		printf("\n");
 	}
 }

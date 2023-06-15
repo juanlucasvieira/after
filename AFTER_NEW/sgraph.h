@@ -66,6 +66,10 @@ int sGraphSize(t_sgraph * graph);
 t_weight sGraphGetCost(t_sgraph * graph, int src, int dst);
 void sGraphFree(t_sgraph * graph);
 void sGraphPrint(t_sgraph * graph);
+void sGraphPrintAssociations(t_sgraph * graph);
+long getSGraphUID(t_sgraph * graph, int apArraySize);
+long getAssocUIDIfChanged(t_sgraph * graph, int apArraySize, int staId, int apId);
+float sGraphGetSTABestCaseExpectedThroughputGivenAP(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, int ap_id, int channel, t_link_params *** linksParams);
 
 #endif
 

@@ -291,6 +291,12 @@ float getExpectedThroughputLimitedByGenerationRate(int flow, t_array * packetSiz
 	return (genRate < expectedResult) ? genRate : expectedResult; //Use Generation Rate if Maximum Achievable Throughput is above Generation
 }
 
+float getBestExpectedThroughputLimitedByGenerationRateGivenAP(int flow, t_array * packetSizes, t_array * txDurations, int ap_id, int channel, t_array * flowTimes, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters){
+	float expectedResult = sGraphGetSTABestCaseExpectedThroughputGivenAP(topoGraph, sgraph, (long) arrayGet(packetSizes, flow), flow, ap_id, channel, linksParameters);
+	float genRate = getGenerationRate(flow,packetSizes,txDurations,flowTimes);
+	return (genRate < expectedResult) ? genRate : expectedResult; //Use Generation Rate if Maximum Achievable Throughput is above Generation
+}
+
 double getAttemptsTotalAirTime(t_graph * graph, t_array * link, int txDuration, int packetSize){
 	int src = (long) arrayGet(link, 0);
 	int dst = (long) arrayGet(link, 1);
@@ -764,6 +770,7 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 			if (forceAfterUse) memcpy(bestResultInSta, currentResult, numberOfStas * sizeof(float));
 			int bestAp = sGraphGetCurrentAssociation(sGraph, selected_sta_index);
 			int bestApCh = sGraphGetCurrentChannel(sGraph, selected_sta_index);
+			float currSTAThroughput = getExpectedThroughputLimitedByGenerationRate(selected_sta_id, packetSizes, txDurations, flowTimes, sGraph, topoGraph, linksParameters);
 			int previousBestAp = bestAp;
 			int oldCH = bestApCh;
 			for (int k = 0; k < arrayLength(apArray); k++) {
@@ -781,7 +788,21 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 					if(linksParameters[selected_sta_id][ap_id]->zvalue < 0){
 						calculateLinkParameters(topoGraph, selected_sta_id, ap_id, (long) arrayGet(packetSizes, selected_sta_index), (long) arrayGet(txDurations, selected_sta_index), linksParameters);
 					}
+					//printf("Z value: %f", linksParameters[selected_sta_id][ap_id]->zvalue);
 
+					//if (linksParameters[selected_sta_id][ap_id]->zvalue * 2 < linksParameters[selected_sta_id][bestAp]->zvalue){
+					//	continue;
+					//}
+
+					float exp_t_without_interference = getBestExpectedThroughputLimitedByGenerationRateGivenAP(selected_sta_index, packetSizes, txDurations, ap_id, ch_num, flowTimes, sGraph, topoGraph, linksParameters);
+					if (currSTAThroughput > exp_t_without_interference){
+						continue;
+					}
+
+					//float fTest = getBestExpectedThroughputLimitedByGenerationRateGivenAP(selected_sta_id, packetSizes, txDurations, ap_id, ch_num, flowTimes, sGraph, topoGraph, linksParameters);
+					//printf("Value=%f UpperLimit=%f\n", flowThroughput, fTest);
+
+					//if((!avoidZeroProbLink) || linksParameters[selected_sta_id][ap_id]->zvalue >= 8000){
 					if((!avoidZeroProbLink) || linksParameters[selected_sta_id][ap_id]->zvalue >= 1){ // Skip if link has a delivery probability of almost zero!
 						sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, ap_id, ch_num, linksParameters);
 						float aggThroughput = 0;
@@ -799,10 +820,15 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 							for (int f = 0; f < numberOfStas; f++) {
 								//aggThroughput += sGraphGetSTAExpectedThroughput(sGraph, f, linksParameters);
 								float flowThroughput = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sGraph, topoGraph, linksParameters);
+								//float fTest = getBestExpectedThroughputLimitedByGenerationRateGivenAP(f, packetSizes, txDurations, ap_id, ch_num, flowTimes, sGraph, topoGraph, linksParameters);
+								//printf("Value=%f UpperLimit=%f\n", flowThroughput, fTest);
 								//postChangeResults[f] = flowThroughput;
 								aggThroughput += flowThroughput;
 							}
 						}
+						//sGraphPrintAssociations(sGraph);
+						//sgraph_hash_storage[getSGraphUID(sGraph, arrayLength(apArray))] = aggThroughput;
+						//printf("SGRAPH UID=%ld AGG=%f, AGG2=%f, STA=%d, AP=%d\n", getSGraphUID(sGraph, arrayLength(apArray)), aggThroughput, aggThrTest, selected_sta_id, k);
 						if(aggThroughput > bestThroughput){
 							//if (postChangeResults[selected_sta_id] < 0.1 && initialResults[selected_sta_id] > postChangeResults[selected_sta_id]) {
 							//	printf("Avoiding Zero Throughput for STA:%d AP:%d -> %d | %f -> %f\n", selected_sta_id, bestAp, ap_id, initialResults[selected_sta_id], postChangeResults[selected_sta_id]);
