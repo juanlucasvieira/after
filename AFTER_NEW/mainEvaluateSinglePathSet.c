@@ -732,7 +732,9 @@ void runSplitSimulationForAllStations(float * result, t_graph * topoGraph, t_sgr
 
 void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float * currentResult, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int avoidZeroProbLink, int forceAfterUse){
 	
-	//clock_t begin = clock();
+	clock_t begin = clock();
+	int ls_iterations = 0;
+	int best_found_in_iteration = 0;
 	float bestThroughput = 0;
 
 	int numberOfStas = arrayLength(staArray);
@@ -762,15 +764,17 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 			if (forceAfterUse) memcpy(bestResultInSta, currentResult, numberOfStas * sizeof(float));
 			int bestAp = sGraphGetCurrentAssociation(sGraph, selected_sta_index);
 			int bestApCh = sGraphGetCurrentChannel(sGraph, selected_sta_index);
+			int previousBestAp = bestAp;
 			int oldCH = bestApCh;
 			for (int k = 0; k < arrayLength(apArray); k++) {
 				if (hasChanged == 0 && selected_sta_index == best_last_sta_index && k == best_last_ap_index){
 					break;
 				}
-				if(k != bestAp){
-
-					int ap_id = (long) arrayGet(arrayGet(apArray,k),0);
-					int ch_num = (long) arrayGet(arrayGet(apArray,k),1);
+				int ap_id = (long) arrayGet(arrayGet(apArray, k),0);
+				if(ap_id != bestAp && ap_id != previousBestAp){
+				//if(ap_id != bestAp){
+				//if(k != bestAp){
+					int ch_num = (long) arrayGet(arrayGet(apArray, k), 1);
 					if(linksParameters[selected_sta_id][ap_id]->zvalue < 0){
 						calculateLinkParameters(topoGraph, selected_sta_id, ap_id, (long) arrayGet(packetSizes, selected_sta_index), (long) arrayGet(txDurations, selected_sta_index), linksParameters);
 					}
@@ -779,6 +783,7 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 						sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, ap_id, ch_num, linksParameters);
 						float aggThroughput = 0;
 
+						ls_iterations += 1;
 						if (forceAfterUse){
 							updateCombinationFromSGraph(sGraph, combination, selected_sta_index);
 							runSplitSimulationForChannelTransition(currentResult, topoGraph, combination, oldCH, ch_num, sGraph->numberOfNodes, packetSizes, txDurations, flowTimes, 1, 0);
@@ -802,6 +807,7 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 								//printf("New Best Agg Throughput found! STA:%d AP:%d -> %d | AGG: %f -> %f\n",selected_sta_id, bestAp, ap_id, bestThroughput, aggThroughput);
 								if(forceAfterUse) memcpy(bestResultInSta, currentResult, numberOfStas * sizeof(float));
 								bestThroughput = aggThroughput;
+								best_found_in_iteration = ls_iterations;
 								bestAp = ap_id;
 								bestApCh = ch_num;
 								hasChanged = 1;
@@ -838,7 +844,7 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 		free(combination);
 	}
 
-	//printf("Time Local Search: %lf\n",(double)(clock() - begin) / CLOCKS_PER_SEC);
+	printf("Time Local Search: %lf (%d iterations - best found in %d-th iteration)\n", (double)(clock() - begin) / CLOCKS_PER_SEC, ls_iterations, best_found_in_iteration);
 }
 
 double * alternativeGreedyRandomizedHeuristicLocalSearchComparison(float * withLocalSearchResult, float * noLocalSearchResult, t_array * combination, t_array * lSCombination, float alpha, t_array * staArray, t_array * apArray, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int verbose, int enableLocalSearch, int avoidZeroProbLink){
@@ -1673,7 +1679,7 @@ fflush(stdout);
 
 			if (verbose) printCombinationWithResults(graph,comb,greedyRandomExpResult,greedyRandomSimResult, packetSizes);
 
-			if (verbose) printf("N=%d CID=%ld GRH-EXP=%f (Fairness=%f) GRH-SIM=%f (Fairness=%f)\n", r+1, ((unsigned long)((unsigned long) getCombinationHash(comb, arrayLength(apArray))) % grhExpEliteSet->hashStorage->hashSize), getAggregatedResult(greedyRandomExpResult, arrayLength(comb)), calculateJainFairness(greedyRandomExpResult,arrayLength(comb)), getAggregatedResult(greedyRandomSimResult, arrayLength(comb)), calculateJainFairness(greedyRandomSimResult,arrayLength(comb)));
+			printf("N=%d CID=%ld GRH-EXP=%f (Fairness=%f) GRH-SIM=%f (Fairness=%f)\n", r+1, ((unsigned long)((unsigned long) getCombinationHash(comb, arrayLength(apArray))) % grhExpEliteSet->hashStorage->hashSize), getAggregatedResult(greedyRandomExpResult, arrayLength(comb)), calculateJainFairness(greedyRandomExpResult,arrayLength(comb)), getAggregatedResult(greedyRandomSimResult, arrayLength(comb)), calculateJainFairness(greedyRandomSimResult,arrayLength(comb)));
 			//if (fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult) ){
 			//	if(enableAfter) grh_exp_comparison_w_sim = grh_sim;
 			//}
