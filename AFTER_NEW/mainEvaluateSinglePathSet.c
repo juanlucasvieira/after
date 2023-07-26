@@ -806,7 +806,7 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 					if((!avoidZeroProbLink) || linksParameters[selected_sta_id][ap_id]->zvalue >= 1){ // Skip if link has a delivery probability of almost zero!
 						sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, ap_id, ch_num, linksParameters);
 						float aggThroughput = 0;
-
+						//float aggThrTest = 0;
 						ls_iterations += 1;
 						if (forceAfterUse){
 							updateCombinationFromSGraph(sGraph, combination, selected_sta_index);
@@ -1285,6 +1285,7 @@ int main(int argc, char ** argv) {
 
 	int skipBaseline = 1;
 	int skipStandalone = 1;
+	int considerBaselineAsSolution = 0;
 
 	t_list * ftx;
 	t_array * txDurations;
@@ -1370,6 +1371,8 @@ int main(int argc, char ** argv) {
 				maxTimeForLS = floatvar;
             } else if (argv[token_index][1] == 'l' && argv[token_index][2] == 's') {
                 enableLocalSearch = 1;
+            } else if (argv[token_index][1] == 'c' && argv[token_index][2] == 'b' && argv[token_index][3] == 'a' && argv[token_index][4] == 's') {
+                considerBaselineAsSolution = 1;
             } else if (argv[token_index][1] == 'a') {
 				token_index++;
 				float floatvar = -1;
@@ -2022,35 +2025,55 @@ fflush(stdout);
 		}
 	}
 
-	if (!skipBaseline){
-		t_array * baseCombination = singleSimulation(currentPaths, apArray); //ENABLE TO RUN ONLY ONE SIMULATION, WITHOUT COMBINING
+	float aggBaselineSimResult = 0;
+	float aggBaselineExpResult = 0;
+	t_array * baseCombination;
+	if (!skipBaseline || considerBaselineAsSolution){
+		printf("CONSIDERING baseline\n");
+		baseCombination = singleSimulation(currentPaths, apArray);
 		float * baseCombinationResult;
 		MALLOC(baseCombinationResult, sizeof(float) * arrayLength(flowTimes));
-		buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
 		if(forceAfter){
-			float * baseCombinationHeuristicResult;
-			MALLOC(baseCombinationHeuristicResult, sizeof(float) * arrayLength(flowTimes));
-			buildSGraphAndRunPartialAfter(baseCombinationHeuristicResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
-			printCombinationWithResults(graph, baseCombination, baseCombinationHeuristicResult, baseCombinationResult, packetSizes);
-			printf("Baseline Combination Heuristic Throughput: %f - Fairness: %f | Simulation Throughput: %f - Fairness: %f \n", getAggregatedResult(baseCombinationHeuristicResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationHeuristicResult,arrayLength(baseCombination)), getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
+			buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
 		} else {
-			printBaselineCombinationWithResults(graph, baseCombination, baseCombinationResult, packetSizes);
-			printf("Baseline Combination SIM STANDALONE Throughput: %f - Fairness: %f\n", getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
-
+			buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
 		}
+		aggBaselineSimResult = getAggregatedResult(baseCombinationResult, arrayLength(baseCombination));
+		float * baseCombinationHeuristicResult;
+		MALLOC(baseCombinationHeuristicResult, sizeof(float) * arrayLength(flowTimes));
+		buildSGraphAndGetExpThroughput(baseCombinationHeuristicResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes);
+		aggBaselineExpResult = getAggregatedResult(baseCombinationHeuristicResult, arrayLength(baseCombination));
+		printf("Baseline Combination Heuristic Throughput: %f - Fairness: %f | Simulation Throughput: %f - Fairness: %f \n", aggBaselineExpResult, calculateJainFairness(baseCombinationHeuristicResult,arrayLength(baseCombination)), aggBaselineSimResult, calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
 	}
 	
 	if(enableAfter){
 		printf("GRH-SIM Best Combination:\n");
-		printCombination(graph, heuristicBestSimComb, packetSizes);
-		if (resultPathSet) writeCombinationToFile(graph, heuristicBestSimComb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_sim"));
-		printf("GRH-SIM (N=%d,Alpha=%.1f) Aggregated Throughput: %f\n", (grh_sim_N_limit < 0) ? N : grh_sim_N_limit, alpha, *heuristicBestSimResult);
+		//printf("GRH-SIM Tput Best=%f vs Tput Baseline=%f\n", *heuristicBestSimResult, aggBaselineSimResult);
+		if (considerBaselineAsSolution && aggBaselineSimResult > *heuristicBestSimResult){
+			printCombination(graph, baseCombination, packetSizes);
+			if (resultPathSet) writeCombinationToFile(graph, baseCombination, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_sim"));
+			printf("Best of GRH-SIM is the baseline\n");
+			printf("GRH-SIM (N=%d,Alpha=%.1f) Aggregated Throughput: %f\n", (grh_sim_N_limit < 0) ? N : grh_sim_N_limit, alpha, aggBaselineSimResult);
+		} else {
+			printCombination(graph, heuristicBestSimComb, packetSizes);
+			if (resultPathSet) writeCombinationToFile(graph, heuristicBestSimComb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_sim"));
+			printf("GRH-SIM (N=%d,Alpha=%.1f) Aggregated Throughput: %f\n", (grh_sim_N_limit < 0) ? N : grh_sim_N_limit, alpha, *heuristicBestSimResult);
+		}
+		
 	}
 
 	printf("GRH-EXP Best Combination:\n");
-	printCombination(graph, heuristicBestExpComb, packetSizes);
-	if (resultPathSet) writeCombinationToFile(graph, heuristicBestExpComb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_exp"));
-	printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated EXP Throughput: %f\n", N, alpha, *heuristicBestExpectedResult);
+	//printf("GRH-EXP Tput Best=%f vs Tput Baseline=%f\n", *heuristicBestExpectedResult, aggBaselineExpResult);
+	if (considerBaselineAsSolution && aggBaselineExpResult > *heuristicBestExpectedResult){
+		printCombination(graph, baseCombination, packetSizes);
+		if (resultPathSet) writeCombinationToFile(graph, baseCombination, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_exp"));
+		printf("Best of GRH-EXP is the baseline\n");
+		printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated EXP Throughput: %f\n", N, alpha, aggBaselineExpResult);
+	} else {
+		printCombination(graph, heuristicBestExpComb, packetSizes);
+		if (resultPathSet) writeCombinationToFile(graph, heuristicBestExpComb, packetSizes, txDurations, flowTimes, concatString(resultPath, "grh_exp"));
+		printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated EXP Throughput: %f\n", N, alpha, *heuristicBestExpectedResult);
+	}
 	//if(enableAfter) printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated SIM Throughput: %f\n", N, alpha, grh_exp_comparison_w_sim);
 
 	if (!skipStandalone){
