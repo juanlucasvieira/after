@@ -756,6 +756,7 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 		}
 		//int staId = (long) arrayGet(graph->staArray,sta_index);
 		//int ap = graph->associationVector[sta_index];
+		printf("STA=%d, Prob=%f, Accumulated Prob=%f\n",sta_index, p, p_accumulated);
 		double airtimeSum = graph->airtimeSum[sta_index] * S_GRAPH_MULTIPLIER;
 		float expThroughput =  (packetSize * p_accumulated) / (airtimeSum * numberOfTransmissions);
 		//printf("%d -> %d - ExpT: %f\n", staId, ap, expThroughput);
@@ -764,13 +765,31 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 	return 0;
 }
 
+float sGraphGetSTABestCaseAccumulatedProbabilityGivenAP(t_graph * topoGraph, int packetSize, int sta_id, int ap_id, int channel, t_link_params *** linksParams){
+	double p = getLinkSuccessProbabilityWithInterference(topoGraph, NOISE, packetSize, sta_id, ap_id);
+	if(p < 0 || p > 1){
+		printf("Error: probability out of range [0,1]");
+		exit(1);
+	} 
+	double p_accumulated = p;
+	int numberOfTransmissions = 1;
+	for (numberOfTransmissions = 1; numberOfTransmissions <= MAX_RETRIES; numberOfTransmissions++){
+		if (p_accumulated > 0.5){
+			break;
+		} else {
+			p_accumulated = p_accumulated + (1 - p_accumulated) * p;
+		}
+	}
+	return (float) p_accumulated;
+}
+
 float sGraphGetSTABestCaseExpectedThroughputGivenAP(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, int ap_id, int channel, t_link_params *** linksParams){
 	//float p = calculateProbability(topoGraph, graph, sta_index, linksParams);
 	int sta_id = (long) arrayGet(graph->staArray, sta_index);
 	int ap = ap_id;
-	double noisePlusInterference = dbmToW(NOISE);
-	double noisePlusInterferenceIndBm = wToDBm(noisePlusInterference);
-	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, noisePlusInterferenceIndBm, packetSize, sta_id, ap);
+	//double noisePlusInterference = dbmToW(NOISE);
+	//double noisePlusInterferenceIndBm = wToDBm(noisePlusInterference);
+	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, NOISE, packetSize, sta_id, ap);
 	double p = chunkSuccessRate;
 	//p = getNodeAvgProbability(topoGraph, graph, sta_index, linksParams);
 	//printf("UpperProb=%f\n",p);
