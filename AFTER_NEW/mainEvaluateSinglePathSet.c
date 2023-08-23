@@ -757,6 +757,16 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 	}
 
 	//printf("Local search start. Initial Solution Throughput:%f\n",bestThroughput);
+
+	float * channels;
+	int * ap_indexes;
+	MALLOC(channels, arrayLength(apArray) * sizeof(float));
+	MALLOC(ap_indexes, arrayLength(apArray) * sizeof(int));
+	for (int z = 0; z < arrayLength(apArray); z++) {
+		ap_indexes[z] = z;
+		channels[z] = (long) arrayGet(arrayGet(apArray, z), 1);
+	}
+	quickSort(channels, ap_indexes, 0, arrayLength(apArray) - 1, 0);	
 	
 	int best_last_sta_index = -1;
 	int best_last_ap_index = -1;
@@ -780,11 +790,13 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 				if (hasChanged == 0 && selected_sta_index == best_last_sta_index && k == best_last_ap_index){
 					break;
 				}
-				int ap_id = (long) arrayGet(arrayGet(apArray, k),0);
+				int ap_id = (long) arrayGet(arrayGet(apArray, ap_indexes[k]), 0);
+				//int ap_id = (long) arrayGet(arrayGet(apArray, k),0);
 				if(ap_id != bestAp && ap_id != previousBestAp){
 				//if(ap_id != bestAp){
 				//if(k != bestAp){
-					int ch_num = (long) arrayGet(arrayGet(apArray, k), 1);
+					int ch_num = (long) arrayGet(arrayGet(apArray, ap_indexes[k]), 1);
+					//int ch_num = (long) arrayGet(arrayGet(apArray, k), 1);
 					if(linksParameters[selected_sta_id][ap_id]->zvalue < 0){
 						calculateLinkParameters(topoGraph, selected_sta_id, ap_id, (long) arrayGet(packetSizes, selected_sta_index), (long) arrayGet(txDurations, selected_sta_index), linksParameters);
 					}
@@ -896,6 +908,9 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 		arrayFree(combination);
 		free(combination);
 	}
+	
+	free(channels);
+	free(ap_indexes);
 
 	printf("Time Local Search: %lf (%d iterations - best found in %d-th iteration)\n", (double)(clock() - begin) / CLOCKS_PER_SEC, ls_iterations, best_found_in_iteration);
 }
