@@ -126,6 +126,16 @@ void eliteSetStore(t_eliteSet * eliteSet, t_array * combination, int apArraySize
 	//eliteSetPrintValues(eliteSet);
 }
 
+void eliteSetFree(t_eliteSet * elite){
+	listFree(elite->values);
+	free(elite->values);
+	setFree(elite->hashStorage->usedSlots);
+	free(elite->hashStorage->usedSlots);
+	arrayFree(elite->hashStorage->hashTable);
+	free(elite->hashStorage->hashTable);
+	free(elite->hashStorage);
+}
+
 void eliteSetPrintValues(t_eliteSet * eliteSet){
 	t_eliteSetValueEntry * eliteValue = listBegin(eliteSet->values);
 	printf("Elite: ");

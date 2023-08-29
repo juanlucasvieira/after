@@ -25,6 +25,7 @@ void eliteSetStore(t_eliteSet * eliteSet, t_array * combination, int apArraySize
 t_eliteSet * eliteSetNew(int maxSize, int hashSize);
 t_eliteSetValueEntry * eliteSetValueEntryNew();
 long getCombinationHash(t_array * combination, int apArraySize);
+void eliteSetFree(t_eliteSet * elite);
 
 #endif
 

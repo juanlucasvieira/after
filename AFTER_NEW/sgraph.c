@@ -940,7 +940,6 @@ double getNodeAvgProbability(t_graph * topoGraph, t_sgraph * graph, int node_ind
 }
 
 void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_index, int ap, int channel, t_link_params *** linksParams){
-	t_list * modifiedIndexes = listNew();
 	int staId = (long) arrayGet(graph->staArray, sta_index);
 	int previously_associated = graph->associationVector[sta_index];
 	int previous_channel = graph->channelVector[sta_index];
@@ -950,6 +949,8 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 		graph->nodeAvgSuccessProb[sta_index] = calculateProbability(topoGraph, graph, sta_index, linksParams);
 		return;
 	}
+
+	t_list * modifiedIndexes = listNew();
 
 	//memset(graph->changed_neighborhood_nodes, 0, sizeof(int) * graph->numberOfNodes);
 	if(previously_associated >= 0){
@@ -982,8 +983,10 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 		}
 
 		listFree(graph->neighborhood[sta_index]); // Access with STA Index + 1 since Stas are stored with Index + 1 in neighbor list
+		free(graph->neighborhood[sta_index]);
 		graph->neighborhood[sta_index] = listNew();
 		listFree(graph->interferingNodes[sta_index]);
+		free(graph->interferingNodes[sta_index]);
 		graph->interferingNodes[sta_index] = listNew();
 	}
 	graph->associationVector[sta_index] = ap;
@@ -1043,6 +1046,7 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 	graph->nodeAvgSuccessProb[sta_index] = calculateProbability(topoGraph, graph, sta_index, linksParams);
 
 	listFree(modifiedIndexes);
+	free(modifiedIndexes);
 }
 
 float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, t_link_params *** linksParams){

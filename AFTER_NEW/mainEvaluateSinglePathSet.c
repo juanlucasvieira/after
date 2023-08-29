@@ -750,8 +750,9 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 	}
 
 	float * bestResultInSta;
-	t_array * combination = arrayNew(numberOfStas);
+	t_array * combination;
 	if (forceAfterUse){
+		combination = arrayNew(numberOfStas);
 		fillCombinationFromSGraph(sGraph, combination);
 		MALLOC(bestResultInSta, sizeof(float) * numberOfStas);
 	}
@@ -1158,7 +1159,9 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 			}
 		}
 		listFree(unallocated_stas);
-
+		free(unallocated_stas);
+		free(results);
+		free(ap_indexes);
 		if(!forceAfterUse){
 			for (int f = 0; f < arrayLength(staArray); f++) {
 				expectedResult[f] = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sgraph, topoGraph, linksParameters);
@@ -1706,7 +1709,10 @@ fflush(stdout);
 	float * partialAfterBestThroughput;
 	MALLOC(partialAfterBestThroughput, sizeof(float));
 	* partialAfterBestThroughput = 0;
-	t_array * partialAfterBestComb = arrayNew(arrayLength(staArray));
+	t_array * partialAfterBestComb;
+	if(enableExaustiveSearch){
+		partialAfterBestComb = arrayNew(arrayLength(staArray));
+	}
 
 
 	float * fullAfterResult;
@@ -1798,6 +1804,7 @@ fflush(stdout);
 			//	if(enableAfter) grh_exp_comparison_w_sim = grh_sim;
 			//}
 			sGraphFree(sGraph);
+			free(sGraph);
 		}
 	} else if (!timeLimitedLSC) {
 		int r = 0;
@@ -1819,6 +1826,7 @@ fflush(stdout);
 			fillIfBestThroughput(heuristicBestExpComb, heuristicBestExpectedResult, comb, greedyRandomExpResult);
 			printf("N=%d GRH-EXP Best Throughput So Far: %f\n",r+1,* heuristicBestExpectedResult);
 			sGraphFree(sGraph);
+			free(sGraph);
 			r++;
 		}
 	} else {
@@ -1858,6 +1866,7 @@ fflush(stdout);
 			fillIfBestThroughput(bestNoLSComb, bestNoLocalSearchResult, noLSCombination, noLocalSearchResult);
 			printf("N=%d GRH-EXP-NO-LS Best Throughput So Far: %f\n",r+1,* bestNoLocalSearchResult);
 			sGraphFree(sGraph);
+			free(sGraph);
 			r++;
 		} 
 
@@ -2113,6 +2122,8 @@ fflush(stdout);
 		buildSGraphAndGetExpThroughput(baseCombinationHeuristicResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes);
 		aggBaselineExpResult = getAggregatedResult(baseCombinationHeuristicResult, arrayLength(baseCombination));
 		printf("Baseline Combination Heuristic Throughput: %f - Fairness: %f | Simulation Throughput: %f - Fairness: %f \n", aggBaselineExpResult, calculateJainFairness(baseCombinationHeuristicResult,arrayLength(baseCombination)), aggBaselineSimResult, calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
+		free(baseCombinationResult);
+		free(baseCombinationHeuristicResult);
 	}
 	
 	if(enableAfter){
@@ -2200,6 +2211,19 @@ fflush(stdout);
 	getrusage(RUSAGE_SELF, & usage);
 	printf("Done in %.6f\n", usage.ru_utime.tv_sec + usage.ru_utime.tv_usec / 1.0e6); // User CPU time usage
 
+	free(partialAfterBestThroughput);
+	free(heuristicBestSimResult);
+	free(heuristicBestExpectedResult);
+	free(partialAfterResult);
+	free(greedyRandomExpResult);
+	free(greedyRandomSimResult);
+	free(thresholds);
+	free(fullAfterResult);
+	free(baseCombinationExpResult);
+
+	eliteSetFree(grhExpEliteSet);
+	free(grhExpEliteSet);
+
 	freeArrayWithArray(apArray);
 	//arrayFree(apArray);
 	free(apArray);
@@ -2247,6 +2271,13 @@ fflush(stdout);
 	free(graph);
 	sGraphFree(summationGraph);
 	free(summationGraph);
+
+	arrayFree(packetSizes);
+	free(packetSizes);
+	arrayFree(new_changed_associations);
+	free(new_changed_associations);
+	arrayFree(previous_changed_associations);
+	free(previous_changed_associations);
 
 	return(0);
 }
