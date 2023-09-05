@@ -1134,7 +1134,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 			//}
 			float min = results[arrayLength(apArray)-1];
 			if(avoidZeroProbLink){
-				for (int i = arrayLength(apArray) - 1; i > 0; i--){
+				for (int i = arrayLength(apArray) - 1; i >= 0; i--){
 					min = results[i];
 					if(min > 0) break;
 				}
