@@ -237,7 +237,7 @@ int isNeighborsById(t_sgraph * graph, int node1_id, int node2_id){
 	return (graph->neighborhoodMatrix[node1_id][node2_id] == 1);
 }
 
-float calculateSuccessProbability(t_graph * topoGraph, t_sgraph * graph, int node_index, t_array * state){
+double calculateSuccessProbability(t_graph * topoGraph, t_sgraph * graph, int node_index, t_array * state){
 	int nid = (long) arrayGet(graph->staArray, node_index);
 	int ap = graph->associationVector[node_index];
 	double noisePlusInterference = dbmToW(NOISE);
@@ -250,10 +250,10 @@ float calculateSuccessProbability(t_graph * topoGraph, t_sgraph * graph, int nod
 	}
 	double noisePlusInterferenceIndBm = wToDBm(noisePlusInterference);
 	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, noisePlusInterferenceIndBm, CHUNKSIZE, nid, ap);
-	return (float) chunkSuccessRate;
+	return chunkSuccessRate;
 }
 
-float calculateSuccessProbability2(t_graph * topoGraph, t_sgraph * graph, int node_index, t_array * transmissionControl){
+double calculateSuccessProbability2(t_graph * topoGraph, t_sgraph * graph, int node_index, t_array * transmissionControl){
 	int nid = (long) arrayGet(graph->staArray, node_index);
 	int ap = graph->associationVector[node_index];
 	double noisePlusInterference = dbmToW(NOISE);
@@ -264,17 +264,17 @@ float calculateSuccessProbability2(t_graph * topoGraph, t_sgraph * graph, int no
 	}
 	double noisePlusInterferenceIndBm = wToDBm(noisePlusInterference);
 	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, noisePlusInterferenceIndBm, CHUNKSIZE, nid, ap);
-	return (float) chunkSuccessRate;
+	return chunkSuccessRate;
 }
 
-float calculateSuccessProbabilityNoInterference(t_graph * topoGraph, t_sgraph * graph, int node_index){
+double calculateSuccessProbabilityNoInterference(t_graph * topoGraph, t_sgraph * graph, int node_index){
 	int nid = (long) arrayGet(graph->staArray, node_index);
 	int ap = graph->associationVector[node_index];
 	//double noisePlusInterference = dbmToW(NOISE);
 	//double noisePlusInterferenceIndBm = wToDBm(noisePlusInterference);
 	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, NOISE, CHUNKSIZE, nid, ap);
 	//double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, noisePlusInterferenceIndBm, CHUNKSIZE, nid, ap);
-	return (float) chunkSuccessRate;
+	return chunkSuccessRate;
 }
 
 double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_array * state, t_link_params *** linksParams){
@@ -559,14 +559,14 @@ void generateTransmissionCombinations(t_sgraph * sgraph, t_array * transmissionC
 	//arraySet(transmissionControl, index, (void *) (long) (((long) arrayGet(transmissionControl, index)) * -1));
 }
 
-float calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_link_params *** linksParams){
-	float weightedProbability = 0;
-	float weightsSum = 0;
+double calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_link_params *** linksParams){
+	double weightedProbability = 0;
+	double weightsSum = 0;
 	int staId = (long) arrayGet(graph->staArray, sta_index);
 
 
 
-	float success_prob_without_interference = calculateSuccessProbabilityNoInterference(topoGraph, graph, sta_index);
+	double success_prob_without_interference = calculateSuccessProbabilityNoInterference(topoGraph, graph, sta_index);
 	//printf("SuccProbNoInterference=%f\n", success_prob_without_interference);
 	if (success_prob_without_interference < 0.01){
 		//printf("IS ZERO!\n");
@@ -609,7 +609,7 @@ float calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_index
 	t_array * state = arrayNew(graph->numberOfNodes);
 	arrayClear(state);
 
-	float success_no_interference = 0;
+	double success_no_interference = 0;
 
 	t_array * combination;
 	int first_comb = 1;
@@ -642,14 +642,14 @@ float calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_index
 
 		//printf("]\n");
 		//printf("] ->");
-		float t_p = calculateTransmissionProbability(graph, sta_index, state, linksParams); //Can be stored to reduce overhead?
+		double t_p = calculateTransmissionProbability(graph, sta_index, state, linksParams); //Can be stored to reduce overhead?
 		//printf("%ld Transmission Probability: %f\n", (long) arrayGet(graph->staArray, sta_index), t_p);
 		//printf(" Transmission Probability: %f\n", t_p);
 		//if (t_p > 0 && t_p < 1){
 		if (t_p > 0){
 			//printf("Transmission Probability: %f\n", t_p);
 			//Calculate success probability
-			float t_s = calculateSuccessProbability(topoGraph, graph, sta_index, state);
+			double t_s = calculateSuccessProbability(topoGraph, graph, sta_index, state);
 			//printf("> PS(%d) [%f]\n", staId, t_s);
 			//printf("> Pweighted [%f] + PT(Interfering) [%f] * PS(%d) [%f] = %f\n", weightedProbability, t_p, staId, t_s, t_p * t_s);
 			weightedProbability += t_p * t_s;
@@ -681,7 +681,7 @@ float calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_index
 
 	
 
-	float final_p = 0;
+	double final_p = 0;
 	if (interferingNodesNumber > 0){
 		//float non_interference_p = (1/(float) (interferingNodesNumber + 1));
 		//final_p = (non_interference_p * success_no_interference + (1-non_interference_p) * (weightedProbability/weightsSum));
@@ -775,14 +775,14 @@ float calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_index
 	return final_p;
 }
 
-float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_link_params *** linksParams){
+double calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_link_params *** linksParams){
 	int staId = (long) arrayGet(graph->staArray, sta_index);
-	float success_prob_without_interference = calculateSuccessProbabilityNoInterference(topoGraph, graph, sta_index);
+	double success_prob_without_interference = calculateSuccessProbabilityNoInterference(topoGraph, graph, sta_index);
 	//printf("SuccProbNoInterference=%f\n", success_prob_without_interference);
 	if (success_prob_without_interference < 0.01){
 		//printf("IS ZERO!\n");
 		//printf("Probability for %d=%f\n", staId, 0.0);
-		return 0.0;
+		return 0;
 	}
 
 	int interferingNodesNumber = listLength(graph->interferingNodes[sta_index]);
@@ -819,8 +819,8 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 	//t_array * state = arrayNew(graph->numberOfNodes);
 	//arrayClear(state);
 
-	float weightedProbability = 0;
-	float weightsSum = 0;
+	double weightedProbability = 0;
+	double weightsSum = 0;
 
 	//int end_of_combinations = 0;
 	int enabled_counter = interferingNodesNumber + 1;
@@ -886,11 +886,11 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 		//if (t_p > 0){
 		//	float t_s = calculateSuccessProbability(topoGraph, graph, sta_index, state);
 
-		float t_p = calculateTransmissionProbability2(graph, sta_index, transmissionControl, linksParams);
+		double t_p = calculateTransmissionProbability2(graph, sta_index, transmissionControl, linksParams);
 		//float t_p2 = calculateTransmissionProbability(graph, sta_index, state, linksParams);
 		//printf("%d t_p = %f, t_p2 = %f\n", staId, t_p, t_p2);
 		if (t_p > 0){
-			float t_s = calculateSuccessProbability2(topoGraph, graph, sta_index, transmissionControl);
+			double t_s = calculateSuccessProbability2(topoGraph, graph, sta_index, transmissionControl);
 
 			//printf("> PS(%d) [%f]\n", staId, t_s);
 			//printf("> Pweighted [%f] + PT(Interfering) [%f] * PS(%d) [%f] = %f\n", weightedProbability, t_p, staId, t_s, t_p * t_s);
@@ -919,7 +919,7 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 		counter++;*/
 	}
 
-	float final_p = (weightedProbability/weightsSum);
+	double final_p = (weightedProbability/weightsSum);
 
 	memset(graph->nodeTransProb, 0, sizeof(double) * graph->numberOfNodes);
 	
