@@ -784,11 +784,13 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 			float currSTAThroughput = getExpectedThroughputLimitedByGenerationRate(selected_sta_id, packetSizes, txDurations, flowTimes, sGraph, topoGraph, linksParameters);
 			int previousBestAp = bestAp;
 			int oldCH = bestApCh;
+			int last_ap_tested = -1;
 			for (int k = 0; k < arrayLength(apArray); k++) {
 				if (timeLimitInSeconds >= 0 && (double)(clock() - begin) / CLOCKS_PER_SEC > timeLimitInSeconds){
 					break;
 				}
-				if (hasChanged == 0 && selected_sta_index == best_last_sta_index && k == best_last_ap_index){
+				//if (hasChanged == 0 && selected_sta_index == best_last_sta_index && k == best_last_ap_index){
+				if (hasChanged == 0 && selected_sta_index == best_last_sta_index && ap_indexes[k] == best_last_ap_index){
 					break;
 				}
 				int ap_id = (long) arrayGet(arrayGet(apArray, ap_indexes[k]), 0);
@@ -838,6 +840,7 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 					//printf("Value=%f UpperLimit=%f\n", flowThroughput, fTest);
 
 					sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, ap_id, ch_num, linksParameters);
+					last_ap_tested = ap_id;
 					float aggThroughput = 0;
 					//float aggThrTest = 0;
 					ls_iterations += 1;
@@ -879,12 +882,15 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 							bestApCh = ch_num;
 							hasChanged = 1;
 							best_last_sta_index = selected_sta_index;
-							best_last_ap_index = k;
+							//best_last_ap_index = k;
+							best_last_ap_index = ap_indexes[k];
 						//}
 					}
 				}
 			}
-			sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, bestAp, bestApCh, linksParameters);	
+			if (last_ap_tested != bestAp){ //This saves execution time by avoiding updating S-Graph if the last ap tested is the best
+				sGraphChangeAssociation(topoGraph, sGraph, selected_sta_index, bestAp, bestApCh, linksParameters);
+			}
 			if (forceAfterUse){
 				memcpy(currentResult, bestResultInSta, numberOfStas * sizeof(float));
 				updateCombinationFromSGraph(sGraph, combination, selected_sta_index);
@@ -1076,6 +1082,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 			int selected_sta_index = ((long) listCurrent(unallocated_stas)) - 1;
 			int selected_sta_id = (long) arrayGet(staArray,selected_sta_index);
 			//if (forceAfterUse) printf("Selected STA: %d - STA Throughput with", selected_sta_id);
+			int last_tested_ap = -1;
 			for (int k = 0; k < arrayLength(apArray); k++) {
 				int ap_id = (long) arrayGet(arrayGet(apArray,k),0);
 				int ch_num = (long) arrayGet(arrayGet(apArray,k),1);
@@ -1088,6 +1095,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 				} else {
 					//if (forceAfterUse) printf("Trying with AP: %d - ", ap_id);
 					sGraphChangeAssociation(topoGraph, sgraph, selected_sta_index, ap_id, ch_num, linksParameters);
+					last_tested_ap = ap_id;
 					//SAVE AGG THROUGHPUT TO LIST
 					float aggThroughput = 0;
 
@@ -1149,7 +1157,9 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 			int selected_best_ap = (long) arrayGet(arrayGet(apArray, ap_indexes[selected_among_best]), 0);
 			int channel = (long) arrayGet(arrayGet(apArray, ap_indexes[selected_among_best]), 1);
 			//printf("STA %d Selected \"BEST\" Association %d with Throughput:%f\n",selected_sta_id, selected_best_ap, results[selected_among_best]);
-			sGraphChangeAssociation(topoGraph, sgraph, selected_sta_index, selected_best_ap, channel, linksParameters);
+			if (last_tested_ap != selected_best_ap){
+				sGraphChangeAssociation(topoGraph, sgraph, selected_sta_index, selected_best_ap, channel, linksParameters);
+			}
 			listDelCurrent(unallocated_stas);
 			if (forceAfterUse){
 				updateCombinationFromSGraph(sgraph, combination, selected_sta_index);
