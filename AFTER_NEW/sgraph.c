@@ -776,20 +776,22 @@ float calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_index
 }
 
 float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_link_params *** linksParams){
-
+	int staId = (long) arrayGet(graph->staArray, sta_index);
 	float success_prob_without_interference = calculateSuccessProbabilityNoInterference(topoGraph, graph, sta_index);
 	//printf("SuccProbNoInterference=%f\n", success_prob_without_interference);
 	if (success_prob_without_interference < 0.01){
 		//printf("IS ZERO!\n");
+		//printf("Probability for %d=%f\n", staId, 0.0);
 		return 0.0;
 	}
 
 	int interferingNodesNumber = listLength(graph->interferingNodes[sta_index]);
 	if (interferingNodesNumber <= 0){
+		//printf("Probability for %d=%f\n", staId, success_prob_without_interference);
 		return success_prob_without_interference;
 	}
 
-	int staId = (long) arrayGet(graph->staArray, sta_index);
+
 	//printf("Calculate Probability of node %d\n", staId);
 	//printf("Node %d has %d interfering nodes\n", staId, interferingNodesNumber);
 	
@@ -821,7 +823,6 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 	float weightsSum = 0;
 
 	//int end_of_combinations = 0;
-	int counter = 0;
 	int enabled_counter = interferingNodesNumber + 1;
 	while (enabled_counter > 1){
 
@@ -926,7 +927,7 @@ float calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index,
 	arrayFree(transmissionControl);
 	free(transmissionControl);
 	//free(state);
-
+	//printf("Probability for %d=%f\n", staId, final_p);
 	return final_p;
 }
 
@@ -943,20 +944,25 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 	int staId = (long) arrayGet(graph->staArray, sta_index);
 	int previously_associated = graph->associationVector[sta_index];
 	int previous_channel = graph->channelVector[sta_index];
-
+	//printf("Changing %d association %d CH%d -> %d CH%d\n",staId, previously_associated, previous_channel, ap, channel);
+	
 	if (previously_associated >= 0 && previous_channel == channel){
+		//printf("Potentially skippable?\n");
 		graph->associationVector[sta_index] = ap;
+		//graph->channelVector[sta_index] = channel;
 		graph->nodeAvgSuccessProb[sta_index] = calculateProbability(topoGraph, graph, sta_index, linksParams);
+		//printf("Same channel skip\n");
 		return;
 	}
 
 	t_list * modifiedIndexes = listNew();
 
-	//memset(graph->changed_neighborhood_nodes, 0, sizeof(int) * graph->numberOfNodes);
+	memset(graph->changed_neighborhood_nodes, 0, sizeof(int) * graph->numberOfNodes);
 	if(previously_associated >= 0){
 		double previous_airtime = linksParams[staId][previously_associated]->airtime;
 
 		//Update previous neighbors airtime
+		//printf("Old neighbors: [");
 		for (int neighbor = (long) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (long) listNext(graph->neighborhood[sta_index])) {
 			int neighborIndex = neighbor - 1;
 			//printf("Neighbor DEL %d\n", arrayGet(graph->staArray,neighborIndex));
@@ -969,11 +975,14 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 
 			graph->changed_neighborhood_nodes[neighborIndex] = 1;
 
+			//printf("%ld, ", (long) arrayGet(graph->staArray, neighborIndex));
+
 			//graph->nodeTransProb[neighborIndex] = -1;
 			//graph->nodeAvgSuccessProb[neighborIndex] = -1;
-			listAdd(modifiedIndexes, (void *) (long) (neighborIndex + 1));
+			//listAdd(modifiedIndexes, (void *) (long) (neighborIndex + 1));
 			//graph->nodeAvgSuccessProb[neighborIndex] = calculateProbability(topoGraph, graph, neighborIndex, linksParams);
 		}
+		//printf("] ");
 
 		for (int neighbor = (long) listBegin(graph->interferingNodes[sta_index]); neighbor; neighbor = (long) listNext(graph->interferingNodes[sta_index])) {
 			int neighborIndex = neighbor - 1;
@@ -997,6 +1006,7 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 	double new_airtime = linksParams[staId][ap]->airtime;
 	double airtimesSum = 0;
 
+	//printf("New neighbors: [");
 	//Update new neighbors airtime
 	for (int neighbor = (long) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (long) listNext(graph->neighborhood[sta_index])) {
 		
@@ -1009,16 +1019,18 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 		graph->neighborhoodMatrix[staId][(long) arrayGet(graph->staArray, neighborIndex)] = 1;
 		graph->neighborhoodMatrix[(long) arrayGet(graph->staArray, neighborIndex)][staId] = 1;
 
+		//printf("%ld, ", (long) arrayGet(graph->staArray, neighborIndex));
+
 		airtimesSum += linksParams[(long) arrayGet(graph->staArray,neighborIndex)][graph->associationVector[neighborIndex]]->airtime;
 
 		if(graph->changed_neighborhood_nodes[neighborIndex] == 1){
 			graph->changed_neighborhood_nodes[neighborIndex] = 0;
 		} else {
-			listAdd(modifiedIndexes, (void *) (long) (neighborIndex + 1));
+			//listAdd(modifiedIndexes, (void *) (long) (neighborIndex + 1));
 			graph->changed_neighborhood_nodes[neighborIndex] = 1;
 		}
 	}
-
+	//printf("]\n");
 
 	graph->airtimeSum[sta_index] = airtimesSum + linksParams[staId][ap]->airtime;
 
@@ -1060,28 +1072,7 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 			exit(1);
 		}
 
-		double prob_extra_tput = 0;
-		int neighbor_num = (long) listLength(graph->neighborhood[sta_index]);
-		int ap_sharing_neighbors = 0;
-
 		double airtimeSum = graph->airtimeSum[sta_index] * S_GRAPH_MULTIPLIER;
-
-		/*if (neighbor_num > 0){
-			int ap_sta = graph->associationVector[sta_index];
-			for (int neighbor = (long) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (long) listNext(graph->neighborhood[sta_index])) {
-				int neighborIndex = neighbor - 1;
-				int ap_neigh = graph->associationVector[neighborIndex];
-				if(ap_sta == ap_neigh){
-					double neigh_p = calculateProbability(topoGraph, graph, neighborIndex, linksParams);
-					//printf("Neighbor %d Extra=%f\n",neighborIndex,(1-neigh_p));
-					prob_extra_tput += (1-neigh_p);
-					ap_sharing_neighbors += 1;
-					
-					//airtimeSum -= linksParams[neighborIndex][ap_neigh]->airtime * prob_extra_tput;
-				}
-			}
-			//prob_extra_tput = prob_extra_tput / (double) ap_sharing_neighbors;
-		}*/
 
 		double p_accumulated = p;
 		int numberOfTransmissions = 1;
