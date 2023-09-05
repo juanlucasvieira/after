@@ -1136,8 +1136,8 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 			//printf("Range: [%f, %f] - Lim: %f\n", min, max, lim);
 			int lim_index = 0;
 			float value = max;
-			while(value >= lim && lim_index < arrayLength(apArray)){
-				value = results[++lim_index];
+			while(value >= lim && ++lim_index < arrayLength(apArray)){
+				value = results[lim_index];
 			}
 			lim_index--;
 			//printf("Maximum Index to consider: %d\n", lim_index);
