@@ -468,7 +468,11 @@ void runPartialSimulation(float * result, t_graph * graph, t_array * combination
 	t_array * paths = buildPaths(combination);
 	t_array * subPaths = subArray(paths, changed_indexes);
 	if(verbose){
-		printf("Partial Simulation with nodes [");
+		if (light) {
+			printf("Partial Light Simulation with nodes [");
+		} else {
+			printf("Partial Simulation with nodes [");
+		}
 		for(int i=0; i < arrayLength(subPaths); i++){
 			if(i == arrayLength(subPaths) - 1){
 				printf("%ld",(long) arrayGet(arrayGet(subPaths,i),0));
@@ -1639,40 +1643,32 @@ fflush(stdout);
 		MALLOC(baseCombinationResult, sizeof(float) * arrayLength(flowTimes));
 		clock_t begin = clock();
 		//buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
-		buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
+		if(forceAfter){
+			buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
+		} else {
+			buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
+		}
 		clock_t end = clock();
 		double total_time_spent_sim = (double)(end - begin) / CLOCKS_PER_SEC;
 		//for (int i = 1; i <= 11; i +=5){
 		//	runSplitSimulationForChannelTransition(baseCombinationResult, graph, baseCombination, -1, i, arrayLength(baseCombination), packetSizes, txDurations, flowTimes, 0, verbose);
 		//}
-		if(forceAfter){
-			float * baseCombinationHeuristicResult;
-			MALLOC(baseCombinationHeuristicResult, sizeof(float) * arrayLength(flowTimes));
-			clock_t begin = clock();
+
+		float * baseCombinationHeuristicResult;
+		MALLOC(baseCombinationHeuristicResult, sizeof(float) * arrayLength(flowTimes));
+		begin = clock();
+		if (forceAfter) {
 			buildSGraphAndRunPartialAfter(baseCombinationHeuristicResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
-			clock_t end = clock();
-			double total_time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
-			printCombinationWithResults(graph, baseCombination, baseCombinationHeuristicResult, baseCombinationResult, packetSizes);
-			printf("Baseline Combination Heuristic Throughput: %f - Fairness: %f | Simulation Throughput: %f - Fairness: %f \n", getAggregatedResult(baseCombinationHeuristicResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationHeuristicResult,arrayLength(baseCombination)), getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
-			printf("Baseline Evaluation Simulation Time: %lf\n", total_time_spent_sim);
-			printf("Baseline Evaluation Heuristic Time: %lf\n", total_time_spent_heuristic);
-			free(baseCombinationHeuristicResult);
 		} else {
-			float * baseCombinationHeuristicResult;
-			MALLOC(baseCombinationHeuristicResult, sizeof(float) * arrayLength(flowTimes));
-			clock_t begin = clock();
 			buildSGraphAndGetExpThroughput(baseCombinationHeuristicResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes);
-			clock_t end = clock();
-			double total_time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
-			printCombinationWithResults(graph, baseCombination, baseCombinationHeuristicResult, baseCombinationResult, packetSizes);
-			printf("Baseline Combination Heuristic Throughput: %f - Fairness: %f | Simulation Throughput: %f - Fairness: %f \n", getAggregatedResult(baseCombinationHeuristicResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationHeuristicResult,arrayLength(baseCombination)), getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
-			printf("Baseline Evaluation Simulation Time: %lf\n", total_time_spent_sim);
-			printf("Baseline Evaluation Heuristic Time: %lf\n", total_time_spent_heuristic);
-			free(baseCombinationHeuristicResult);
-			//printBaselineCombinationWithResults(graph, baseCombination, baseCombinationResult, packetSizes);
-			//printf("Baseline Combination SIM STANDALONE Throughput: %f\n", getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)));
-			//printf("Baseline Evaluation Simulation Time: %lf\n", total_time_spent_sim);
 		}
+		end = clock();
+		double total_time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
+		printCombinationWithResults(graph, baseCombination, baseCombinationHeuristicResult, baseCombinationResult, packetSizes);
+		printf("Baseline Combination Heuristic Throughput: %f - Fairness: %f | Simulation Throughput: %f - Fairness: %f \n", getAggregatedResult(baseCombinationHeuristicResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationHeuristicResult,arrayLength(baseCombination)), getAggregatedResult(baseCombinationResult, arrayLength(baseCombination)), calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
+		printf("Baseline Evaluation Simulation Time: %lf\n", total_time_spent_sim);
+		printf("Baseline Evaluation Heuristic Time: %lf\n", total_time_spent_heuristic);
+		free(baseCombinationHeuristicResult);
 		free(baseCombinationResult);
 		freeArrayWithArray(baseCombination);
 		free(baseCombination);
@@ -2244,6 +2240,9 @@ fflush(stdout);
 	free(aps);
 	//free(bestFlows);
 
+	//freeArrayWithArray(heuristicBestSimComb);
+	//free(heuristicBestSimComb);
+
 	freeArrayWithArray(baseCombination);
 	free(baseCombination);
 
@@ -2258,6 +2257,9 @@ fflush(stdout);
 	
 		listFreeWithData(allCombinations);
 		free(allCombinations);
+
+		//freeArrayWithArray(partialAfterBestComb);
+		//free(partialAfterBestComb);
 	}
 	
 	arrayFree(staArray);
