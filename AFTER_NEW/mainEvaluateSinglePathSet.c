@@ -1328,7 +1328,7 @@ int main(int argc, char ** argv) {
 	int enableExaustiveSearch = 0;
 	int enableLocalSearch = 0;
 	int baselineOnly = 0;
-	int avoidZeroProbLink = 1;
+	int avoidZeroProbLink = 0;
 	int forceAfter = 0;
 	int writeToFileEachNSolution = 0;
 	int * currentNode;
