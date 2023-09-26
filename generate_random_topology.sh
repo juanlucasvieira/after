@@ -1,6 +1,8 @@
 RUN=$1
-NS3TOPO=topologies/generated_topology_r${RUN}.ns3
-AFTERTOPO=topologies/auto_topology_r${RUN}.top
+STA=$2
+AP=$3
+NS3TOPO=topologies_${STA}_STA_${AP}_AP/generated_topology_r${RUN}.ns3
+AFTERTOPO=topologies_${STA}_STA_${AP}_AP/auto_topology_r${RUN}.top
 
 NS3_PATH=/home/juanvieira/ns-3-allinone/ns-3.33
 SIM_PATH=/home/juanvieira/after/AFTER_NEW
@@ -16,4 +18,7 @@ cd $NS3_PATH
 sleep .$[ ( $RANDOM % 99 ) + 1 ]s
 
 echo "Generating random topology using NS3..."
-./waf --run "scratch/wireless-unified.cc --distance=100 --autoGenerate=true --staNum=50 --apNum=10 --packetSize=1000 --interval=0.0004 --tracing=false --createTopoFile=${SCRIPT_PATH}/$AFTERTOPO --saveGenerated=${SCRIPT_PATH}/$NS3TOPO --etxOnly --setRun=$RUN" > ${SCRIPT_PATH}/proposal-results/debug_log_ns3_r${RUN}.txt 2>&1
+./waf --run "scratch/wireless-unified.cc --distance=100 --autoGenerate=true --staNum=${STA} --apNum=${AP} --packetSize=1000 --interval=0.0004 --tracing=false --createTopoFile=${SCRIPT_PATH}/$AFTERTOPO --saveGenerated=${SCRIPT_PATH}/$NS3TOPO --etxOnly --setRun=$RUN" > ${SCRIPT_PATH}/topologies_${STA}_STA_${AP}_AP/debug_log_ns3_r${RUN}.txt 2>&1
+
+cd $SCRIPT_PATH
+python ${SIM_PATH}/put_etx_on_topology.py -d1 topologies_${STA}_STA_10_AP/ -d2 topologies_${STA}_STA_10_AP/ -r ${RUN}
