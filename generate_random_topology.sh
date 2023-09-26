@@ -10,8 +10,8 @@ SCRIPT_PATH=$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )
 
 echo $SCRIPT_PATH
 
-mkdir -p proposal-results
-mkdir -p topologies
+#mkdir -p proposal-results
+mkdir -p topologies_${STA}_STA_${AP}_AP/
 
 cd $NS3_PATH
 
