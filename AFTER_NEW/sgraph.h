@@ -42,6 +42,7 @@ typedef struct {
 	t_list ** interferingNodes;
 	//t_set ** neighborDisabled;
 	int ** neighborhoodMatrix;
+	int ** interferenceMatrix;
 	int * changed_neighborhood_nodes;
 } t_sgraph;
 
@@ -71,6 +72,8 @@ long getSGraphUID(t_sgraph * graph, int apArraySize);
 long getAssocUIDIfChanged(t_sgraph * graph, int apArraySize, int staId, int apId);
 float sGraphGetSTABestCaseExpectedThroughputGivenAP(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, int ap_id, int channel, t_link_params *** linksParams);
 float sGraphGetSTABestCaseAccumulatedProbabilityGivenAP(t_graph * topoGraph, int packetSize, int sta_id, int ap_id, int channel, t_link_params *** linksParams);
+void sGraphAddAllFromCombination(t_array * combination, t_graph * topoGraph, t_sgraph * graph, t_link_params *** linksParams);
+void updateAllAirTimesAndProbabilities(t_graph * topoGraph, t_sgraph * graph, t_link_params *** linksParams);
 
 #endif
 

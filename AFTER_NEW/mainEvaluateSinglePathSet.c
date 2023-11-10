@@ -581,10 +581,18 @@ void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combinati
 	sGraph->conflictThreshold = -100;
 
 	t_list * unprocessed_stas = listNew();
-	for (int j = 0; j < arrayLength(combination); j++) {
-		listAdd(unprocessed_stas, (void *) (long) (j + 1));
-		updateSTAAssociation(topoGraph, sGraph, combination, j, linksParameters, packetSizes, txDurations);
+	for (int i = 0; i < arrayLength(combination); i++) {
+		listAdd(unprocessed_stas, (void *) (long) (i + 1));
+
+		int src = (long) arrayGet(arrayGet(combination, i), 0);
+		int dst = (long) arrayGet(arrayGet(combination, i), 1);
+		if(linksParameters[src][dst]->zvalue < 0){
+			calculateLinkParameters(topoGraph, src, dst, (long) arrayGet(packetSizes, i), (long) arrayGet(txDurations, i), linksParameters);
+		}
+		//updateSTAAssociation(topoGraph, sGraph, combination, i, linksParameters, packetSizes, txDurations);
 	}
+
+	sGraphAddAllFromCombination(combination, topoGraph, sGraph, linksParameters);
 
 	t_array * conflicting_associations = arrayNew(arrayLength(staArray));
 	arrayClear(conflicting_associations);
@@ -619,9 +627,17 @@ void buildSGraphAndGetExpThroughput(float * result, t_array * combination, t_arr
 
 	//sGraph->conflictThreshold = -100;
 
-	for (int j = 0; j < arrayLength(combination); j++) {
-		updateSTAAssociation(topoGraph, sGraph, combination, j, linksParameters, packetSizes, txDurations);
+	for (int i = 0; i < arrayLength(combination); i++) {
+		int src = (long) arrayGet(arrayGet(combination, i), 0);
+		int dst = (long) arrayGet(arrayGet(combination, i), 1);
+		if(linksParameters[src][dst]->zvalue < 0){
+			calculateLinkParameters(topoGraph, src, dst, (long) arrayGet(packetSizes, i), (long) arrayGet(txDurations, i), linksParameters);
+		}
+		//updateSTAAssociation(topoGraph, sGraph, combination, i, linksParameters, packetSizes, txDurations);
 	}
+
+	sGraphAddAllFromCombination(combination, topoGraph, sGraph, linksParameters);
+	updateAllAirTimesAndProbabilities(topoGraph, sGraph, linksParameters);
 
 	for (int f = 0; f < arrayLength(staArray); f++) {
 		result[f] = getExpectedThroughputLimitedByGenerationRate(f, packetSizes, txDurations, flowTimes, sGraph, topoGraph, linksParameters);
