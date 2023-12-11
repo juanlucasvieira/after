@@ -31,6 +31,7 @@
 typedef struct {
 
 	int numberOfNodes;
+	int downlink;
 	t_list ** neighborhood;
 	int * associationVector;
 	int * channelVector;
@@ -38,6 +39,8 @@ typedef struct {
 	double * nodeTransProb;
 	double * nodeAvgSuccessProb;
 	t_array * staArray;
+	t_array * apArray;
+	int * staNumPerAP;
 	int conflictThreshold;
 	t_list ** interferingNodes;
 	//t_set ** neighborDisabled;
@@ -51,7 +54,7 @@ typedef struct {
 	double airtime;
 } t_link_params;
 
-t_sgraph * sGraphNew(t_array * staArray);
+t_sgraph * sGraphNew(t_array * staArray, t_array * apArray, int downlink);
 void sGraphAddLink(t_sgraph * graph, int src, int dst);
 void sGraphRemoveLink(t_sgraph * graph, int src, int dst);
 t_list * sGraphGetNeighbors(t_sgraph * graph, int nodeIndex);
@@ -72,7 +75,7 @@ long getSGraphUID(t_sgraph * graph, int apArraySize);
 long getAssocUIDIfChanged(t_sgraph * graph, int apArraySize, int staId, int apId);
 float sGraphGetSTABestCaseExpectedThroughputGivenAP(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, int ap_id, int channel, t_link_params *** linksParams);
 float sGraphGetSTABestCaseAccumulatedProbabilityGivenAP(t_graph * topoGraph, int packetSize, int sta_id, int ap_id, int channel, t_link_params *** linksParams);
-void sGraphAddAllFromCombination(t_array * combination, t_graph * topoGraph, t_sgraph * graph, t_link_params *** linksParams);
+void sGraphAddAllFromCombination(t_array * combination, t_graph * topoGraph, t_sgraph * graph);
 void updateAllAirTimesAndProbabilities(t_graph * topoGraph, t_sgraph * graph, t_link_params *** linksParams);
 
 #endif

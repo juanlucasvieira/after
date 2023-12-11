@@ -269,8 +269,8 @@ void calculateLinkParameters(t_graph * graph, int src, int dst, int packetSize, 
 
 	linksParams[src][dst]->zvalue = z;
 	linksParams[src][dst]->airtime = airtime;
-	linksParams[dst][src]->zvalue = z;
-	linksParams[dst][src]->airtime = airtime;
+	linksParams[dst][0]->zvalue = z;
+	linksParams[dst][0]->airtime = airtime;
 	//printf("%d -> %d - P: %f,  Z: %f, AT: %f\n", src, dst, p, linksParams[src][dst]->zvalue, linksParams[src][dst]->airtime);
 }
 
@@ -575,8 +575,8 @@ void runFullSimulation(float * result, t_graph * graph, t_array * combination, t
 	graphReenableAll(graph);
 }
 
-void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combination, t_array * staArray, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int lightSimulation,int verbose){
-	t_sgraph * sGraph = sGraphNew(staArray);
+void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combination, t_array * staArray, t_array * apArray, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int lightSimulation,int verbose){
+	t_sgraph * sGraph = sGraphNew(staArray, apArray, 0);
 
 	sGraph->conflictThreshold = -100;
 
@@ -592,7 +592,7 @@ void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combinati
 		//updateSTAAssociation(topoGraph, sGraph, combination, i, linksParameters, packetSizes, txDurations);
 	}
 
-	sGraphAddAllFromCombination(combination, topoGraph, sGraph, linksParameters);
+	sGraphAddAllFromCombination(combination, topoGraph, sGraph);
 
 	t_array * conflicting_associations = arrayNew(arrayLength(staArray));
 	arrayClear(conflicting_associations);
@@ -622,8 +622,8 @@ void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combinati
 	//}
 }
 
-void buildSGraphAndGetExpThroughput(float * result, t_array * combination, t_array * staArray, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes){
-	t_sgraph * sGraph = sGraphNew(staArray);
+void buildSGraphAndGetExpThroughput(float * result, t_array * combination, t_array * staArray, t_array * apArray, int downlink, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes){
+	t_sgraph * sGraph = sGraphNew(staArray, apArray, downlink);
 
 	//sGraph->conflictThreshold = -100;
 
@@ -636,7 +636,7 @@ void buildSGraphAndGetExpThroughput(float * result, t_array * combination, t_arr
 		//updateSTAAssociation(topoGraph, sGraph, combination, i, linksParameters, packetSizes, txDurations);
 	}
 
-	sGraphAddAllFromCombination(combination, topoGraph, sGraph, linksParameters);
+	sGraphAddAllFromCombination(combination, topoGraph, sGraph);
 	updateAllAirTimesAndProbabilities(topoGraph, sGraph, linksParameters);
 
 	for (int f = 0; f < arrayLength(staArray); f++) {
@@ -1262,7 +1262,7 @@ double greedyRandomizedHeuristic(float * simulationResult, float * expectedResul
 	clock_t begin = clock();
 
 	//if(forceAfterUse){
-	buildSGraphAndRunPartialAfter(simulationResult, combination, staArray, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
+	buildSGraphAndRunPartialAfter(simulationResult, combination, staArray, apArray, topoGraph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
 	//} else {
 	//	runSplitSimulationForAllStations(simulationResult, topoGraph, sgraph, combination, packetSizes, txDurations, flowTimes, verbose);
 	//}
@@ -1351,6 +1351,7 @@ int main(int argc, char ** argv) {
 	int avoidZeroProbLink = 0;
 	int forceAfter = 0;
 	int writeToFileEachNSolution = 0;
+	int downlink = 0;
 	int * currentNode;
 	int i, j;
 	t_graph * graph;
@@ -1415,6 +1416,8 @@ int main(int argc, char ** argv) {
 				resultPathSet = 1;
             } else if (argv[token_index][1] == 'v') {
 				verbose = 1;
+			} else if (argv[token_index][1] == 'd') {
+				downlink = 1;
 			} else if (argv[token_index][1] == 's') {
 				token_index++;
 				long unsigned long_var;
@@ -1519,6 +1522,10 @@ int main(int argc, char ** argv) {
 		printf("Topology file must be specified!\n");
 		fprintf(stderr, "Use: %s [-n <NumberOfRepetitions] [-a <AlphaFactor>] [-ea] [-efa] <topo-file>\n", argv[0]);
 		exit(1);
+	}
+
+	if(downlink && !baselineOnly){
+		printf("Downlink is only supported with baselineOnly option (and only for PBE).");
 	}
 
 	printf("Seed: %lu\n", seed);
@@ -1660,9 +1667,9 @@ fflush(stdout);
 		clock_t begin = clock();
 		//buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
 		if(forceAfter){
-			buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
+			buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, apArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
 		} else {
-			buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
+			buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, apArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
 		}
 		clock_t end = clock();
 		double total_time_spent_sim = (double)(end - begin) / CLOCKS_PER_SEC;
@@ -1674,9 +1681,9 @@ fflush(stdout);
 		MALLOC(baseCombinationHeuristicResult, sizeof(float) * arrayLength(flowTimes));
 		begin = clock();
 		if (forceAfter) {
-			buildSGraphAndRunPartialAfter(baseCombinationHeuristicResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
+			buildSGraphAndRunPartialAfter(baseCombinationHeuristicResult, baseCombination, staArray, apArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
 		} else {
-			buildSGraphAndGetExpThroughput(baseCombinationHeuristicResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes);
+			buildSGraphAndGetExpThroughput(baseCombinationHeuristicResult, baseCombination, staArray, apArray, downlink, graph, linksParameters, packetSizes, txDurations, flowTimes);
 		}
 		end = clock();
 		double total_time_spent_heuristic = (double)(end - begin) / CLOCKS_PER_SEC;
@@ -1697,7 +1704,7 @@ fflush(stdout);
 		freeLinkParameters(linksParameters, graph);
 		freeArrayWithArray(currentPaths);
 		free(currentPaths);
-		freeArrayWithArray(apArray);;
+		freeArrayWithArray(apArray);
 		free(apArray);
 		listFreeWithData(stas);
 		free(stas);
@@ -1719,7 +1726,7 @@ fflush(stdout);
 	double time_spent_sgraph = 0, time_spent_recalculation = 0, time_spent_partial_after = 0, time_spent_full_after = 0;
 	double time_spent_w_sim_grh = 0, time_spent_w_exp_grh = 0;
 
-	t_sgraph * summationGraph = sGraphNew(staArray);
+	t_sgraph * summationGraph = sGraphNew(staArray, apArray, 0);
 
 	t_array * previous_changed_associations = arrayNew(arrayLength(staArray));
 	arrayClear(previous_changed_associations);
@@ -1771,7 +1778,7 @@ fflush(stdout);
 	float * baseCombinationExpResult;
 	MALLOC(baseCombinationExpResult, sizeof(float) * arrayLength(flowTimes));
 	if(baselinePrunning){
-		buildSGraphAndGetExpThroughput(baseCombinationExpResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes);
+		buildSGraphAndGetExpThroughput(baseCombinationExpResult, baseCombination, staArray, apArray, downlink, graph, linksParameters, packetSizes, txDurations, flowTimes);
 	}
 
 	float lsTimeLimit = -1;
@@ -1780,7 +1787,7 @@ fflush(stdout);
 	}
 	if(!timeLimitedGRHExpHeuristic){
 		for (int r = 0; r < N; r++) {
-			t_sgraph * sGraph = sGraphNew(staArray);
+			t_sgraph * sGraph = sGraphNew(staArray, apArray, 0);
 
 			clock_t begin = clock();
 			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < grh_sim_N_limit ? enableAfter:0, enableLocalSearch, avoidZeroProbLink, forceAfter, lsTimeLimit, baseCombination, r == 0 ? baselineAsFirstSolution : 0, baseCombinationExpResult, baselinePrunning, probBasedPrunning);
@@ -1831,7 +1838,7 @@ fflush(stdout);
 	} else if (!timeLimitedLSC) {
 		int r = 0;
 		while(time_spent_w_exp_grh <= time_spent_w_sim_grh) {
-			t_sgraph * sGraph = sGraphNew(staArray);
+			t_sgraph * sGraph = sGraphNew(staArray, apArray, 0);
 
 			clock_t begin = clock();
 			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < N ? enableAfter:0, enableLocalSearch, avoidZeroProbLink, forceAfter, lsTimeLimit, baseCombination, r == 0 ? baselineAsFirstSolution : 0, baseCombinationExpResult, baselinePrunning, probBasedPrunning);
@@ -1874,7 +1881,7 @@ fflush(stdout);
 		double time_spent_no_ls = 0;
 		enableLocalSearch = 1;
 		while(time_spent_no_ls <= time_spent_w_ls) {
-			t_sgraph * sGraph = sGraphNew(staArray);
+			t_sgraph * sGraph = sGraphNew(staArray, apArray, 0);
 			double * times = alternativeGreedyRandomizedHeuristicLocalSearchComparison(withLocalSearchResult, noLocalSearchResult, noLSCombination, lSCombination, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < N ? enableLocalSearch:0, avoidZeroProbLink, lsTimeLimit, baseCombinationExpResult, baselinePrunning, probBasedPrunning);
 
 			if(r < N){
@@ -1904,11 +1911,11 @@ fflush(stdout);
 
 		float * greedyRandomLSComparisson;
 		MALLOC(greedyRandomLSComparisson, sizeof(float) * arrayLength(flowTimes));
-		buildSGraphAndRunPartialAfter(greedyRandomLSComparisson, bestLSComb, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
+		buildSGraphAndRunPartialAfter(greedyRandomLSComparisson, bestLSComb, staArray, apArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
 		printf("GRH-EXP-WITH-LS (N=%d,Alpha=%.1f) Aggregated SIM STANDALONE Throughput: %f\n", N, alpha, getAggregatedResult(greedyRandomLSComparisson, arrayLength(bestLSComb)));
 		float * greedyRandomNoLSComparisson;
 		MALLOC(greedyRandomNoLSComparisson, sizeof(float) * arrayLength(flowTimes));
-		buildSGraphAndRunPartialAfter(greedyRandomNoLSComparisson, bestNoLSComb, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
+		buildSGraphAndRunPartialAfter(greedyRandomNoLSComparisson, bestNoLSComb, staArray, apArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
 		printf("GRH-EXP-NO-LS (N=%d,Alpha=%.1f) Aggregated SIM STANDALONE Throughput: %f\n", N, alpha, getAggregatedResult(greedyRandomNoLSComparisson, arrayLength(bestNoLSComb)));
 
 		return 0;
@@ -1934,7 +1941,7 @@ fflush(stdout);
 			//printCombination(graph,eliteCombination);
 			clock_t begin = clock();
 			//buildSGraphAndRunPartialAfter(grh_exp_hybrid_elite_result, eliteCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose); //SE-AFTER
-			buildSGraphAndRunPartialAfter(grh_exp_hybrid_elite_result, eliteCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose); //E-AFTER
+			buildSGraphAndRunPartialAfter(grh_exp_hybrid_elite_result, eliteCombination, staArray, apArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose); //E-AFTER
 			time_spent_elite += (double)(clock() - begin) / CLOCKS_PER_SEC;
 			//printf("GRH-EXP-HYBRID (N=%d,Alpha=%.1f) Throughput: %f (SIM) vs %f (EXP)\n", N, alpha, getAggregatedResult(grh_exp_hybrid_elite_result, arrayLength(eliteCombination)), eliteElement->value);
 			fillIfBestThroughput(grh_exp_hybrid_best_comb, grh_exp_hybrid_best_result, eliteCombination, grh_exp_hybrid_elite_result);
@@ -2134,14 +2141,14 @@ fflush(stdout);
 		float * baseCombinationResult;
 		MALLOC(baseCombinationResult, sizeof(float) * arrayLength(flowTimes));
 		if(forceAfter){
-			buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
+			buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, apArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
 		} else {
-			buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
+			buildSGraphAndRunPartialAfter(baseCombinationResult, baseCombination, staArray, apArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 1, verbose);
 		}
 		aggBaselineSimResult = getAggregatedResult(baseCombinationResult, arrayLength(baseCombination));
 		float * baseCombinationHeuristicResult;
 		MALLOC(baseCombinationHeuristicResult, sizeof(float) * arrayLength(flowTimes));
-		buildSGraphAndGetExpThroughput(baseCombinationHeuristicResult, baseCombination, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes);
+		buildSGraphAndGetExpThroughput(baseCombinationHeuristicResult, baseCombination, staArray, apArray, downlink, graph, linksParameters, packetSizes, txDurations, flowTimes);
 		aggBaselineExpResult = getAggregatedResult(baseCombinationHeuristicResult, arrayLength(baseCombination));
 		printf("Baseline Combination Heuristic Throughput: %f - Fairness: %f | Simulation Throughput: %f - Fairness: %f \n", aggBaselineExpResult, calculateJainFairness(baseCombinationHeuristicResult,arrayLength(baseCombination)), aggBaselineSimResult, calculateJainFairness(baseCombinationResult,arrayLength(baseCombination)));
 		free(baseCombinationResult);
@@ -2181,7 +2188,7 @@ fflush(stdout);
 	if (!skipStandalone){
 		float * greedyRandomExpSimComparisson;
 		MALLOC(greedyRandomExpSimComparisson, sizeof(float) * arrayLength(flowTimes));
-		buildSGraphAndRunPartialAfter(greedyRandomExpSimComparisson, heuristicBestExpComb, staArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
+		buildSGraphAndRunPartialAfter(greedyRandomExpSimComparisson, heuristicBestExpComb, staArray, apArray, graph, linksParameters, packetSizes, txDurations, flowTimes, 0, verbose);
 		printf("GRH-EXP (N=%d,Alpha=%.1f) Aggregated SIM STANDALONE Throughput: %f\n", N, alpha, getAggregatedResult(greedyRandomExpSimComparisson, arrayLength(comb)));
 	}
 
