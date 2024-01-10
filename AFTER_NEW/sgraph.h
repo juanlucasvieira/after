@@ -38,6 +38,7 @@ typedef struct {
 	double * airtimeSum;
 	double * nodeTransProb;
 	double * nodeAvgSuccessProb;
+	int * nodeTransAttempts;
 	t_array * staArray;
 	t_array * apArray;
 	int * staNumPerAP;
