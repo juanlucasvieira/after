@@ -1985,7 +1985,7 @@ double getNodeAvgProbability(t_graph * topoGraph, t_sgraph * graph, int node_ind
 	if (graph->nodeAvgSuccessProb[node_index] < 0){
 		//graph->nodeAvgSuccessProb[node_index] = calculateProbability(topoGraph, graph, node_index, linksParams);
 		//double p = calculateProbability(topoGraph, graph, node_index, linksParams);
-		double p = calculateProbability(topoGraph, graph, node_index, linksParams);
+		calculateProbability(topoGraph, graph, node_index, linksParams);
 		//printf("P(%d)=%lf\n", node_index, p);
 		//printf("P(%d)=%lf\n", node_index, graph->nodeAvgSuccessProb[node_index]);
 	}
@@ -2216,17 +2216,16 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 		//printf("STA=%d, Prob=%f, Accumulated Prob=%f, ExtraProb=%f\n",sta_index, p, p_accumulated, prob_extra_tput);
 		//double airtimeSum = graph->airtimeSum[sta_index] * S_GRAPH_MULTIPLIER;
 		float expThroughput = 0;
-		int numOfSTAs = 0;
 		if(graph->downlink){
 			int ap = graph->associationVector[sta_index];
-			//int numOfSTAs = graph->staNumPerAP[ap];
+			int numOfSTAsAssociated = 0;
 			double totalExpBoffTimeInUs = 0;
 			for (int i=0; i < graph->numberOfNodes; i++){
 				//if(i != sta_index){
 					if(!isAP(graph, i)){
 						if(graph->associationVector[i] == ap && checkConflict(topoGraph, ap, i, -82)){
 						//if(graph->associationVector[i] == ap){
-							numOfSTAs++;
+							numOfSTAsAssociated++;
 							getNodeAvgProbability(topoGraph, graph, i, linksParams);
 							int t_attempts = graph->nodeTransAttempts[i];
 							if (t_attempts < 0){
@@ -2238,7 +2237,11 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 					}
 				//}
 			}
-			expThroughput =  (packetSize * p_accumulated) / ((airtimeSum + totalExpBoffTimeInUs) * numberOfTransmissions * numOfSTAs);
+			if (numOfSTAsAssociated == 0){ //Case in which there is only one STA mapped to an AP, but link is so bad that it cannot associate
+				numOfSTAsAssociated = 1;
+			}
+			expThroughput =  (packetSize * p_accumulated) / ((airtimeSum + totalExpBoffTimeInUs) * numberOfTransmissions * numOfSTAsAssociated);
+
 		} else {
 			expThroughput =  (packetSize * p_accumulated) / (airtimeSum * numberOfTransmissions);
 		}
