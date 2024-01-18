@@ -2274,9 +2274,13 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 					}
 				//}
 			}
-			//printf("%d, airtimeSum=%lf airtime=%lf\n", sta_index, airtimeSum, ap_airtime);
-			expThroughput =  (packetSize * p_accumulated) / (totalCycleTimeInUs + (airtimeSum - ap_airtime) * totalTransAttempts);
-			//printf("totalCycleTimeInUs=%lf",totalCycleTimeInUs);
+			if(totalTransAttempts == 0){
+				expThroughput = 0;
+			} else {
+				//printf("%d, airtimeSum=%lf airtime=%lf\n", sta_index, airtimeSum, ap_airtime);
+				expThroughput =  (packetSize * p_accumulated) / (totalCycleTimeInUs + (airtimeSum - ap_airtime) * totalTransAttempts);
+				//printf("totalCycleTimeInUs=%lf",totalCycleTimeInUs);
+			}
 		} else {
 			expThroughput =  (packetSize * p_accumulated) / (airtimeSum * numberOfTransmissions);
 		}
