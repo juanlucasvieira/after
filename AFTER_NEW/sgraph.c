@@ -2332,7 +2332,12 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				tau_a += * alpha_t_n;
 				c_n_sum += * c_n;
 
-				prod_prob *= (* beta_n / *c_n);
+				if (* beta_n == 0){
+					prod_prob *= 0;
+				} else {
+					prod_prob *= (* beta_n / *c_n);
+				}
+				printf("prod_prob_N_%d=%lf",neighborIndex,prod_prob);
 			}
 
 			/*if (prod_prob < 0.1){
