@@ -2350,7 +2350,11 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 			} else {
 				//expThroughput =  (packetSize * p_accumulated) / (* c_a + z_a);
 				//expThroughput =  (packetSize * p_accumulated) / (* alpha_t_a + (* beta_a/prod_prob));
-				expThroughput =  (packetSize * p_accumulated) / (* alpha_t_a + (* beta_a/prod_prob) + (airtimeSum - ap_airtime) * (* totalTransAttempts_a));
+				if (* beta_a == 0){
+					expThroughput =  (packetSize * p_accumulated) / (* alpha_t_a + (airtimeSum - ap_airtime) * (* totalTransAttempts_a));
+				} else {
+					expThroughput =  (packetSize * p_accumulated) / (* alpha_t_a + (* beta_a/prod_prob) + (airtimeSum - ap_airtime) * (* totalTransAttempts_a));
+				}
 			}
 
 			free(totalTransAttempts_a);
