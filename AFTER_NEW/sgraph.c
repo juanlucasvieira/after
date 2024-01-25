@@ -2350,7 +2350,7 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 			printf("prod_prob_N_%d=%lf\n",ap,prod_prob);
 			printf("total_trans_attempt_%d=%d\n", ap, * totalTransAttempts_a);
 
-			if(totalTransAttempts_a < 1){
+			if(* totalTransAttempts_a == 0){
 				expThroughput = 0;
 			} else {
 				//expThroughput =  (packetSize * p_accumulated) / (* c_a + z_a);
