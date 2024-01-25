@@ -2186,6 +2186,43 @@ double getExpBackoffTimeGivenAttempts(int trans_attempts, double slot_time_in_us
 	return exp_boff * slot_time_in_us;
 }
 
+void getAPStatsGivenAttempts(t_graph * topoGraph, t_sgraph * graph, int ap, t_link_params *** linksParams, int * totalTransAttempts, double * total_ap_time_trans_wo_bo, double * beta_a, double * totalCycleTimeInUs){
+
+	//alpha_total -> total time consumed with all transmittions attempts of x associated STAs
+	//b_s -> expected backoff time for a STA s after i_s attempts
+	//beta_a -> sum of the expected backoff time (b_s) of each STA s
+	//totalCycleTimeInUs (c) = total_ap_time_trans + beta_a
+	double ap_airtime = linksParams[ap][0]->airtime * S_GRAPH_MULTIPLIER;
+	//int numOfSTAsAssociated = 0;
+	//double total_ap_time_trans_wo_bo = 0;
+	//double totalCycleTimeInUs = 0;
+	//int totalTransAttempts = 0; 
+	//double beta_a = 0;
+	for (int i=0; i < graph->numberOfNodes; i++){
+		//if(i != sta_index){
+			if(!isAP(graph, i)){
+				if(graph->associationVector[i] == ap && checkConflict(topoGraph, ap, i, -82)){
+				//if(graph->associationVector[i] == ap){
+					//numOfSTAsAssociated++;
+					getNodeAvgProbability(topoGraph, graph, i, linksParams);
+					int t_attempts_sta = graph->nodeTransAttempts[i];
+					if (t_attempts_sta < 0){
+						printf("t_attempts_sta is below 0\n");
+						exit(1);
+					}
+					* totalTransAttempts += t_attempts_sta;
+					double b_s = getExpBackoffTimeGivenAttempts(t_attempts_sta, 9);
+					b_s = getExpBackoffTimeGivenAttempts(t_attempts_sta, 9);
+					*beta_a += b_s;
+					*total_ap_time_trans_wo_bo += ap_airtime * t_attempts_sta;
+					*totalCycleTimeInUs += ap_airtime * t_attempts_sta + b_s;
+					//printf("AP AT: %lf, ATTEMPTS: %d, BO: %lf\n", ap_airtime, t_attempts, getExpBackoffTimeGivenAttempts(t_attempts, 9));
+				}
+			}
+		//}
+	}
+}
+
 float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, t_link_params *** linksParams){
 	if (graph->airtimeSum[sta_index] >= 0) {
 		//float p = calculateProbability(topoGraph, graph, sta_index, linksParams);
@@ -2252,9 +2289,85 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 		if(graph->downlink){
 			int ap = graph->associationVector[sta_index];
 			double ap_airtime = linksParams[ap][0]->airtime * S_GRAPH_MULTIPLIER;
-			int numOfSTAsAssociated = 0;
-			double totalCycleTimeInUs = 0;
+			//int numOfSTAsAssociated = 0;
+
+			int * totalTransAttempts_a;
+			double * alpha_t_a, * beta_a, * c_a;
+
+
+
+			MALLOC(totalTransAttempts_a, sizeof(int));
+			MALLOC(alpha_t_a, sizeof(double));
+			MALLOC(beta_a, sizeof(double));
+			MALLOC(c_a, sizeof(double));
+
+			* totalTransAttempts_a = 0;
+			* beta_a = 0;
+			* alpha_t_a = 0;
+			* c_a = 0;
+
+			int * totalTransAttempts_n;
+			double * alpha_t_n, * beta_n, * c_n;
+
+			MALLOC(totalTransAttempts_n, sizeof(int));
+			MALLOC(alpha_t_n, sizeof(double));
+			MALLOC(beta_n, sizeof(double));
+			MALLOC(c_n, sizeof(double));
+
+
+			getAPStatsGivenAttempts(topoGraph, graph, ap, linksParams, totalTransAttempts_a, alpha_t_a, beta_a, c_a);
+
+			double tau_a = 0;
+			double c_n_sum = 0;
+			double prod_prob = 1;
+			for (int neighbor = (long) listBegin(graph->neighborhood[ap]); neighbor; neighbor = (long) listNext(graph->neighborhood[ap])) {
+				int neighborIndex = neighbor - 1;
+
+				* totalTransAttempts_n = 0;
+				* beta_n = 0;
+				* alpha_t_n = 0;
+				* c_n = 0;
+				
+				getAPStatsGivenAttempts(topoGraph, graph, neighborIndex, linksParams, totalTransAttempts_n, alpha_t_n, beta_n, c_n);
+				tau_a += * alpha_t_n;
+				c_n_sum += * c_n;
+
+				prod_prob *= (* beta_n / *c_n);
+			}
+
+			/*if (prod_prob < 0.1){
+				prod_prob = 0.1;
+			}*/
+
+			double z_a = (* beta_a / c_n_sum) * tau_a;
+
+			printf("beta_%d=%lf\n",ap,*beta_a);
+			printf("prod_prob_N_%d=%lf\n",ap,prod_prob);
+			printf("total_trans_attempt_%d=%d", ap, * totalTransAttempts_a);
+
+			if(totalTransAttempts_a == 0){
+				expThroughput = 0;
+			} else {
+				//expThroughput =  (packetSize * p_accumulated) / (* c_a + z_a);
+				//expThroughput =  (packetSize * p_accumulated) / (* alpha_t_a + (* beta_a/prod_prob));
+				expThroughput =  (packetSize * p_accumulated) / (* alpha_t_a + (* beta_a/prod_prob) + (airtimeSum - ap_airtime) * (* totalTransAttempts_a));
+			}
+
+			free(totalTransAttempts_a);
+			free(alpha_t_a);
+			free(beta_a);
+			free(c_a);
+
+			free(totalTransAttempts_n);
+			free(alpha_t_n);
+			free(beta_n);
+			free(c_n);
+
+
+
+			/*double totalCycleTimeInUs = 0;
 			int totalTransAttempts = 0; 
+			double beta_a = 0;
 			for (int i=0; i < graph->numberOfNodes; i++){
 				//if(i != sta_index){
 					if(!isAP(graph, i)){
@@ -2268,7 +2381,9 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 								exit(1);
 							}
 							totalTransAttempts += t_attempts;
-							totalCycleTimeInUs += ap_airtime * t_attempts + (getExpBackoffTimeGivenAttempts(t_attempts, 9));
+							double b_s = (getExpBackoffTimeGivenAttempts(t_attempts, 9));
+							beta_a += b_s;
+							totalCycleTimeInUs += ap_airtime * t_attempts + b_s;
 							//printf("AP AT: %lf, ATTEMPTS: %d, BO: %lf\n", ap_airtime, t_attempts, getExpBackoffTimeGivenAttempts(t_attempts, 9));
 						}
 					}
@@ -2280,7 +2395,7 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				//printf("%d, airtimeSum=%lf airtime=%lf\n", sta_index, airtimeSum, ap_airtime);
 				expThroughput =  (packetSize * p_accumulated) / (totalCycleTimeInUs + (airtimeSum - ap_airtime) * totalTransAttempts);
 				//printf("totalCycleTimeInUs=%lf",totalCycleTimeInUs);
-			}
+			}*/
 		} else {
 			expThroughput =  (packetSize * p_accumulated) / (airtimeSum * numberOfTransmissions);
 		}
