@@ -2329,28 +2329,28 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				* c_n = 0;
 				
 				getAPStatsGivenAttempts(topoGraph, graph, neighborIndex, linksParams, totalTransAttempts_n, alpha_t_n, beta_n, c_n);
-				tau_a += * alpha_t_n;
-				c_n_sum += * c_n;
+				//tau_a += * alpha_t_n;
+				//c_n_sum += * c_n;
 
 				if (* beta_n == 0){
 					prod_prob *= 0;
 				} else {
-					prod_prob *= (* beta_n / *c_n);
+					prod_prob *= (* beta_n / * c_n);
 				}
-				printf("prod_prob_N_%d=%lf",neighborIndex,prod_prob);
+				printf("prod_prob_N_%d=%lf\n",neighborIndex, prod_prob);
 			}
 
 			/*if (prod_prob < 0.1){
 				prod_prob = 0.1;
 			}*/
 
-			double z_a = (* beta_a / c_n_sum) * tau_a;
+			//double z_a = (* beta_a / c_n_sum) * tau_a;
 
 			printf("beta_%d=%lf\n",ap,*beta_a);
 			printf("prod_prob_N_%d=%lf\n",ap,prod_prob);
-			printf("total_trans_attempt_%d=%d", ap, * totalTransAttempts_a);
+			printf("total_trans_attempt_%d=%d\n", ap, * totalTransAttempts_a);
 
-			if(totalTransAttempts_a == 0){
+			if(totalTransAttempts_a < 1){
 				expThroughput = 0;
 			} else {
 				//expThroughput =  (packetSize * p_accumulated) / (* c_a + z_a);
