@@ -1388,7 +1388,7 @@ double calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index
 						//if (!(isZeroSuccessProbAux == 1)){
 							//t_s = calculateSuccessProbability4(topoGraph, graph, nid, ap, noiseInW, transmissionControl, interferingNodesNumber);
 							if(!(noisePlusIntInW >= minimumInterferenceForZero)){
-								t_s = calculateSuccessProbability5(topoGraph, graph, nid, destination_nid, noisePlusIntInW);
+								t_s = calculateSuccessProbability5(topoGraph, graph, origin_nid, destination_nid, noisePlusIntInW);
 								if (t_s == 0){
 									minimumInterferenceForZero = noisePlusIntInW;
 									//printf("%f minimumInterferenceForZero is %f\n", noisePlusIntInW, (*minimumInterferenceForZero));
