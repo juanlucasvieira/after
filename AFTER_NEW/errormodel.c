@@ -82,7 +82,7 @@ double calculateBpskBer(double snir, u_int32_t signalSpread, u_int64_t phyRate){
     return ber;
 }
 
-double getFecBpskBer(double snr, int nbits, u_int32_t signalSpread, u_int64_t phyRate, int constelationSize, t_decodingparams * params){
+double getFecBpskBerOld(double snr, int nbits, u_int32_t signalSpread, u_int64_t phyRate, int constelationSize, t_decodingparams * params){
     double ber = calculateBpskBer(snr, signalSpread, phyRate);
     if (ber == 0) return 1;
     double pdFree = calculatePd(ber, params->dFree);
@@ -90,13 +90,30 @@ double getFecBpskBer(double snr, int nbits, u_int32_t signalSpread, u_int64_t ph
     return pow((1 - pu), nbits); //Eq. 10
 }
 
+double getFecBpskBer(double snr, int nbits, u_int32_t signalSpread, u_int64_t phyRate, int constelationSize, int dFree, int adFree){
+    double ber = calculateBpskBer(snr, signalSpread, phyRate);
+    if (ber == 0) return 1;
+    double pdFree = calculatePd(ber, dFree);
+    double pu = min(adFree * pdFree, 1); // Based on Eq. 11
+    return pow((1 - pu), nbits); //Eq. 10
+}
+
 //Based on Eq. 10 and 11 and YansErrorModel.cc class of NS-3
-double getFecQamBer(double snr, int nbits, u_int32_t signalSpread, u_int64_t phyRate, int constelationSize, t_decodingparams * params){
+double getFecQamBerOld(double snr, int nbits, u_int32_t signalSpread, u_int64_t phyRate, int constelationSize, t_decodingparams * params){
     double ber = calculateQamBer(snr, signalSpread, phyRate, constelationSize);
     if (ber == 0) return 1;
     double pdFree = calculatePd(ber, params->dFree);
     double pdFreePlusOne = calculatePd(ber, params->dFree + 1);
     double pu = min(params->adFree * pdFree + params->adFreePlusOne * pdFreePlusOne, 1); //Based on Eq. 11
+    return pow((1 - pu), nbits); //Eq. 10
+}
+
+double getFecQamBer(double snr, int nbits, u_int32_t signalSpread, u_int64_t phyRate, int constelationSize, int dFree, int adFree, int adFreePlusOne){
+    double ber = calculateQamBer(snr, signalSpread, phyRate, constelationSize);
+    if (ber == 0) return 1;
+    double pdFree = calculatePd(ber, dFree);
+    double pdFreePlusOne = calculatePd(ber, dFree + 1);
+    double pu = min(adFree * pdFree + adFreePlusOne * pdFreePlusOne, 1); //Based on Eq. 11
     return pow((1 - pu), nbits); //Eq. 10
 }
 
@@ -114,7 +131,7 @@ double getCodeRateValue(CodeRate_t cr){
     return 0;
 }
 
-double YansGetChunkSuccessRate (double snr, int nbits, int channelWidth, int constelationSize, CodeRate_t codeRate, int dataRate){
+/*double YansGetChunkSuccessRateOld (double snr, int nbits, int channelWidth, int constelationSize, CodeRate_t codeRate, int dataRate){
     double successRate;
     u_int32_t signalSpread = channelWidth * 1000000;
     u_int64_t phyRate = dataRate / getCodeRateValue(codeRate);
@@ -126,10 +143,47 @@ double YansGetChunkSuccessRate (double snr, int nbits, int channelWidth, int con
     }
     free(params);
     return successRate;
+}*/
+
+double YansGetChunkSuccessRate (double snr, int nbits, int channelWidth, int constelationSize, CodeRate_t codeRate, int dataRate){
+    double successRate;
+    u_int32_t signalSpread = channelWidth * 1000000;
+    u_int64_t phyRate = dataRate / getCodeRateValue(codeRate);
+    unsigned int dFree = 0;
+    unsigned int adFree = 0;
+    unsigned int adFreePlusOne = 0;
+    if (codeRate == CR_1_2){ //dFree=10 ,adFree=11, adFreePlus1=0
+        dFree = 10;
+        adFree = 11;
+        adFreePlusOne = 0;
+    } else if (codeRate == CR_2_3) { //dFree=6 ,adFree=1, adFreePlus1=16
+        dFree = 6;
+        adFree = 1;
+        adFreePlusOne = 16;
+    } else if (codeRate == CR_3_4) { //dFree=5 ,adFree=8, adFreePlus1=31
+        dFree = 5;
+        adFree = 8;
+        adFreePlusOne = 31;
+    } else if (codeRate == CR_5_6) { //dFree=4 ,adFree=14, adFreePlus1=69
+        dFree = 4;
+        adFree = 14;
+        adFreePlusOne = 69;
+    }
+    if(constelationSize == 2){
+        successRate = getFecBpskBer(snr, nbits, signalSpread, phyRate, constelationSize, dFree, adFree);
+    } else {
+        successRate = getFecQamBer(snr, nbits, signalSpread, phyRate, constelationSize, dFree, adFree, adFreePlusOne);
+    }
+    //free(params);
+    return successRate;
 }
 
 double GetChunkSuccessRate (double snr, int nbits, t_80211mode * mode){
     return YansGetChunkSuccessRate(snr, nbits, mode->channelWidth, mode->constelationSize, mode->codeRate, mode->dataRate);
+}
+
+double GetChunkSuccessRate2 (double snr, int nbits, int channelWidth, int constelationSize, CodeRate_t codeRate, int dataRate){
+    return YansGetChunkSuccessRate(snr, nbits, channelWidth, constelationSize, codeRate, dataRate);
 }
 
 void get80211Mode(t_80211mode * mode, int modeId){
@@ -138,6 +192,11 @@ void get80211Mode(t_80211mode * mode, int modeId){
         mode->constelationSize = 64;
         mode->codeRate = CR_3_4;
         mode->dataRate = 54000000; //In bits! 54 Mbps -> 54000000 bits
+    } else if(modeId == ErpOfdmRate24Mbps){
+        mode->channelWidth = 20;
+        mode->constelationSize = 16;
+        mode->codeRate = CR_1_2;
+        mode->dataRate = 24000000; //In bits! 24 Mbps -> 24000000 bits
     } else {
         printf("Mode not yet implemented!");
         exit(1);

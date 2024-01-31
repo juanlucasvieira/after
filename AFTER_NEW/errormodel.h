@@ -2,6 +2,7 @@
 #define __ERRORMODEL_H__
 
 #define ErpOfdmRate54Mbps 1
+#define ErpOfdmRate24Mbps 2
 
 typedef enum {
 	CR_1_2, 

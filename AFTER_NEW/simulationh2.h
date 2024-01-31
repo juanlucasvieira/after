@@ -6,6 +6,7 @@
 
 #define NOISE -93.966
 #define CHUNKSIZE 8000
+#define ACKSIZE 112
 #define RX_SENSITIVITY -100.00
 #define MAX_RETRIES 4
 
@@ -39,7 +40,7 @@ t_graph * simulationConflictGraph(t_graph * graph, t_array * paths, int * linkIn
 int simulationConflictNodeIndex(int * linkIndexBase, int pathIndex, int linkIndex);
 
 double getLinkSuccessProbability(t_graph * graph, int packetsize, int src, int dst);
-double getLinkSuccessProbabilityWithInterference(t_graph * graph, double noisePlusInterference, int packetsize, int src, int dst);
+double getLinkSuccessProbabilityWithInterference(t_graph * graph, double noisePlusInterference, int packetsize, int src, int dst, int mode);
 double getLinkSignalInWatts(t_graph * graph, int src, int dst);
 double getLinkSignal(t_graph * graph, int src, int dst);
 
