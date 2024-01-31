@@ -573,6 +573,7 @@ t_graph * parserParse(char * filename, t_list ** stas, t_list ** aps, t_list ** 
 	for (newLink = listBegin(links); newLink; newLink = listNext(links)) {
 
 		graphAddLink(graph, newLink->linkHead, newLink->linkTail, newLink->linkWeight);
+		graphAddLink(graph, newLink->linkTail, newLink->linkHead, newLink->linkWeight);
 		free(newLink);
 	}
 
