@@ -1197,7 +1197,7 @@ void getQualityOfLinks(int nodeNumber, double distance, WifiStandard standardMod
 
 }
 
-std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double distance, WifiStandard standardMode, std::string controlTxMode, bool tracing, bool verbose, double simulationTime, bool printFlowStatistics, std::string nodePosFilePath, bool downlink) {
+std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double distance, WifiStandard standardMode, std::string controlTxMode, bool tracing, bool verbose, double simulationTime, bool printFlowStatistics, std::string nodePosFilePath, bool downlink, bool enableCtsRts) {
 
   std::list<double> results;
 
@@ -1217,7 +1217,8 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
   wifiInfra.SetStandard (standardMode);
   wifiInfra.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
                                 "DataMode", StringValue (dataTxMode),
-                                "ControlMode", StringValue (controlTxMode)
+                                "ControlMode", StringValue (controlTxMode),
+                                "RtsCtsThreshold", (enableCtsRts ? UintegerValue (100) : UintegerValue (10000))
                                 );
                                 //,"MaxSsrc", UintegerValue(0),  //Disable retransmission
                                 //"MaxSlrc", UintegerValue(0)); //Disable retransmission);
@@ -1350,7 +1351,11 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
   ShowProgress progress (Seconds (60), std::cout);
   Simulator::Stop (Seconds (end + 100 + simulationTime));
 
-  if (tracing == true) infra_phy.EnablePcapAll ("wifi", true);
+  if (tracing == true){
+    infra_phy.EnablePcapAll ("wifi", true);
+    //infra_phy.EnablePcapAll ("wifi", false);
+    //infra_phy.EnablePcap (enableCtsRts ? "rtscts-pcap-node" : "basic-pcap-node" , nodes);
+  }
 
   PrintNodeList();
   if(nodePosFilePath != ""){
@@ -1412,6 +1417,7 @@ int main (int argc, char *argv[])
   bool autoGenerate = false;
   bool printFlowStatistics = false;
   bool downlink = false;
+  bool enableRTSCTS = false;
   //bool saveGenerated = false;
   int apNum = 0;
   int staNum = 0;
@@ -1459,6 +1465,7 @@ int main (int argc, char *argv[])
   cmd.AddValue ("saveGenerated", "Save generated topology to file (--autoGenerate enabled).", generatedTopoFilePath);
   cmd.AddValue ("flowStatistics", "Print Flow Statistics in UDP traffic", printFlowStatistics);
   cmd.AddValue ("downlink", "Simulate downlink traffic AP->STA", downlink);
+  cmd.AddValue ("enableRTSCTS", "Enables RTS/CTS", enableRTSCTS);
 
   cmd.Parse (argc, argv);
 
@@ -1526,7 +1533,7 @@ int main (int argc, char *argv[])
   std::list<Flow> bestCombination;
   for (std::list<std::list<Flow>>::iterator combination_it = allCombinations.begin(); combination_it != allCombinations.end(); combination_it++) {
     double sumOfThroughputs = 0;
-    std::list<double> flow_results = simulateTopology(nodeNumber, *combination_it, distance, standardMode, controlTxMode, tracing, verbose, simulationTime, printFlowStatistics, nodePosFilePath, downlink);
+    std::list<double> flow_results = simulateTopology(nodeNumber, *combination_it, distance, standardMode, controlTxMode, tracing, verbose, simulationTime, printFlowStatistics, nodePosFilePath, downlink, enableRTSCTS);
     int f = 0;
     for (std::list<double>::iterator it = flow_results.begin(); it != flow_results.end(); it++) {
       std::cout << "Flow " << f++ << ": " << *it << " Mbps" << std::endl;
