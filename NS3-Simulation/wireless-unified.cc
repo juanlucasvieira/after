@@ -123,6 +123,7 @@ std::string qdataTxMode;
 std::map<std::string, LinkStats> linksStats;
 
 WifiTxVector txVectorSample;
+bool enable5GHzMode = false;
 
 std::list<Station> stas_list;
 std::list<AccessPnt> aps_list;
@@ -755,7 +756,13 @@ void GenerateAfterFile(NodeContainer n, std::string filePath){
     file << "Flows\n";
     for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
       //double frameTxDuration = GetTxDuration(fit->flowPacketSize, n, txVectorSample, WIFI_PHY_BAND_2_4GHZ);
-      double frameTxDuration = GetTxDuration(fit->flowPacketSize, n, txVectorSample, WIFI_PHY_BAND_2_4GHZ);
+      double frameTxDuration = 0;
+      if(enable5GHzMode){
+        frameTxDuration = GetTxDuration(fit->flowPacketSize, n, txVectorSample, WIFI_PHY_BAND_5GHZ);
+      } else {
+        frameTxDuration = GetTxDuration(fit->flowPacketSize, n, txVectorSample, WIFI_PHY_BAND_2_4GHZ);
+      }
+      std::cout << "FrameTxDuration" << frameTxDuration << std::endl;
       double simTimeInterval = GetSimTimeInterval(frameTxDuration, fit->flowPacketSize, std::stod(fit->interval), 10000);
 
       file << fit->staIndex << " " << fit->apIndex << " ? " << (int) simTimeInterval << " " << (int) frameTxDuration << " " << ((fit->flowPacketSize)*8) << "\n";
@@ -911,10 +918,16 @@ void GenerateTopology(int staNum, int apNum, int distance, int packetSizeBytes, 
   Ptr<UniformRandomVariable> randChannelChooser = CreateObject<UniformRandomVariable> ();
 
   std::list<int> valid_channels_list;
-  for (int c=1; c <= 11; c += 5){
-    std::cout << c << std::endl;
-    valid_channels_list.push_back(c);
+  if (enable5GHzMode){
+    valid_channels_list = {36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 149, 153, 161, 165, 169};
+    //valid_channels_list = {32, 36, 40 , 44, 48, 52, 56, 60, 64, 68, 96, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 149, 153, 157, 161, 165, 169, 173, 177};
+  } else {
+    for (int c=1; c <= 11; c += 5){
+      std::cout << c << std::endl;
+      valid_channels_list.push_back(c);
+    }
   }
+
 
   std::cout << " Size: "<< valid_channels_list.size() << std::endl;
 
@@ -1418,6 +1431,7 @@ int main (int argc, char *argv[])
   bool printFlowStatistics = false;
   bool downlink = false;
   bool enableRTSCTS = false;
+  
   //bool saveGenerated = false;
   int apNum = 0;
   int staNum = 0;
@@ -1466,11 +1480,23 @@ int main (int argc, char *argv[])
   cmd.AddValue ("flowStatistics", "Print Flow Statistics in UDP traffic", printFlowStatistics);
   cmd.AddValue ("downlink", "Simulate downlink traffic AP->STA", downlink);
   cmd.AddValue ("enableRTSCTS", "Enables RTS/CTS", enableRTSCTS);
+  cmd.AddValue ("enable5GHz", "Enables 5Ghz mode (802.11n, 54Mbps, 20MHz)", enable5GHzMode);
 
   cmd.Parse (argc, argv);
 
   if (setRun > 0){
     SeedManager::SetRun(setRun);
+  }
+
+  if(autoGenerate && (staNum == 0 || apNum == 0)){
+    std::cout << "Please specify a number of STAs, APs, flow interval and packet size when using autoGenerate option." << std::endl;
+    exit(1);
+  }
+
+  if (enable5GHzMode){
+    standardMode = WIFI_STANDARD_80211n_5GHZ;
+    dataTxMode = "OfdmRate54Mbps"; //DataRate: 54 Mbps
+    controlTxMode = "OfdmRate6Mbps";
   }
 
   // The underlying restriction of 18 is due to the grid position
@@ -1497,6 +1523,11 @@ int main (int argc, char *argv[])
   if(!flowsOnly){
     //getQualityOfLinks(nodeNumber, distance, standardMode, controlTxMode, tracing, verbose, randomPos, afterFilePath);
     std::string lowestRateMode = "ErpOfdmRate6Mbps"; //Use lowest mode for RSSI gathering phase
+
+    if (enable5GHzMode){
+      lowestRateMode = "OfdmRate6Mbps";
+    }
+
     qdataTxMode = lowestRateMode;
     uint32_t qPcktSize = 20;
     getQualityOfLinks(nodeNumber, distance, standardMode, lowestRateMode, lowestRateMode, qPcktSize, tracing, verbose, randomPos, afterFilePath);
