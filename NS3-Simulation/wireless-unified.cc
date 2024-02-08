@@ -575,8 +575,16 @@ Time GetAckEstimatedTime(WifiTxVector txVector){ //Values according to Tables 10
     } else { // >=16-QAM
       return MicroSeconds(28);
     }
+  } else if (mode.GetModulationClass() == WifiModulationClass::WIFI_MOD_CLASS_HT){
+    if(mode == WifiPhy::GetHtMcs0()){
+      return MicroSeconds(44);
+    } else if (mode == WifiPhy::GetHtMcs1() || mode == WifiPhy::GetHtMcs2()){
+      return MicroSeconds(32);
+    } else {
+      return MicroSeconds(24);
+    }
   }
-  std::cerr << "GetAckEstimatedTime() - Modulation not yet implemented! " << mode << std::endl; 
+  std::cerr << "GetAckEstimatedTime() - Modulation not yet implemented! " << mode << " " << mode.GetModulationClass() << std::endl; 
   exit(-1);
 }
 
@@ -1495,8 +1503,10 @@ int main (int argc, char *argv[])
 
   if (enable5GHzMode){
     standardMode = WIFI_STANDARD_80211n_5GHZ;
-    dataTxMode = "OfdmRate54Mbps"; //DataRate: 54 Mbps
-    controlTxMode = "OfdmRate6Mbps";
+    //dataTxMode = "OfdmRate54Mbps"; //DataRate: 54 Mbps
+    //controlTxMode = "OfdmRate6Mbps";
+    dataTxMode = "HtMcs6"; //DataRate: 54 Mbps
+    controlTxMode = "HtMcs0"; //DataRate: 54 Mbps
   }
 
   // The underlying restriction of 18 is due to the grid position
@@ -1525,7 +1535,8 @@ int main (int argc, char *argv[])
     std::string lowestRateMode = "ErpOfdmRate6Mbps"; //Use lowest mode for RSSI gathering phase
 
     if (enable5GHzMode){
-      lowestRateMode = "OfdmRate6Mbps";
+      //lowestRateMode = "OfdmRate6Mbps";
+      lowestRateMode = "HtMcs0";
     }
 
     qdataTxMode = lowestRateMode;
