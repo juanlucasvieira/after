@@ -1236,13 +1236,23 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
 
   WifiHelper wifiInfra;
   wifiInfra.SetStandard (standardMode);
-  wifiInfra.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
-                                "DataMode", StringValue (dataTxMode),
-                                "ControlMode", StringValue (controlTxMode),
-                                "RtsCtsThreshold", (enableCtsRts ? UintegerValue (100) : UintegerValue (10000))
-                                );
-                                //,"MaxSsrc", UintegerValue(0),  //Disable retransmission
-                                //"MaxSlrc", UintegerValue(0)); //Disable retransmission);
+
+  if(enableCtsRts){
+    wifiInfra.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
+                                  "DataMode", StringValue (dataTxMode),
+                                  "ControlMode", StringValue (controlTxMode),
+                                  "RtsCtsThreshold", UintegerValue (100)
+                                  //,"MaxSsrc", UintegerValue(0),  //Disable retransmission
+                                  //"MaxSlrc", UintegerValue(0)); //Disable retransmission);)
+                                  );
+  } else {
+    wifiInfra.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
+                                  "DataMode", StringValue (dataTxMode),
+                                  "ControlMode", StringValue (controlTxMode)
+                                  );
+  }
+
+
 
   YansWifiChannelHelper ch2 = YansWifiChannelHelper::Default ();
   YansWifiPhyHelper infra_phy;
@@ -1296,14 +1306,16 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
   InternetStackHelper stack;
   stack.Install (wifiNodes);
 
-  int end = 5;
+  //int end = 5;
+
+  int delay_to_start_flow_in_s = 10;
 
   // Keeps STA/AP WNICs off until the end of Link Statistics collecion.
-  for (u_int i = 0; i < wifiNodes.GetN() ; i++){
+  /*for (u_int i = 0; i < wifiNodes.GetN() ; i++){
     Ptr<WifiPhy> wifiPhy = getWifiPhyOfNode(wifiNodes.Get(i),0);
     wifiPhy->SetOffMode();
     Simulator::Schedule(Seconds(end), &WifiPhy::ResumeFromOff, wifiPhy); 
-  }
+  }*/
 
   Ipv4InterfaceContainer infraNodesInterfaces;
   for (u_int i=0; i < wifiNodes.GetN(); i++){
@@ -1345,17 +1357,17 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
     std::cout << "Setting UDP flow: " << infraNodesInterfaces.GetAddress(flow_origin) << "->" << infraNodesInterfaces.GetAddress(flow_dest) << " - Rate:" << rate << " Mbps" << std::endl;
   }
 
-  serverApps2phase.Start (Seconds (end + 5));
-  serverApps2phase.Stop (Seconds (end + 5 + simulationTime));
-  clientApps2phase.Start (Seconds (end + 5));
-  clientApps2phase.Stop (Seconds (end + 5 + simulationTime));
+  serverApps2phase.Start (Seconds (delay_to_start_flow_in_s));
+  serverApps2phase.Stop (Seconds (delay_to_start_flow_in_s + simulationTime));
+  clientApps2phase.Start (Seconds (delay_to_start_flow_in_s));
+  clientApps2phase.Stop (Seconds (delay_to_start_flow_in_s + simulationTime));
 
   //Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/Txop/BackoffTrace", MakeCallback (&BackoffCb));
   //Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/Txop/CwTrace", MakeCallback (&BackoffCWCb));
 
   if(printFlowStatistics){
-    Simulator::Schedule(Seconds (end + 5), &EnablePhyStateTracing);
-    Simulator::Schedule(Seconds (end + 5 + simulationTime), &DisablePhyStateTracing);
+    Simulator::Schedule(Seconds (delay_to_start_flow_in_s), &EnablePhyStateTracing);
+    Simulator::Schedule(Seconds (delay_to_start_flow_in_s + simulationTime), &DisablePhyStateTracing);
 
     Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/MacTx",MakeCallback (&MacTx));
     Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/MacTxDrop",MakeCallback (&MacTxDrop));
@@ -1370,7 +1382,8 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
 
   //Config::Set ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Phy/CcaEdThreshold", DoubleValue(-80));
   ShowProgress progress (Seconds (60), std::cout);
-  Simulator::Stop (Seconds (end + 100 + simulationTime));
+  //ShowProgress progress (Seconds (0.0001), std::cout);
+  Simulator::Stop (Seconds (delay_to_start_flow_in_s + simulationTime * 10));
 
   if (tracing == true){
     infra_phy.EnablePcapAll ("wifi", true);
@@ -1431,6 +1444,9 @@ int main (int argc, char *argv[])
 {
   //Packet::EnablePrinting ();
   //Packet::EnableChecking ();
+
+  //Config::SetDefault("ns3::WifiMacQueue::MaxSize", StringValue("2000p"));
+  //Config::SetDefault("ns3::WifiMacQueue::MaxDelay", TimeValue (MilliSeconds (5000)));
   bool verbose = true;
   bool randomPos = false;
   bool tracing = false;
