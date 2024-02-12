@@ -28,6 +28,7 @@
 #include "ns3/ssid.h"
 #include "ns3/vector.h"
 #include "ns3/yans-error-rate-model.h"
+#include "ns3/table-based-error-rate-model.h"
 #include "ns3/wifi-mac-header.h"
 #include "ns3/wifi-net-device.h"
 #include "ns3/wifi-phy.h"
@@ -486,12 +487,20 @@ void MonitorSniffRx (Ptr<const Packet> packet,
 
   //pCopy->Print(std::cout); //Print packet
   //std::cout << std::endl;
-  
-  Ptr <YansErrorRateModel> yans = CreateObject<YansErrorRateModel> ();
+
   double snrLinear = std::pow (10.0, (signalNoise.signal-signalNoise.noise) / 10.0);
   //double psr = yans->GetChunkSuccessRate(WifiMode ("HtMcs7"), txVector, snrLinear, packet->GetSize ()*8);
 
-  double psr = yans->GetChunkSuccessRate(txVector.GetMode(), txVector, snrLinear, packetSize * 8);
+  double psr = 0;
+  if(enable5GHzMode){
+    std::cout << "Using TableBasedErrorModel" << std::endl;
+    Ptr <TableBasedErrorRateModel> error_model = CreateObject<TableBasedErrorRateModel> ();
+    psr = error_model->GetChunkSuccessRate(txVector.GetMode(), txVector, snrLinear, packetSize * 8);
+  } else {
+    Ptr <YansErrorRateModel> error_model = CreateObject<YansErrorRateModel> ();
+    psr = error_model->GetChunkSuccessRate(txVector.GetMode(), txVector, snrLinear, packetSize * 8);
+  }
+
   //double psr = yans->GetChunkSuccessRate(WifiMode (dataTxMode), txVector, snrLinear, packetSize * 8);
   
   if (source != Mac48Address("00:00:00:00:00:00") && dest != Mac48Address("FF:FF:FF:FF:FF:FF") && txVector.GetMode () == WifiMode(qdataTxMode)){
@@ -1113,7 +1122,11 @@ void getQualityOfLinks(int nodeNumber, double distance, WifiStandard standardMod
   YansWifiPhyHelper phy_helper;
   phy_helper.SetChannel (channel.Create ());
   phy_helper.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
-  phy_helper.SetErrorRateModel ("ns3::YansErrorRateModel");
+  if(enable5GHzMode){
+    phy_helper.SetErrorRateModel ("ns3::TableBasedErrorRateModel");
+  } else {
+    phy_helper.SetErrorRateModel ("ns3::YansErrorRateModel");
+  }
   phy_helper.SetPreambleDetectionModel ("ns3::ThresholdPreambleDetectionModel",
                                         "MinimumRssi", DoubleValue (-99),
                                         "Threshold", DoubleValue (-6));
@@ -1258,7 +1271,11 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
   YansWifiPhyHelper infra_phy;
   infra_phy.SetChannel (ch2.Create ());
   infra_phy.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
-  infra_phy.SetErrorRateModel ("ns3::YansErrorRateModel");
+  if(enable5GHzMode){
+    infra_phy.SetErrorRateModel ("ns3::TableBasedErrorRateModel");
+  } else {
+    infra_phy.SetErrorRateModel ("ns3::YansErrorRateModel");
+  }
   
   // #### STA CONFIG ####
   for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++){
