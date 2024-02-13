@@ -1463,7 +1463,7 @@ int main (int argc, char *argv[])
   //Packet::EnableChecking ();
 
   //Config::SetDefault("ns3::WifiMacQueue::MaxSize", StringValue("2000p"));
-  Config::SetDefault("ns3::WifiMacQueue::MaxDelay", TimeValue (Seconds (100)));
+  //Config::SetDefault("ns3::WifiMacQueue::MaxDelay", TimeValue (MilliSeconds (10000)));
   bool verbose = true;
   bool randomPos = false;
   bool tracing = false;
