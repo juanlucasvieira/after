@@ -5,7 +5,8 @@
 #include "array.h"
 
 #define NOISE -93.966
-#define CHUNKSIZE 8000
+//#define CHUNKSIZE 8000
+#define CHUNKSIZE 8575
 #define RX_SENSITIVITY -100.00
 #define MAX_RETRIES 4
 
