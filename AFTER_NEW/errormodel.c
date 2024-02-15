@@ -52,9 +52,42 @@ t_error_table * initializeTables(int mcs, int ldpc, int size){
         MALLOC(error_table->snr, table_size * sizeof(double));
         MALLOC(error_table->per, table_size * sizeof(double));
         error_table->size = table_size;
-        error_table->snr = (double[]) {13.00000, 13.50000, 14.00000, 14.50000, 15.00000, 15.50000, 16.00000, 16.50000, 17.00000, 17.50000, 18.00000, 18.50000, 19.00000, 19.50000, 20.00000, 20.50000};
-        error_table->per = (double[]) {1.00000, 0.99010, 0.96250, 0.83980, 0.68660, 0.46340, 0.25200, 0.11450, 0.04610, 0.01580, 0.00490, 0.00160, 0.00039, 0.00011, 0.00002, 0.00000};
-        return NULL;
+        
+        error_table->snr[0] = 13.00000;
+        error_table->snr[1] = 13.50000;
+        error_table->snr[2] = 14.00000;
+        error_table->snr[3] = 14.50000;
+        error_table->snr[4] = 15.00000;
+        error_table->snr[5] = 15.50000;
+        error_table->snr[6] = 16.00000;
+        error_table->snr[7] = 16.50000;
+        error_table->snr[8] = 17.00000;
+        error_table->snr[9] = 17.50000;
+        error_table->snr[10] = 18.00000;
+        error_table->snr[11] = 18.50000;
+        error_table->snr[12] = 19.00000;
+        error_table->snr[13] = 19.50000;
+        error_table->snr[14] = 20.00000;
+        error_table->snr[15] = 20.50000;
+
+        error_table->per[0] = 1.00000;
+        error_table->per[1] = 0.99010;
+        error_table->per[2] = 0.96250;
+        error_table->per[3] = 0.83980;
+        error_table->per[4] = 0.68660;
+        error_table->per[5] = 0.46340;
+        error_table->per[6] = 0.25200;
+        error_table->per[7] = 0.11450;
+        error_table->per[8] = 0.04610;
+        error_table->per[9] = 0.01580;
+        error_table->per[10] = 0.00490;
+        error_table->per[11] = 0.00160;
+        error_table->per[12] = 0.00039;
+        error_table->per[13] = 0.00011;
+        error_table->per[14] = 0.00002;
+        error_table->per[15] = 0.00000;
+        
+        return(error_table);
       } else if (mcs == 7) {
         int table_size = 17;
         MALLOC(error_table, sizeof(t_error_table));
