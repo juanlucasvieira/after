@@ -563,7 +563,7 @@ int MacToInt(Mac48Address mac){
   return integer;
 }
 
-Time GetAckEstimatedTime(WifiTxVector txVector){ //Values according to Tables 10-5 and 10-6 of 802.11-2016.
+/*Time GetAckEstimatedTime(WifiTxVector txVector){ //Values according to Tables 10-5 and 10-6 of 802.11-2016.
   WifiMode mode = txVector.GetMode();
   if(mode.GetModulationClass() == WifiModulationClass::WIFI_MOD_CLASS_DSSS){
     if(mode == WifiPhy::GetDsssRate1Mbps())                              return MicroSeconds(304);
@@ -596,6 +596,17 @@ Time GetAckEstimatedTime(WifiTxVector txVector){ //Values according to Tables 10
   }
   std::cerr << "GetAckEstimatedTime() - Modulation not yet implemented! " << mode << " " << mode.GetModulationClass() << std::endl; 
   exit(-1);
+}*/
+
+Time GetAckEstimatedTime(){
+  if (dataTxMode == "HtMcs6"){
+    return MicroSeconds(28);
+  } else if (dataTxMode == "ErpOfdmRate54Mbps"){
+    return MicroSeconds(28);
+  } else {
+    std::cerr << "GetAckEstimatedTime() - ACK time not yet implemented for mode " << dataTxMode << "! " << std::endl; 
+    exit(-1);
+  }
 }
 
 double GetTxDuration(int payloadSize, NodeContainer node, WifiTxVector txVector, WifiPhyBand band){
@@ -605,7 +616,7 @@ double GetTxDuration(int payloadSize, NodeContainer node, WifiTxVector txVector,
   Time DIFS = 2 * slotTime + SIFS;
   Time IFS = SIFS + DIFS;
   //Time ackTime = wifiPhy->GetAckTxTime();
-  Time ackTime = GetAckEstimatedTime(txVector);
+  Time ackTime = GetAckEstimatedTime();
   int payloadAndHeaderSize = payloadSize + 60;
   Time packetTxDuration = WifiPhy::CalculateTxDuration(payloadAndHeaderSize, txVector, band);
   
@@ -1535,6 +1546,7 @@ int main (int argc, char *argv[])
   cmd.AddValue ("downlink", "Simulate downlink traffic AP->STA", downlink);
   cmd.AddValue ("enableRTSCTS", "Enables RTS/CTS", enableRTSCTS);
   cmd.AddValue ("enable5GHz", "Enables 5Ghz mode (802.11n, 54Mbps, 20MHz)", enable5GHzMode);
+  cmd.AddValue ("disableMPDU", "Disables A-MPDU aggregation in 5Ghz mode", disableMPDU);
 
   cmd.Parse (argc, argv);
 
@@ -1551,8 +1563,9 @@ int main (int argc, char *argv[])
     standardMode = WIFI_STANDARD_80211n_5GHZ;
     //dataTxMode = "OfdmRate54Mbps"; //DataRate: 54 Mbps
     //controlTxMode = "OfdmRate6Mbps";
+    
     dataTxMode = "HtMcs6"; //DataRate: 54 Mbps
-    controlTxMode = "HtMcs0"; //DataRate: 54 Mbps
+    controlTxMode = "HtMcs0"; //DataRate: 24 Mbps
   }
 
   // The underlying restriction of 18 is due to the grid position
