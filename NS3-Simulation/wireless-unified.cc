@@ -125,6 +125,7 @@ std::map<std::string, LinkStats> linksStats;
 
 WifiTxVector txVectorSample;
 bool enable5GHzMode = false;
+bool disableMPDU = false;
 
 std::list<Station> stas_list;
 std::list<AccessPnt> aps_list;
@@ -1295,6 +1296,14 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
       }
       //wifiPhy->SetCcaEdThreshold(-75);
     }
+
+    if (disableMPDU){
+      Ptr<NetDevice> dev = wifiNodes.Get(fit->staIndex)->GetDevice(0);
+      Ptr<WifiNetDevice> wifi_dev = DynamicCast<WifiNetDevice>(dev);
+      //wifi_dev->GetMac()->SetAttribute("BE_MaxAmpduSize", UintegerValue(180 * (1000 + 104)));
+      wifi_dev->GetMac()->SetAttribute("BE_MaxAmpduSize", UintegerValue(0));
+    }
+ 
     //wifiPhy->SetOffMode();
     //Simulator::Schedule(Seconds(end), &WifiPhy::ResumeFromOff, wifiPhy);
 
@@ -1316,6 +1325,10 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
     Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
     Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
     wifiPhy->SetChannelNumber(ap_it->channel);
+
+    if (disableMPDU){
+      wifiDevice->GetMac()->SetAttribute("BE_MaxAmpduSize", UintegerValue(0));
+    }
   }
 
 
