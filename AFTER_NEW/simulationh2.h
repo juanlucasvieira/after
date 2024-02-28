@@ -8,7 +8,7 @@
 #define CHUNKSIZE 8000
 #define ACKSIZE 112
 #define RX_SENSITIVITY -100.00
-#define MAX_RETRIES 4
+#define MAX_RETRIES 7
 
 #ifdef USE_SIGNAL_METRIC
     #define TIME_INFINITY INT64_MAX //Considerar trocar para INT32 as estruturas de tempo

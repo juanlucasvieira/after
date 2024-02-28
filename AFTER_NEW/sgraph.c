@@ -2227,7 +2227,8 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 }
 
 double getExpBackoffTimeGivenAttempts(int trans_attempts, double slot_time_in_us, int neighborNumber){
-	int CW_min = 31;
+	int CW_min = 15;
+	double CW_max = 1023;
 	double exp_boff = 0;
 	//printf("Attempts=%d\n",trans_attempts);
 	int retries = (trans_attempts - 1);
@@ -2235,11 +2236,15 @@ double getExpBackoffTimeGivenAttempts(int trans_attempts, double slot_time_in_us
 		if(neighborNumber == 0){
 			return 0.0;
 		} else {
-			return 15.5;
+			return 7.5;
 		}
 	}
 	for (int i = 1; i <= retries; i++){
-		exp_boff += ((pow(2, (i-1)) * (CW_min + 1)) - 1)/2.0;
+		double CW = ((pow(2, (i-1)) * (CW_min + 1)) - 1);
+		if (CW > CW_max){
+			CW = CW_max;
+		}
+		exp_boff += CW/2.0;
 		//printf("%d-th attempt=%lf\n",i,exp_boff);
 	}
 	return exp_boff * slot_time_in_us;
@@ -2478,7 +2483,19 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				//printf("totalCycleTimeInUs=%lf",totalCycleTimeInUs);
 			}*/
 		} else {
-			expThroughput =  (packetSize * p_accumulated) / (airtimeSum * numberOfTransmissions);
+
+
+			//Old uplink expression
+			//expThroughput =  (packetSize * p_accumulated) / (airtimeSum * numberOfTransmissions);
+
+			// Considers backoff
+			int ap = graph->associationVector[sta_index];
+			int neighborsNumber = listLength(graph->neighborhood[sta_index]);
+			double b_s = getExpBackoffTimeGivenAttempts(numberOfTransmissions, 9, neighborsNumber);
+			double sta_airtime = linksParams[sta_index][ap]->airtime * S_GRAPH_MULTIPLIER;
+			expThroughput =  (packetSize * p_accumulated) / (sta_airtime + b_s + ((airtimeSum - sta_airtime) * numberOfTransmissions));
+
+			//PHY + DIFS + SIFS + ACK + BOFF
 		}
 		//float expThroughput =  (packetSize * p_accumulated * prob_extra_tput) / (airtimeSum * numberOfTransmissions);
 		//printf("%d -> %d - ExpT: %f\n", staId, ap, expThroughput);
