@@ -2227,7 +2227,8 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 }
 
 double getExpBackoffTimeGivenAttempts(int trans_attempts, double slot_time_in_us, int neighborNumber){
-	int CW_min = 31;
+	int CW_min = 15;
+	double CW_max = 1023;
 	double exp_boff = 0;
 	//printf("Attempts=%d\n",trans_attempts);
 	int retries = (trans_attempts - 1);
@@ -2235,11 +2236,15 @@ double getExpBackoffTimeGivenAttempts(int trans_attempts, double slot_time_in_us
 		if(neighborNumber == 0){
 			return 0.0;
 		} else {
-			return 15.5;
+			return 7.5;
 		}
 	}
 	for (int i = 1; i <= retries; i++){
-		exp_boff += ((pow(2, (i-1)) * (CW_min + 1)) - 1)/2.0;
+		double CW = ((pow(2, (i-1)) * (CW_min + 1)) - 1);
+		if (CW > CW_max){
+			CW = CW_max;
+		}
+		exp_boff += CW/2.0;
 		//printf("%d-th attempt=%lf\n",i,exp_boff);
 	}
 	return exp_boff * slot_time_in_us;
