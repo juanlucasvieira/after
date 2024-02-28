@@ -2,9 +2,10 @@
 #define __ERRORMODEL_H__
 
 #define USE_LDPC 0
-#define USE_TABLE_BASED_MODEL 1
+#define USE_TABLE_BASED_MODEL 0
 
 #define ErpOfdmRate54Mbps 1
+#define ErpOfdmRate24Mbps 2
 #define HtMcs6_20mhz 16
 
 #define OFDM_CLASS 1
