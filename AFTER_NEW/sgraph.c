@@ -2483,7 +2483,19 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				//printf("totalCycleTimeInUs=%lf",totalCycleTimeInUs);
 			}*/
 		} else {
-			expThroughput =  (packetSize * p_accumulated) / (airtimeSum * numberOfTransmissions);
+
+
+			//Old uplink expression
+			//expThroughput =  (packetSize * p_accumulated) / (airtimeSum * numberOfTransmissions);
+
+			// Considers backoff
+			int ap = graph->associationVector[sta_index];
+			int neighborsNumber = listLength(graph->neighborhood[sta_index]);
+			double b_s = getExpBackoffTimeGivenAttempts(numberOfTransmissions, 9, neighborsNumber);
+			double sta_airtime = linksParams[sta_index][ap]->airtime * S_GRAPH_MULTIPLIER;
+			expThroughput =  (packetSize * p_accumulated) / (sta_airtime + b_s + ((airtimeSum - sta_airtime) * numberOfTransmissions));
+
+			//PHY + DIFS + SIFS + ACK + BOFF
 		}
 		//float expThroughput =  (packetSize * p_accumulated * prob_extra_tput) / (airtimeSum * numberOfTransmissions);
 		//printf("%d -> %d - ExpT: %f\n", staId, ap, expThroughput);
