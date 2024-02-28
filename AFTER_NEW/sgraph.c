@@ -1167,7 +1167,7 @@ double calculateAccProb(t_sgraph * graph, double p, int sta_index){
 	double p_accumulated = p;
 	int numberOfTransmissions = 1;
 	for (numberOfTransmissions = 1; numberOfTransmissions <= MAX_RETRIES; numberOfTransmissions++){
-		if (p_accumulated > 0.5){
+		if (p_accumulated > PROB_THRESHOLD){
 			break;
 		} else {
 			p_accumulated = p_accumulated + (1 - p_accumulated) * p;
@@ -2513,7 +2513,7 @@ float sGraphGetSTABestCaseAccumulatedProbabilityGivenAP(t_graph * topoGraph, int
 	double p_accumulated = p;
 	int numberOfTransmissions = 1;
 	for (numberOfTransmissions = 1; numberOfTransmissions <= MAX_RETRIES; numberOfTransmissions++){
-		if (p_accumulated > 0.5){
+		if (p_accumulated > PROB_THRESHOLD){
 			break;
 		} else {
 			p_accumulated = p_accumulated + (1 - p_accumulated) * p;
@@ -2540,7 +2540,7 @@ float sGraphGetSTABestCaseExpectedThroughputGivenAP(t_graph * topoGraph, t_sgrap
 	double p_accumulated = p;
 	int numberOfTransmissions = 1;
 	for (numberOfTransmissions = 1; numberOfTransmissions <= MAX_RETRIES; numberOfTransmissions++){
-		if (p_accumulated > 0.5){
+		if (p_accumulated > PROB_THRESHOLD){
 			break;
 		} else {
 			p_accumulated = p_accumulated + (1 - p_accumulated) * p;

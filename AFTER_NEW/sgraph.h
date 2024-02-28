@@ -28,6 +28,8 @@
 	#define S_GRAPH_MULTIPLIER 1.0
 #endif
 
+#define PROB_THRESHOLD 0.5
+
 typedef struct {
 
 	int numberOfNodes;
