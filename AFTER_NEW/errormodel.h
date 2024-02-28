@@ -2,7 +2,7 @@
 #define __ERRORMODEL_H__
 
 #define USE_LDPC 0
-#define USE_TABLE_BASED_MODEL 0
+#define USE_TABLE_BASED_MODEL 1
 
 #define ErpOfdmRate54Mbps 1
 #define ErpOfdmRate24Mbps 2
