@@ -28,6 +28,7 @@
 #include "ns3/ssid.h"
 #include "ns3/vector.h"
 #include "ns3/yans-error-rate-model.h"
+#include "ns3/table-based-error-rate-model.h"
 #include "ns3/wifi-mac-header.h"
 #include "ns3/wifi-net-device.h"
 #include "ns3/wifi-phy.h"
@@ -124,6 +125,7 @@ std::map<std::string, LinkStats> linksStats;
 
 WifiTxVector txVectorSample;
 bool enable5GHzMode = false;
+bool disableMPDU = false;
 
 std::list<Station> stas_list;
 std::list<AccessPnt> aps_list;
@@ -486,12 +488,20 @@ void MonitorSniffRx (Ptr<const Packet> packet,
 
   //pCopy->Print(std::cout); //Print packet
   //std::cout << std::endl;
-  
-  Ptr <YansErrorRateModel> yans = CreateObject<YansErrorRateModel> ();
+
   double snrLinear = std::pow (10.0, (signalNoise.signal-signalNoise.noise) / 10.0);
   //double psr = yans->GetChunkSuccessRate(WifiMode ("HtMcs7"), txVector, snrLinear, packet->GetSize ()*8);
 
-  double psr = yans->GetChunkSuccessRate(txVector.GetMode(), txVector, snrLinear, packetSize * 8);
+  double psr = 0;
+  if(enable5GHzMode){
+    std::cout << "Using TableBasedErrorModel" << std::endl;
+    Ptr <TableBasedErrorRateModel> error_model = CreateObject<TableBasedErrorRateModel> ();
+    psr = error_model->GetChunkSuccessRate(txVector.GetMode(), txVector, snrLinear, packetSize * 8);
+  } else {
+    Ptr <YansErrorRateModel> error_model = CreateObject<YansErrorRateModel> ();
+    psr = error_model->GetChunkSuccessRate(txVector.GetMode(), txVector, snrLinear, packetSize * 8);
+  }
+
   //double psr = yans->GetChunkSuccessRate(WifiMode (dataTxMode), txVector, snrLinear, packetSize * 8);
   
   if (source != Mac48Address("00:00:00:00:00:00") && dest != Mac48Address("FF:FF:FF:FF:FF:FF") && txVector.GetMode () == WifiMode(qdataTxMode)){
@@ -553,7 +563,7 @@ int MacToInt(Mac48Address mac){
   return integer;
 }
 
-Time GetAckEstimatedTime(WifiTxVector txVector){ //Values according to Tables 10-5 and 10-6 of 802.11-2016.
+/*Time GetAckEstimatedTime(WifiTxVector txVector){ //Values according to Tables 10-5 and 10-6 of 802.11-2016.
   WifiMode mode = txVector.GetMode();
   if(mode.GetModulationClass() == WifiModulationClass::WIFI_MOD_CLASS_DSSS){
     if(mode == WifiPhy::GetDsssRate1Mbps())                              return MicroSeconds(304);
@@ -575,9 +585,28 @@ Time GetAckEstimatedTime(WifiTxVector txVector){ //Values according to Tables 10
     } else { // >=16-QAM
       return MicroSeconds(28);
     }
+  } else if (mode.GetModulationClass() == WifiModulationClass::WIFI_MOD_CLASS_HT){
+    if(mode == WifiPhy::GetHtMcs0()){
+      return MicroSeconds(44);
+    } else if (mode == WifiPhy::GetHtMcs1() || mode == WifiPhy::GetHtMcs2()){
+      return MicroSeconds(32);
+    } else {
+      return MicroSeconds(24);
+    }
   }
-  std::cerr << "GetAckEstimatedTime() - Modulation not yet implemented! " << mode << std::endl; 
+  std::cerr << "GetAckEstimatedTime() - Modulation not yet implemented! " << mode << " " << mode.GetModulationClass() << std::endl; 
   exit(-1);
+}*/
+
+Time GetAckEstimatedTime(){
+  if (dataTxMode == "HtMcs6"){
+    return MicroSeconds(28);
+  } else if (dataTxMode == "ErpOfdmRate54Mbps"){
+    return MicroSeconds(28);
+  } else {
+    std::cerr << "GetAckEstimatedTime() - ACK time not yet implemented for mode " << dataTxMode << "! " << std::endl; 
+    exit(-1);
+  }
 }
 
 double GetTxDuration(int payloadSize, NodeContainer node, WifiTxVector txVector, WifiPhyBand band){
@@ -587,7 +616,7 @@ double GetTxDuration(int payloadSize, NodeContainer node, WifiTxVector txVector,
   Time DIFS = 2 * slotTime + SIFS;
   Time IFS = SIFS + DIFS;
   //Time ackTime = wifiPhy->GetAckTxTime();
-  Time ackTime = GetAckEstimatedTime(txVector);
+  Time ackTime = GetAckEstimatedTime();
   int payloadAndHeaderSize = payloadSize + 60;
   Time packetTxDuration = WifiPhy::CalculateTxDuration(payloadAndHeaderSize, txVector, band);
   
@@ -1105,7 +1134,11 @@ void getQualityOfLinks(int nodeNumber, double distance, WifiStandard standardMod
   YansWifiPhyHelper phy_helper;
   phy_helper.SetChannel (channel.Create ());
   phy_helper.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
-  phy_helper.SetErrorRateModel ("ns3::YansErrorRateModel");
+  if(enable5GHzMode){
+    phy_helper.SetErrorRateModel ("ns3::TableBasedErrorRateModel");
+  } else {
+    phy_helper.SetErrorRateModel ("ns3::YansErrorRateModel");
+  }
   phy_helper.SetPreambleDetectionModel ("ns3::ThresholdPreambleDetectionModel",
                                         "MinimumRssi", DoubleValue (-99),
                                         "Threshold", DoubleValue (-6));
@@ -1228,19 +1261,33 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
 
   WifiHelper wifiInfra;
   wifiInfra.SetStandard (standardMode);
-  wifiInfra.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
-                                "DataMode", StringValue (dataTxMode),
-                                "ControlMode", StringValue (controlTxMode),
-                                "RtsCtsThreshold", (enableCtsRts ? UintegerValue (100) : UintegerValue (10000))
-                                );
-                                //,"MaxSsrc", UintegerValue(0),  //Disable retransmission
-                                //"MaxSlrc", UintegerValue(0)); //Disable retransmission);
+
+  if(enableCtsRts){
+    wifiInfra.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
+                                  "DataMode", StringValue (dataTxMode),
+                                  "ControlMode", StringValue (controlTxMode),
+                                  "RtsCtsThreshold", UintegerValue (100)
+                                  //,"MaxSsrc", UintegerValue(0),  //Disable retransmission
+                                  //"MaxSlrc", UintegerValue(0)); //Disable retransmission);)
+                                  );
+  } else {
+    wifiInfra.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
+                                  "DataMode", StringValue (dataTxMode),
+                                  "ControlMode", StringValue (controlTxMode)
+                                  );
+  }
+
+
 
   YansWifiChannelHelper ch2 = YansWifiChannelHelper::Default ();
   YansWifiPhyHelper infra_phy;
   infra_phy.SetChannel (ch2.Create ());
   infra_phy.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
-  infra_phy.SetErrorRateModel ("ns3::YansErrorRateModel");
+  if(enable5GHzMode){
+    infra_phy.SetErrorRateModel ("ns3::TableBasedErrorRateModel");
+  } else {
+    infra_phy.SetErrorRateModel ("ns3::YansErrorRateModel");
+  }
   
   // #### STA CONFIG ####
   for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++){
@@ -1260,6 +1307,14 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
       }
       //wifiPhy->SetCcaEdThreshold(-75);
     }
+
+    if (disableMPDU){
+      Ptr<NetDevice> dev = wifiNodes.Get(fit->staIndex)->GetDevice(0);
+      Ptr<WifiNetDevice> wifi_dev = DynamicCast<WifiNetDevice>(dev);
+      //wifi_dev->GetMac()->SetAttribute("BE_MaxAmpduSize", UintegerValue(180 * (1000 + 104)));
+      wifi_dev->GetMac()->SetAttribute("BE_MaxAmpduSize", UintegerValue(0));
+    }
+ 
     //wifiPhy->SetOffMode();
     //Simulator::Schedule(Seconds(end), &WifiPhy::ResumeFromOff, wifiPhy);
 
@@ -1281,6 +1336,10 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
     Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
     Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
     wifiPhy->SetChannelNumber(ap_it->channel);
+
+    if (disableMPDU){
+      wifiDevice->GetMac()->SetAttribute("BE_MaxAmpduSize", UintegerValue(0));
+    }
   }
 
 
@@ -1288,14 +1347,16 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
   InternetStackHelper stack;
   stack.Install (wifiNodes);
 
-  int end = 5;
+  //int end = 5;
+
+  int delay_to_start_flow_in_s = 10;
 
   // Keeps STA/AP WNICs off until the end of Link Statistics collecion.
-  for (u_int i = 0; i < wifiNodes.GetN() ; i++){
+  /*for (u_int i = 0; i < wifiNodes.GetN() ; i++){
     Ptr<WifiPhy> wifiPhy = getWifiPhyOfNode(wifiNodes.Get(i),0);
     wifiPhy->SetOffMode();
     Simulator::Schedule(Seconds(end), &WifiPhy::ResumeFromOff, wifiPhy); 
-  }
+  }*/
 
   Ipv4InterfaceContainer infraNodesInterfaces;
   for (u_int i=0; i < wifiNodes.GetN(); i++){
@@ -1337,17 +1398,17 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
     std::cout << "Setting UDP flow: " << infraNodesInterfaces.GetAddress(flow_origin) << "->" << infraNodesInterfaces.GetAddress(flow_dest) << " - Rate:" << rate << " Mbps" << std::endl;
   }
 
-  serverApps2phase.Start (Seconds (end + 5));
-  serverApps2phase.Stop (Seconds (end + 5 + simulationTime));
-  clientApps2phase.Start (Seconds (end + 5));
-  clientApps2phase.Stop (Seconds (end + 5 + simulationTime));
+  serverApps2phase.Start (Seconds (delay_to_start_flow_in_s));
+  serverApps2phase.Stop (Seconds (delay_to_start_flow_in_s + simulationTime));
+  clientApps2phase.Start (Seconds (delay_to_start_flow_in_s));
+  clientApps2phase.Stop (Seconds (delay_to_start_flow_in_s + simulationTime));
 
   //Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/Txop/BackoffTrace", MakeCallback (&BackoffCb));
   //Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/Txop/CwTrace", MakeCallback (&BackoffCWCb));
 
   if(printFlowStatistics){
-    Simulator::Schedule(Seconds (end + 5), &EnablePhyStateTracing);
-    Simulator::Schedule(Seconds (end + 5 + simulationTime), &DisablePhyStateTracing);
+    Simulator::Schedule(Seconds (delay_to_start_flow_in_s), &EnablePhyStateTracing);
+    Simulator::Schedule(Seconds (delay_to_start_flow_in_s + simulationTime), &DisablePhyStateTracing);
 
     Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/MacTx",MakeCallback (&MacTx));
     Config::Connect ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Mac/MacTxDrop",MakeCallback (&MacTxDrop));
@@ -1362,7 +1423,8 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
 
   //Config::Set ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Phy/CcaEdThreshold", DoubleValue(-80));
   ShowProgress progress (Seconds (60), std::cout);
-  Simulator::Stop (Seconds (end + 100 + simulationTime));
+  //ShowProgress progress (Seconds (0.0001), std::cout);
+  Simulator::Stop (Seconds (delay_to_start_flow_in_s + simulationTime * 10));
 
   if (tracing == true){
     infra_phy.EnablePcapAll ("wifi", true);
@@ -1423,6 +1485,9 @@ int main (int argc, char *argv[])
 {
   //Packet::EnablePrinting ();
   //Packet::EnableChecking ();
+
+  //Config::SetDefault("ns3::WifiMacQueue::MaxSize", StringValue("2000p"));
+  //Config::SetDefault("ns3::WifiMacQueue::MaxDelay", TimeValue (MilliSeconds (10000)));
   bool verbose = true;
   bool randomPos = false;
   bool tracing = false;
@@ -1481,6 +1546,7 @@ int main (int argc, char *argv[])
   cmd.AddValue ("downlink", "Simulate downlink traffic AP->STA", downlink);
   cmd.AddValue ("enableRTSCTS", "Enables RTS/CTS", enableRTSCTS);
   cmd.AddValue ("enable5GHz", "Enables 5Ghz mode (802.11n, 54Mbps, 20MHz)", enable5GHzMode);
+  cmd.AddValue ("disableMPDU", "Disables A-MPDU aggregation in 5Ghz mode", disableMPDU);
 
   cmd.Parse (argc, argv);
 
@@ -1495,8 +1561,11 @@ int main (int argc, char *argv[])
 
   if (enable5GHzMode){
     standardMode = WIFI_STANDARD_80211n_5GHZ;
-    dataTxMode = "OfdmRate54Mbps"; //DataRate: 54 Mbps
-    controlTxMode = "OfdmRate6Mbps";
+    //dataTxMode = "OfdmRate54Mbps"; //DataRate: 54 Mbps
+    //controlTxMode = "OfdmRate6Mbps";
+    
+    dataTxMode = "HtMcs6"; //DataRate: 54 Mbps
+    controlTxMode = "HtMcs0"; //DataRate: 24 Mbps
   }
 
   // The underlying restriction of 18 is due to the grid position
@@ -1525,7 +1594,8 @@ int main (int argc, char *argv[])
     std::string lowestRateMode = "ErpOfdmRate6Mbps"; //Use lowest mode for RSSI gathering phase
 
     if (enable5GHzMode){
-      lowestRateMode = "OfdmRate6Mbps";
+      //lowestRateMode = "OfdmRate6Mbps";
+      lowestRateMode = "HtMcs0";
     }
 
     qdataTxMode = lowestRateMode;
