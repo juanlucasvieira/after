@@ -494,7 +494,7 @@ void MonitorSniffRx (Ptr<const Packet> packet,
 
   double psr = 0;
   if(enable5GHzMode){
-    std::cout << "Using TableBasedErrorModel" << std::endl;
+    //std::cout << "Using TableBasedErrorModel" << std::endl;
     Ptr <TableBasedErrorRateModel> error_model = CreateObject<TableBasedErrorRateModel> ();
     psr = error_model->GetChunkSuccessRate(txVector.GetMode(), txVector, snrLinear, packetSize * 8);
   } else {
@@ -1289,6 +1289,9 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
     infra_phy.SetErrorRateModel ("ns3::YansErrorRateModel");
   }
   
+  int delay_to_start_flow_in_s = 10;
+
+  int sta_count = 0;
   // #### STA CONFIG ####
   for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++){
     WifiMacHelper sta_mac;
@@ -1315,9 +1318,12 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
       wifi_dev->GetMac()->SetAttribute("BE_MaxAmpduSize", UintegerValue(0));
     }
  
-    //wifiPhy->SetOffMode();
-    //Simulator::Schedule(Seconds(end), &WifiPhy::ResumeFromOff, wifiPhy);
+    wifiPhy->SetOffMode();
+    Simulator::Schedule(MilliSeconds(++sta_count), &WifiPhy::ResumeFromOff, wifiPhy);
 
+    if(sta_count > delay_to_start_flow_in_s * 1000){
+      sta_count = delay_to_start_flow_in_s * 1000;
+    }
     //std::cout << "Configuring STA " << fit->staIndex << "  -  " << wifiNodes.Get(fit->staIndex)->GetId() << std::endl;
   }
 
@@ -1349,7 +1355,7 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
 
   //int end = 5;
 
-  int delay_to_start_flow_in_s = 10;
+
 
   // Keeps STA/AP WNICs off until the end of Link Statistics collecion.
   /*for (u_int i = 0; i < wifiNodes.GetN() ; i++){
