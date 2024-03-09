@@ -1309,7 +1309,8 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
 
     for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
       if(ap_it->id == fit->apIndex){
-        wifiPhy->SetChannelNumber(ap_it->channel);
+        //wifiPhy->SetChannelNumber(ap_it->channel);
+        wifiPhy->SetOperatingChannel(ap_it->channel, 0, 20);
       }
       //wifiPhy->SetCcaEdThreshold(-75);
     }
@@ -1344,7 +1345,8 @@ std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double
     Ptr<NetDevice> device = wifiNodes.Get(ap_it->id)->GetDevice(0);
     Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
     Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
-    wifiPhy->SetChannelNumber(ap_it->channel);
+    wifiPhy->SetOperatingChannel(ap_it->channel, 0, 20);
+    //wifiPhy->SetChannelNumber(ap_it->channel);
 
     if (disableMPDU){
       wifiDevice->GetMac()->SetAttribute("BE_MaxAmpduSize", UintegerValue(0));
