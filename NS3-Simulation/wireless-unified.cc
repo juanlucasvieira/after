@@ -598,9 +598,12 @@ int MacToInt(Mac48Address mac){
   exit(-1);
 }*/
 
+//Values according to Tables 10-5 and 10-6 of 802.11-2016.
 Time GetAckEstimatedTime(){
   if (dataTxMode == "HtMcs6"){
     return MicroSeconds(28);
+  } else if (dataTxMode == "VhtMcs6"){
+    return MicroSeconds(32);
   } else if (dataTxMode == "ErpOfdmRate54Mbps"){
     return MicroSeconds(28);
   } else {
@@ -1502,6 +1505,7 @@ int main (int argc, char *argv[])
   bool printFlowStatistics = false;
   bool downlink = false;
   bool enableRTSCTS = false;
+  bool useN5GHzMode = true;
   
   //bool saveGenerated = false;
   int apNum = 0;
@@ -1552,6 +1556,7 @@ int main (int argc, char *argv[])
   cmd.AddValue ("downlink", "Simulate downlink traffic AP->STA", downlink);
   cmd.AddValue ("enableRTSCTS", "Enables RTS/CTS", enableRTSCTS);
   cmd.AddValue ("enable5GHz", "Enables 5Ghz mode (802.11n, 54Mbps, 20MHz)", enable5GHzMode);
+  cmd.AddValue ("useN5GHzMode", "\"n\" enables 802.11n / \"ac\" enables 802.11ac", useN5GHzMode);
   cmd.AddValue ("disableMPDU", "Disables A-MPDU aggregation in 5Ghz mode", disableMPDU);
 
   cmd.Parse (argc, argv);
@@ -1566,12 +1571,15 @@ int main (int argc, char *argv[])
   }
 
   if (enable5GHzMode){
-    standardMode = WIFI_STANDARD_80211n_5GHZ;
-    //dataTxMode = "OfdmRate54Mbps"; //DataRate: 54 Mbps
-    //controlTxMode = "OfdmRate6Mbps";
-    
-    dataTxMode = "HtMcs6"; //DataRate: 54 Mbps
-    controlTxMode = "HtMcs0"; //DataRate: 24 Mbps
+    if (useN5GHzMode) {
+      standardMode = WIFI_STANDARD_80211n_5GHZ;
+      dataTxMode = "HtMcs6"; //DataRate: 58.5 Mbps
+      controlTxMode = "HtMcs0"; //DataRate: 24 Mbps
+    } else {
+      standardMode = WIFI_STANDARD_80211ac;
+      dataTxMode = "VhtMcs6"; //.11ac
+      controlTxMode = "VhtMcs0"; //.11ac
+    }
   }
 
   // The underlying restriction of 18 is due to the grid position
@@ -1601,7 +1609,11 @@ int main (int argc, char *argv[])
 
     if (enable5GHzMode){
       //lowestRateMode = "OfdmRate6Mbps";
-      lowestRateMode = "HtMcs0";
+      if (useN5GHzMode) {
+        lowestRateMode = "HtMcs0";
+      } else {
+        lowestRateMode = "VhtMcs0"; //.11ac
+      }
     }
 
     qdataTxMode = lowestRateMode;
