@@ -449,7 +449,20 @@ void PrintNodeList () {
 }
 
 
-
+double getPSRFromSignalNoise(WifiTxVector txVector, double signal, double noise){
+  double snrLinear = std::pow (10.0, (signal - noise) / 10.0);
+  //double psr = yans->GetChunkSuccessRate(WifiMode ("HtMcs7"), txVector, snrLinear, packet->GetSize ()*8);
+  double psr = 0;
+  if(enable5GHzMode){
+    //std::cout << "Using TableBasedErrorModel" << std::endl;
+    Ptr <TableBasedErrorRateModel> error_model = CreateObject<TableBasedErrorRateModel> ();
+    psr = error_model->GetChunkSuccessRate(txVector.GetMode(), txVector, snrLinear, packetSize * 8);
+  } else {
+    Ptr <YansErrorRateModel> error_model = CreateObject<YansErrorRateModel> ();
+    psr = error_model->GetChunkSuccessRate(txVector.GetMode(), txVector, snrLinear, packetSize * 8);
+  } 
+  return psr;
+}
 
 void MonitorSniffRx (Ptr<const Packet> packet,
                      uint16_t channelFreqMhz,
@@ -490,7 +503,7 @@ void MonitorSniffRx (Ptr<const Packet> packet,
   //pCopy->Print(std::cout); //Print packet
   //std::cout << std::endl;
 
-  double snrLinear = std::pow (10.0, (signalNoise.signal-signalNoise.noise) / 10.0);
+  /*double snrLinear = std::pow (10.0, (signalNoise.signal-signalNoise.noise) / 10.0);
   //double psr = yans->GetChunkSuccessRate(WifiMode ("HtMcs7"), txVector, snrLinear, packet->GetSize ()*8);
 
   double psr = 0;
@@ -501,7 +514,9 @@ void MonitorSniffRx (Ptr<const Packet> packet,
   } else {
     Ptr <YansErrorRateModel> error_model = CreateObject<YansErrorRateModel> ();
     psr = error_model->GetChunkSuccessRate(txVector.GetMode(), txVector, snrLinear, packetSize * 8);
-  }
+  }*/
+
+  double psr = getPSRFromSignalNoise(txVector, signalNoise.signal, signalNoise.noise);
 
   //double psr = yans->GetChunkSuccessRate(WifiMode (dataTxMode), txVector, snrLinear, packetSize * 8);
   
@@ -1418,6 +1433,9 @@ void getQualityOfLinks2(int nodeNumber, double distance, WifiStandard standardMo
     }
   }
 
+  //TODO: Generate topo file for MAPE using psr
+  //double psr = getPSRFromSignalNoise(txVector, signalNoise.signal, signalNoise.noise);
+  //double etx = (1.0/std::pow(psr,2));
 
   if(afterFilePath.size() > 0){
     GenerateAfterFile2(wifiNodes, afterFilePath, signal_map);
