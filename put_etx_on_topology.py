@@ -9,8 +9,10 @@ def convert_to_etx(run, dir1, dir2):
         lines = file.readlines()
         for line in lines:
             if "ETX:" in line:
-                dst = int(line[line.index("-> ")+3:line.index("-> ")+21].translate(None, ": "), 16) - 1
-                src = int(line[0:18].translate(None, ": "), 16) - 1
+                #//dst = int(line[line.index("-> ")+3:line.index("-> ")+21].translate(None, ": "), 16) - 1
+                #src = int(line[0:18].translate(None, ": "), 16) - 1
+                dst = int(line[line.index("-> ")+3:line.index("-> ")+21].translate(str.maketrans('','',": ")), 16) - 1
+                src = int(line[0:18].translate(str.maketrans('','',": ")), 16) - 1
                 etx = float(line[line.index('ETX:') + 4:line.index('SAMPLES')].strip())
                 print("SRC: ",src, "DST: ", dst, "ETX: ", etx)
                 etx_dict[(src,dst)] = etx

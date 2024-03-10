@@ -1262,19 +1262,33 @@ void getQualityOfLinks(int nodeNumber, double distance, WifiStandard standardMod
 
 }
 
-void GenerateAfterFile2(NodeContainer n, std::string filePath, std::map<std::string,double> signal_map){
+Mac48Address getNodeMacAddress(Ptr<ns3::Node> n){
+  Ptr<NetDevice> device = n->GetDevice(0);
+  Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
+  Ptr<ns3::WifiMac> wifiMac = wifiDevice->GetMac();
+  Mac48Address mac = wifiMac->GetAddress();
+  return mac;
+}
+
+void GenerateAfterFile2(NodeContainer n, std::string filePath, std::map<std::string,double> link_quality_map, std::string file_extension){
   std::ofstream file;
-  file.open (filePath, std::ios::out | std::ios::trunc);
+
+  std::stringstream file_path_name_stream;
+  file_path_name_stream << filePath << file_extension;
+  std::string filePathName = file_path_name_stream.str();
+
+  file.open (filePathName, std::ios::out | std::ios::trunc);
   if(file.is_open()){
     file << "Links\n";
     for (uint32_t i=0; i < n.GetN(); i++){
       for (uint32_t j=i+1; j < n.GetN(); j++){
+        
         std::stringstream idstream;
-        idstream << i << "-" << j;
+        idstream << getNodeMacAddress(n.Get(i)) << " -> " << getNodeMacAddress(n.Get(j));
         std::string id = idstream.str();
-        std::cout << id << std::endl;
-        file << i << " " << j << " " << std::fixed << signal_map.at(id) << "\n";
-        file << j << " " << i << " " << std::fixed << signal_map.at(id) << "\n";
+        //std::cout << id << std::endl;
+        file << i << " " << j << " " << std::fixed << link_quality_map.at(id) << "\n";
+        file << j << " " << i << " " << std::fixed << link_quality_map.at(id) << "\n";
       }
     }
 
@@ -1287,7 +1301,7 @@ void GenerateAfterFile2(NodeContainer n, std::string filePath, std::map<std::str
     for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
       file << ap_it->id << " " << ap_it->channel << "\n";
     }
-    std::cout << "bla" << std::endl;
+
     txVectorSample.SetMode(dataTxMode);
     file << "Flows\n";
     for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
@@ -1303,7 +1317,7 @@ void GenerateAfterFile2(NodeContainer n, std::string filePath, std::map<std::str
     }
   }
   file.close();
-  std::cout << "File saved" << std::endl;
+  std::cout << "File " << filePathName << " saved" << std::endl;
 }
 
 void getQualityOfLinks2(int nodeNumber, double distance, WifiStandard standardMode, std::string qDataTxMode, std::string qControlTxMode, uint32_t qPacketSize, bool tracing, bool verbose, bool randomPos, std::string afterFilePath) {
@@ -1313,22 +1327,8 @@ void getQualityOfLinks2(int nodeNumber, double distance, WifiStandard standardMo
   installSpecificLocation(wifiNodes, node_position_map);
 
   std::map<std::string,double> signal_map; 
-
-  Ptr <LogDistancePropagationLossModel> pl_model = CreateObject<LogDistancePropagationLossModel> ();
-  for (uint32_t i=0; i < nodeNumber; i++){
-    Ptr<Node> n1 = wifiNodes.Get(i);
-    Ptr<MobilityModel> n1_mob_model = n1->GetObject<MobilityModel>();
-    for (uint32_t j=i+1; j < nodeNumber; j++){
-      Ptr<Node> n2 = wifiNodes.Get(j);
-      Ptr<MobilityModel> n2_mob_model = n2->GetObject<MobilityModel>();
-      double txPowerDbm = 16.0206; //Based on WifiPhy TxPowerStart parameter
-      double signal = pl_model->CalcRxPower (txPowerDbm, n1_mob_model, n2_mob_model);
-      std::stringstream idstream;
-      idstream << i << "-" << j;
-      std::string id = idstream.str();
-      signal_map.insert(std::make_pair(id,signal));
-    }
-  }
+  std::map<std::string,double> psr_map;
+  std::map<std::string,double> etx_map;
 
   std::string interval = "0.005";
 
@@ -1422,23 +1422,44 @@ void getQualityOfLinks2(int nodeNumber, double distance, WifiStandard standardMo
   PrintNodeList();
   Simulator::Run();
 
+  Ptr <LogDistancePropagationLossModel> pl_model = CreateObject<LogDistancePropagationLossModel> ();
+  for (uint32_t i=0; i < nodeNumber; i++){
+    Ptr<Node> n1 = wifiNodes.Get(i);
+    Ptr<MobilityModel> n1_mob_model = n1->GetObject<MobilityModel>();
+    for (uint32_t j=i+1; j < nodeNumber; j++){
+      Ptr<Node> n2 = wifiNodes.Get(j);
+      Ptr<MobilityModel> n2_mob_model = n2->GetObject<MobilityModel>();
+      double txPowerDbm = 16.0206; //Based on WifiPhy TxPowerStart parameter
+      double signal = pl_model->CalcRxPower (txPowerDbm, n1_mob_model, n2_mob_model);
+      //Calculate PSR for MAPE
+      double psr = getPSRFromSignalNoise(txVectorSample, signal, -93.966);
+      double etx = (1.0/std::pow(psr,2));
+      std::stringstream idstream;
+      idstream << getNodeMacAddress(n1) << " -> " << getNodeMacAddress(n2);
+      std::string id = idstream.str();
+      signal_map.insert(std::make_pair(id,signal));
+      psr_map.insert(std::make_pair(id, psr));
+      etx_map.insert(std::make_pair(id, etx));
+    }
+  }
+
   
   std::cout << "Topology Link Statistics: " << std::endl;
   for (uint32_t i=0; i < nodeNumber; i++){
     for (uint32_t j=i+1; j < nodeNumber; j++){
       std::stringstream idstream;
-      idstream << i << "-" << j;
+      idstream << getNodeMacAddress(wifiNodes.Get(i)) << " -> " << getNodeMacAddress(wifiNodes.Get(j));
       std::string id = idstream.str();
-      std::cout << i << " -> " << j << " Signal: " << signal_map.at(id) << std::endl;
+      //std::cout << i << " -> " << j << " Signal: " << signal_map.at(id) << " PSR: " << psr_map.at(id) << std::endl;
+      std::cout << id << " SignalAvg: " << signal_map.at(id)  << " NoiseAvg: " << -93.966 << " SNR: " << -1 << " PSR:" << psr_map.at(id) << " ETX: " << etx_map.at(id)<< " SAMPLES: " << -1 << " ETX (SAMPLE BASED): " << -1 << std::endl;
     }
   }
 
-  //TODO: Generate topo file for MAPE using psr
-  //double psr = getPSRFromSignalNoise(txVector, signalNoise.signal, signalNoise.noise);
-  //double etx = (1.0/std::pow(psr,2));
+
 
   if(afterFilePath.size() > 0){
-    GenerateAfterFile2(wifiNodes, afterFilePath, signal_map);
+    GenerateAfterFile2(wifiNodes, afterFilePath, signal_map, ".top");
+    GenerateAfterFile2(wifiNodes, afterFilePath, etx_map, ".etx");
   }
 
   //linksStats.clear();
