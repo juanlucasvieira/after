@@ -1821,8 +1821,8 @@ int main (int argc, char *argv[])
 
     qdataTxMode = lowestRateMode;
     uint32_t qPcktSize = 20;
-    //getQualityOfLinks2(nodeNumber, distance, standardMode, lowestRateMode, lowestRateMode, qPcktSize, tracing, verbose, randomPos, afterFilePath);
-    getQualityOfLinks(nodeNumber, distance, standardMode, lowestRateMode, lowestRateMode, qPcktSize, tracing, verbose, randomPos, afterFilePath);
+    getQualityOfLinks2(nodeNumber, distance, standardMode, lowestRateMode, lowestRateMode, qPcktSize, tracing, verbose, randomPos, afterFilePath);
+    //getQualityOfLinks(nodeNumber, distance, standardMode, lowestRateMode, lowestRateMode, qPcktSize, tracing, verbose, randomPos, afterFilePath);
     std::string cachefile;
     if(generatedTopoFilePath != ""){
       cachefile = generatedTopoFilePath;
