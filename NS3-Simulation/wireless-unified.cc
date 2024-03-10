@@ -36,6 +36,7 @@
 #include "ns3/traffic-control-helper.h"
 #include "ns3/traffic-control-layer.h"
 #include "ns3/gnuplot.h"
+#include "ns3/propagation-loss-model.h"
 #include <chrono>
 
 using namespace ns3;
@@ -1246,6 +1247,188 @@ void getQualityOfLinks(int nodeNumber, double distance, WifiStandard standardMod
 
 }
 
+void GenerateAfterFile2(NodeContainer n, std::string filePath, std::map<std::string,double> signal_map){
+  std::ofstream file;
+  file.open (filePath, std::ios::out | std::ios::trunc);
+  if(file.is_open()){
+    file << "Links\n";
+    for (uint32_t i=0; i < n.GetN(); i++){
+      for (uint32_t j=i+1; j < n.GetN(); j++){
+        std::stringstream idstream;
+        idstream << i << "-" << j;
+        std::string id = idstream.str();
+        std::cout << id << std::endl;
+        file << i << " " << j << " " << std::fixed << signal_map.at(id) << "\n";
+        file << j << " " << i << " " << std::fixed << signal_map.at(id) << "\n";
+      }
+    }
+
+    file << "Stations\n";
+    for (std::list<Station>::iterator sta_it = stas_list.begin(); sta_it != stas_list.end(); sta_it++) {
+      file << sta_it->id << " ";
+    }
+    file << "\n";
+    file << "APs\n";
+    for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
+      file << ap_it->id << " " << ap_it->channel << "\n";
+    }
+    std::cout << "bla" << std::endl;
+    txVectorSample.SetMode(dataTxMode);
+    file << "Flows\n";
+    for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
+      double frameTxDuration = 0;
+      if(enable5GHzMode){
+        frameTxDuration = GetTxDuration(fit->flowPacketSize, n, txVectorSample, WIFI_PHY_BAND_5GHZ);
+      } else {
+        frameTxDuration = GetTxDuration(fit->flowPacketSize, n, txVectorSample, WIFI_PHY_BAND_2_4GHZ);
+      }
+      //std::cout << "FrameTxDuration" << frameTxDuration << std::endl;
+      double simTimeInterval = GetSimTimeInterval(frameTxDuration, fit->flowPacketSize, std::stod(fit->interval), 10000);
+      file << fit->staIndex << " " << fit->apIndex << " ? " << (int) simTimeInterval << " " << (int) frameTxDuration << " " << ((fit->flowPacketSize)*8) << "\n";
+    }
+  }
+  file.close();
+  std::cout << "File saved" << std::endl;
+}
+
+void getQualityOfLinks2(int nodeNumber, double distance, WifiStandard standardMode, std::string qDataTxMode, std::string qControlTxMode, uint32_t qPacketSize, bool tracing, bool verbose, bool randomPos, std::string afterFilePath) {
+  NodeContainer wifiNodes;
+  wifiNodes.Create(nodeNumber);
+
+  installSpecificLocation(wifiNodes, node_position_map);
+
+  std::map<std::string,double> signal_map; 
+
+  Ptr <LogDistancePropagationLossModel> pl_model = CreateObject<LogDistancePropagationLossModel> ();
+  for (uint32_t i=0; i < nodeNumber; i++){
+    Ptr<Node> n1 = wifiNodes.Get(i);
+    Ptr<MobilityModel> n1_mob_model = n1->GetObject<MobilityModel>();
+    for (uint32_t j=i+1; j < nodeNumber; j++){
+      Ptr<Node> n2 = wifiNodes.Get(j);
+      Ptr<MobilityModel> n2_mob_model = n2->GetObject<MobilityModel>();
+      double txPowerDbm = 16.0206; //Based on WifiPhy TxPowerStart parameter
+      double signal = pl_model->CalcRxPower (txPowerDbm, n1_mob_model, n2_mob_model);
+      std::stringstream idstream;
+      idstream << i << "-" << j;
+      std::string id = idstream.str();
+      signal_map.insert(std::make_pair(id,signal));
+    }
+  }
+
+  std::string interval = "0.005";
+
+  YansWifiChannelHelper channel = YansWifiChannelHelper::Default ();
+  YansWifiPhyHelper phy_helper;
+  phy_helper.SetChannel (channel.Create ());
+  phy_helper.SetPcapDataLinkType (WifiPhyHelper::DLT_IEEE802_11_RADIO);
+  if(enable5GHzMode){
+    phy_helper.SetErrorRateModel ("ns3::TableBasedErrorRateModel");
+  } else {
+    phy_helper.SetErrorRateModel ("ns3::YansErrorRateModel");
+  }
+  phy_helper.SetPreambleDetectionModel ("ns3::ThresholdPreambleDetectionModel",
+                                        "MinimumRssi", DoubleValue (-99),
+                                        "Threshold", DoubleValue (-6));
+
+  WifiHelper wifi;
+  wifi.SetStandard (standardMode);
+
+  //wifi.SetStandard (WIFI_STANDARD_80211n_2_4GHZ);
+  // HtMcs7 - DataRate: 65 Mbps
+  //std::string controlTxMode = "HtMcs0";
+
+  wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
+                                 "DataMode", StringValue (qDataTxMode),
+                                 "ControlMode", StringValue (qControlTxMode),
+                                 "MaxSsrc", UintegerValue(0),  //Disable retransmission
+                                 "MaxSlrc", UintegerValue(0)); //Disable retransmission
+  
+  NetDeviceContainer unifiedNetDevices;
+  WifiMacHelper ad_hoc;
+  ad_hoc.SetType ("ns3::AdhocWifiMac");
+  unifiedNetDevices = wifi.Install (phy_helper, ad_hoc, wifiNodes);
+
+   for (u_int32_t i = 0; i < wifiNodes.GetN(); i++) {
+      Ptr<NetDevice> device = wifiNodes.Get(i)->GetDevice(0);
+      Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
+      Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
+      Ptr<ns3::WifiMac> wifiMac = wifiDevice->GetMac();
+      Ptr<RegularWifiMac> rmac = DynamicCast<RegularWifiMac> (wifiMac);
+      wifiPhy->SetSlot(MicroSeconds(9));
+   }
+
+  InternetStackHelper stack;
+  stack.Install (wifiNodes);
+
+  Ipv4AddressHelper address;
+  address.SetBase ("10.1.1.0", "255.255.255.0");
+  Ipv4InterfaceContainer nodesInterfaces;
+  nodesInterfaces = address.Assign (unifiedNetDevices);
+
+  
+  double trafficTime = 5.0;
+  double start = 0.0;
+  double end = 0.0;
+
+  maxPacketsEtx = (int) ((1/std::stod(interval)) * trafficTime);
+  //maxPacketsEtx = 100;
+  u_int16_t udpPort = 5000;
+
+  UdpServerHelper server (udpPort-1);
+  ApplicationContainer serverApps;
+  serverApps.Start (Seconds (0.0));
+
+  std::map<std::string, ApplicationContainer> servers;
+  UdpClientHelper client (nodesInterfaces.GetAddress(1), udpPort-1);
+
+  client.SetAttribute ("MaxPackets", UintegerValue (maxPacketsEtx));
+  client.SetAttribute ("Interval", TimeValue (Time (interval))); //packets/s
+  client.SetAttribute ("PacketSize", UintegerValue (qPacketSize)); //bytes
+
+  end = start + trafficTime;
+  ApplicationContainer clientApps = client.Install (wifiNodes.Get(0));
+  clientApps.Start (Seconds (start));
+  clientApps.Stop (Seconds (end));
+
+  Simulator::Schedule(Seconds(start), &EnableSniffing, 1);
+  Simulator::Schedule(Seconds(end), &DisableSniffing, 1);
+
+  float rate = ((qPacketSize * 8) / std::stod(interval)) / 1000000.0;
+  std::cout << "Setting flow " << nodesInterfaces.GetAddress(0) << "->" << nodesInterfaces.GetAddress(1) << " - UDP Rate:" << rate << " Mbps " 
+  << "Start: " << start << " End: " << end << " Max Packets:" << maxPacketsEtx << std::endl;
+  start = end;
+
+  serverApps.Stop (Seconds (end));
+  serverApps.Add(server.Install (wifiNodes));
+  
+  ShowProgress progress (Seconds (10), std::cerr);
+  Simulator::Stop (Seconds (end));
+
+  PrintNodeList();
+  Simulator::Run();
+
+  
+  std::cout << "Topology Link Statistics: " << std::endl;
+  for (uint32_t i=0; i < nodeNumber; i++){
+    for (uint32_t j=i+1; j < nodeNumber; j++){
+      std::stringstream idstream;
+      idstream << i << "-" << j;
+      std::string id = idstream.str();
+      std::cout << i << " -> " << j << " Signal: " << signal_map.at(id) << std::endl;
+    }
+  }
+
+
+  if(afterFilePath.size() > 0){
+    GenerateAfterFile2(wifiNodes, afterFilePath, signal_map);
+  }
+
+  //linksStats.clear();
+  Simulator::Destroy ();
+
+  
+}
+
 std::list<double> simulateTopology(int nodeNumber, std::list<Flow> flows, double distance, WifiStandard standardMode, std::string controlTxMode, bool tracing, bool verbose, double simulationTime, bool printFlowStatistics, std::string nodePosFilePath, bool downlink, bool enableCtsRts) {
 
   std::list<double> results;
@@ -1620,6 +1803,7 @@ int main (int argc, char *argv[])
 
     qdataTxMode = lowestRateMode;
     uint32_t qPcktSize = 20;
+    //getQualityOfLinks2(nodeNumber, distance, standardMode, lowestRateMode, lowestRateMode, qPcktSize, tracing, verbose, randomPos, afterFilePath);
     getQualityOfLinks(nodeNumber, distance, standardMode, lowestRateMode, lowestRateMode, qPcktSize, tracing, verbose, randomPos, afterFilePath);
     std::string cachefile;
     if(generatedTopoFilePath != ""){
