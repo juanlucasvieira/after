@@ -1423,10 +1423,10 @@ void getQualityOfLinks2(int nodeNumber, double distance, WifiStandard standardMo
   Simulator::Run();
 
   Ptr <LogDistancePropagationLossModel> pl_model = CreateObject<LogDistancePropagationLossModel> ();
-  for (uint32_t i=0; i < nodeNumber; i++){
+  for (int i=0; i < nodeNumber; i++){
     Ptr<Node> n1 = wifiNodes.Get(i);
     Ptr<MobilityModel> n1_mob_model = n1->GetObject<MobilityModel>();
-    for (uint32_t j=i+1; j < nodeNumber; j++){
+    for (int j=i+1; j < nodeNumber; j++){
       Ptr<Node> n2 = wifiNodes.Get(j);
       Ptr<MobilityModel> n2_mob_model = n2->GetObject<MobilityModel>();
       double txPowerDbm = 16.0206; //Based on WifiPhy TxPowerStart parameter
@@ -1445,8 +1445,8 @@ void getQualityOfLinks2(int nodeNumber, double distance, WifiStandard standardMo
 
   
   std::cout << "Topology Link Statistics: " << std::endl;
-  for (uint32_t i=0; i < nodeNumber; i++){
-    for (uint32_t j=i+1; j < nodeNumber; j++){
+  for (int i=0; i < nodeNumber; i++){
+    for (int j=i+1; j < nodeNumber; j++){
       std::stringstream idstream;
       idstream << getNodeMacAddress(wifiNodes.Get(i)) << " -> " << getNodeMacAddress(wifiNodes.Get(j));
       std::string id = idstream.str();
