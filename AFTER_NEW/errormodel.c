@@ -455,7 +455,7 @@ double binomialDist(int k, double p, int n) {
 }
 
 //Based on Eq. 12
-double calculatePd(double ber, u_int d){
+double calculatePd(double ber, int d){
     double pd = 0;
     if ((d % 2) == 0){ //d value is even
         for (int i = d/2 + 1; i < d; i++) {
