@@ -1511,10 +1511,10 @@ double calculateProb(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_lin
 	double p;
 	if(graph->downlink) { //If downlink, calculate both way probability
 		double origin_dest_prob = calculateProbability(topoGraph, graph, sta_index, linksParams, graph->downlink, 0);
-		double ack_prob = calculateProbability(topoGraph, graph, sta_index, linksParams, (!graph->downlink), 1);
-		p = origin_dest_prob * ack_prob;
-		printf("%d FLOW_P=%lf, ACK_P=%lf, MULT=%lf\n", sta_index, origin_dest_prob, ack_prob, origin_dest_prob * ack_prob);
-		//p = origin_dest_prob;
+		//double ack_prob = calculateProbability(topoGraph, graph, sta_index, linksParams, (!graph->downlink), 1);
+		//p = origin_dest_prob * ack_prob;
+		//printf("%d FLOW_P=%lf, ACK_P=%lf, MULT=%lf\n", sta_index, origin_dest_prob, ack_prob, origin_dest_prob * ack_prob);
+		p = origin_dest_prob;
 	} else {
 		double sta_ap_prob = calculateProbability(topoGraph, graph, sta_index, linksParams, 0, 0);
 		p = sta_ap_prob;
