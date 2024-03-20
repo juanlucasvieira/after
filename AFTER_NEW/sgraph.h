@@ -12,6 +12,14 @@
 
 #include <stdint.h>
 
+#define USE_AMPDU_BASED_MODEL 1
+#define SIFS 16
+#define DIFS 34
+#define PHY 36
+#define BLOCK_ACK 32
+#define AMPDU_MAX_SIZE 65535
+#define PPDU_MAX_DURATION 5400
+
 #ifdef USE_INT_WEIGHT
 	//typedef uint64_t t_weight;
 	//#define GRAPH_INFINITY	UINT64_MAX
