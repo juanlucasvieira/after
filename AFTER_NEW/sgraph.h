@@ -17,7 +17,8 @@
 #define DIFS 34
 #define PHY 36
 #define BLOCK_ACK 32
-#define AMPDU_MAX_SIZE 65535
+//#define AMPDU_MAX_SIZE 65535 //.11n
+#define AMPDU_MAX_SIZE 1048575 //.11ac
 #define PPDU_MAX_DURATION 5400
 
 #ifdef USE_INT_WEIGHT
