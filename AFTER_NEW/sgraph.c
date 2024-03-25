@@ -2683,6 +2683,10 @@ void sGraphFree(t_sgraph * graph) {
 		free(graph->neighborhoodMatrix[i]);
 	}
 
+	for (int i = 0; i < graph->numberOfNodes; i++) {
+		free(graph->interferenceMatrix[i]);
+	}
+
 	free(graph->airtimeSum);
 	free(graph->associationVector);
 	free(graph->channelVector);
@@ -2692,6 +2696,10 @@ void sGraphFree(t_sgraph * graph) {
 	free(graph->nodeAvgSuccessProb);
 	free(graph->nodeTransProb);
 	free(graph->neighborhoodMatrix);
+	free(graph->staNumPerAP);
+
+	free(graph->nodeTransAttempts);
+	free(graph->interferenceMatrix);
 
 	free(graph->changed_neighborhood_nodes);
 }
