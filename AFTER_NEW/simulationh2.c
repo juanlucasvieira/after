@@ -3201,7 +3201,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	t_array * flowsPerNode;
 	float slotTime = 0.000009; //9us
 
-	int numberOfLinks = 0;
+	//int numberOfLinks = 0;
 
 	t_list * activeNodes;
 	t_array * scheduleFlowTime;
@@ -3252,7 +3252,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 
 	double * powerRXByNode;
 	MALLOC(powerRXByNode, sizeof(double) * nodeNumber);
-	for (i = 0; i < nodeNumber; i++) powerRXByNode[i] = dbmToW(NOISE); //Power received by each node (APs), initialized with Noise
+	for (i = 0; i < nodeNumber; i++) powerRXByNode[i] = dbmToW(NOISE); //Power received by each node (receiver), initialized with Noise
 
 	t_array * isNodeAReceiver;
 	isNodeAReceiver = arrayNew(nodeNumber);
@@ -3278,7 +3278,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 		arrayInc(flowsPerNode, node);
 		if ((long) arrayGet(flowsPerNode, node) > maxFlowsPerNode) maxFlowsPerNode = (long) arrayGet(flowsPerNode, node);
 
-		numberOfLinks += (arrayLength(arrayGet(paths, i)) - 1);
+		//numberOfLinks += (arrayLength(arrayGet(paths, i)) - 1);
 	}
 
 	arrayFree(flowsPerNode);
@@ -3357,21 +3357,21 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	MALLOC(r->optimal->packetSentBetweenStates, sizeof(float) * numberOfFlows);
 	MALLOC(r->optimal->timeBetweenStates, sizeof(float) * numberOfFlows);
 
-	float * rssiStaAp;
+	float * rssiTransmitterReceiver;
 	int * flowIdPriority;
-	MALLOC(rssiStaAp, numberOfFlows * sizeof(float));
+	MALLOC(rssiTransmitterReceiver, numberOfFlows * sizeof(float));
 	MALLOC(flowIdPriority, numberOfFlows * sizeof(int));
 
 	//printf("[");
 	for (i = 0; i < numberOfFlows; i++) {
-		rssiStaAp[i] = (float) getLinkSignal(graph, (long) arrayGet(arrayGet(paths, i), 0), (long) arrayGet(arrayGet(paths, i), 1));
+		rssiTransmitterReceiver[i] = (float) getLinkSignal(graph, (long) arrayGet(arrayGet(paths, i), 0), (long) arrayGet(arrayGet(paths, i), 1));
 		//printf("%.2f, ", rssiStaAp[i]);
 		//flowIdPriority[i] = (long) arrayGet(arrayGet(paths, i), 0);
 		flowIdPriority[i] = i;
 	}
 	//printf("]\n");
 
-	quickSort(rssiStaAp, flowIdPriority, 0, numberOfFlows - 1, 1);
+	quickSort(rssiTransmitterReceiver, flowIdPriority, 0, numberOfFlows - 1, 1);
 
 /*
 	printf("[");
@@ -3491,7 +3491,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 			newPacket->currentHop = -1;
 //printf("Acessing pos %d with value %lu\n", simulationConflictNodeIndex(linkIndexBase, i, 0), airTime[simulationConflictNodeIndex(linkIndexBase, i, 0)]);
 			//newPacket->ETA = airTime[simulationConflictNodeIndex(linkIndexBase, i, 0)];
-			newPacket->ETA = microsecondsToSimTime(frameTxDurations, newPacket->flow, (long)arrayGet(frameTxDurations, newPacket->flow));
+			newPacket->ETA = microsecondsToSimTime(frameTxDurations, newPacket->flow, (long) arrayGet(frameTxDurations, newPacket->flow));
 //#ifndef USE_INTERFERENCE
 //			tmp = 1 - sqrt(getLinkSuccessProb(graph, (long) arrayGet(path, 0), (long) arrayGet(path, 1)));
 //			newPacket->deliveryProbability *= (1 - tmp * tmp * tmp * tmp);
@@ -4192,7 +4192,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 	free(powerRXByNode);
 	free(transmitterNodes);
 	free(flowIdPriority);
-	free(rssiStaAp);
+	free(rssiTransmitterReceiver);
 	arrayFree(zeroFlow);
 	free(zeroFlow);
 	arrayFree(isNodeAReceiver);
