@@ -2287,6 +2287,18 @@ void getAPStatsGivenAttempts(t_graph * topoGraph, t_sgraph * graph, int ap, t_li
 	}
 }
 
+double getAirtime(double airtime_in_us, int packetSize){
+	if(USE_AMPDU_BASED_MODEL){
+		double MPDU_AIRTIME = airtime_in_us - (DIFS + PHY + SIFS + BLOCK_ACK);
+		//Size of the A-MPDU in number of frames
+		double phi = (AMPDU_MAX_SIZE/(packetSize/8) < PPDU_MAX_DURATION/ ((double) MPDU_AIRTIME) ? AMPDU_MAX_SIZE/(packetSize/8) : PPDU_MAX_DURATION/((double) MPDU_AIRTIME));
+		double multiplier = (1/phi);
+		return (multiplier * ((double) DIFS) + multiplier * ((double) PHY) + MPDU_AIRTIME + multiplier * ((double) SIFS) + multiplier * ((double) BLOCK_ACK));
+	} else {
+		return airtime_in_us;
+	}
+}
+
 float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, t_link_params *** linksParams){
 	if (graph->airtimeSum[sta_index] >= 0) {
 		//float p = calculateProbability(topoGraph, graph, sta_index, linksParams);
@@ -2352,20 +2364,10 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 		*/
 		if(graph->downlink){
 			int ap = graph->associationVector[sta_index];
-			double ap_airtime = linksParams[ap][0]->airtime * S_GRAPH_MULTIPLIER;
-			//int numOfSTAsAssociated = 0;
-
-			if(USE_AMPDU_BASED_MODEL){
-				double MPDU_AIRTIME = ap_airtime - (DIFS + PHY + SIFS + BLOCK_ACK);
-				//Size of the A-MPDU in number of frames
-				double phi = (AMPDU_MAX_SIZE/(packetSize/8) < PPDU_MAX_DURATION/ ((double) MPDU_AIRTIME) ? AMPDU_MAX_SIZE/(packetSize/8) : PPDU_MAX_DURATION/((double) MPDU_AIRTIME));
-				ap_airtime = ((1/phi) * ((double) DIFS) + (1/phi) * ((double) PHY) + MPDU_AIRTIME + (1/phi) * ((double) SIFS) + (1/phi) * ((double) BLOCK_ACK));
-			}
+			double ap_airtime = getAirtime(linksParams[ap][0]->airtime * S_GRAPH_MULTIPLIER, packetSize);
 
 			int * totalTransAttempts_a;
 			double * alpha_t_a, * beta_a, * c_a;
-
-
 
 			MALLOC(totalTransAttempts_a, sizeof(int));
 			MALLOC(alpha_t_a, sizeof(double));
@@ -2404,14 +2406,9 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				//tau_a += * alpha_t_n;
 				//c_n_sum += * c_n;
 				if (* totalTransAttempts_n > 0){
-					if(USE_AMPDU_BASED_MODEL){
-						double NEIGH_MPDU_AIRTIME = ((linksParams[neighborIndex][0]->airtime) * S_GRAPH_MULTIPLIER) - (DIFS + PHY + SIFS + BLOCK_ACK);
-						//Size of the A-MPDU in number of frames
-						double neigh_phi = (AMPDU_MAX_SIZE/(packetSize/8) < PPDU_MAX_DURATION/ ((double) NEIGH_MPDU_AIRTIME) ? AMPDU_MAX_SIZE/(packetSize/8) : PPDU_MAX_DURATION/((double) NEIGH_MPDU_AIRTIME));
-						airtimeSum += ((1/neigh_phi) * ((double) DIFS) + (1/neigh_phi) * ((double) PHY) + NEIGH_MPDU_AIRTIME + (1/neigh_phi) * ((double) SIFS) + (1/neigh_phi) * ((double) BLOCK_ACK));
-					} else {
-						airtimeSum += (linksParams[neighborIndex][0]->airtime) * S_GRAPH_MULTIPLIER;
-					}
+					
+					airtimeSum += getAirtime((linksParams[neighborIndex][0]->airtime) * S_GRAPH_MULTIPLIER, packetSize);
+
 					if (* beta_n == 0){
 						prod_prob *= 0;
 					} else {
@@ -2526,36 +2523,23 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				//double AIRTIME = 184;
 
 				//double sta_airtime = 144;
-				double sta_airtime = linksParams[sta_index][ap]->airtime * S_GRAPH_MULTIPLIER;
-				double MPDU_AIRTIME = sta_airtime - (DIFS + PHY + SIFS + BLOCK_ACK);
-
-				//Size of the A-MPDU in number of frames
-				double phi = 1;
-
-				//if (p_accumulated < 1){
-					phi = (AMPDU_MAX_SIZE/(packetSize/8) < PPDU_MAX_DURATION/ ((double) MPDU_AIRTIME) ? AMPDU_MAX_SIZE/(packetSize/8) : PPDU_MAX_DURATION/((double) MPDU_AIRTIME));
-				//}
+				double sta_airtime = getAirtime(linksParams[sta_index][ap]->airtime * S_GRAPH_MULTIPLIER, packetSize);
 
 				double airtimeSum = 0;
 				for (int neighbor = (long) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (long) listNext(graph->neighborhood[sta_index])) {
 					int neighborIndex = neighbor - 1;
 					int neighbor_ap = graph->associationVector[neighborIndex];
 
-					double neighbor_airtime = linksParams[neighborIndex][ap]->airtime * S_GRAPH_MULTIPLIER;
-					double neighbor_MPDU_AIRTIME = sta_airtime - (DIFS + PHY + SIFS + BLOCK_ACK);
-
-					double neighbor_phi = 1;
-				
-					//if (numberOfTransmissions > 1){
-					neighbor_phi = (AMPDU_MAX_SIZE/(packetSize/8) < PPDU_MAX_DURATION/neighbor_MPDU_AIRTIME ? AMPDU_MAX_SIZE/(packetSize/8) : PPDU_MAX_DURATION/neighbor_MPDU_AIRTIME);
-					//}
+					//WARNING: This packet size should be the one from the neighbor
+					double neighbor_airtime = getAirtime(linksParams[neighborIndex][ap]->airtime * S_GRAPH_MULTIPLIER, packetSize);
 
 					if(checkConflict(topoGraph, neighborIndex, neighbor_ap, -82)){
-						airtimeSum += ((1/neighbor_phi) * ((double) DIFS) + (1/neighbor_phi) * ((double) PHY) + ((double) neighbor_MPDU_AIRTIME) +  (1/neighbor_phi) * ((double) SIFS) + (1/neighbor_phi) * ((double) BLOCK_ACK));
-					}
+						airtimeSum += neighbor_airtime;
+					}	
 				}
+
 				if(checkConflict(topoGraph, sta_index, ap, -82)){
-					expThroughput = (packetSize * p_accumulated) / ((((1/phi) * ((double) DIFS) + (1/phi) * ((double) PHY) + MPDU_AIRTIME + (1/phi) * ((double) SIFS) + (1/phi) * ((double) BLOCK_ACK)) + airtimeSum) * numberOfTransmissions);
+					expThroughput = (packetSize * p_accumulated) / ((sta_airtime + airtimeSum) * numberOfTransmissions);
 				} else {
 					expThroughput = 0;
 				}
