@@ -285,7 +285,7 @@ float getGenerationRate(int flow, t_array * packetSizes, t_array * txDurations, 
 
 float getExpectedThroughputLimitedByGenerationRate(int flow, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, t_sgraph * sgraph, t_graph * topoGraph, t_link_params *** linksParameters){
 	//float expectedResult = sGraphGetSTAExpectedThroughput(sgraph, flow, linksParameters);
-	float expectedResult = sGraphGetSTAExpectedThroughputBasedOnInterference(topoGraph, sgraph, (long) arrayGet(packetSizes, flow), flow, linksParameters);
+	float expectedResult = sGraphGetSTAExpectedThroughputBasedOnInterference(topoGraph, sgraph, packetSizes, flow, linksParameters);
 	float genRate = getGenerationRate(flow,packetSizes,txDurations,flowTimes);
 	//printf("Flow %d | Calculated Throughput: %f | Generation Rate: %f\n", flow ,expectedResult, genRate);
 	return (genRate < expectedResult) ? genRate : expectedResult; //Use Generation Rate if Maximum Achievable Throughput is above Generation
@@ -595,7 +595,7 @@ void runFullSimulation(float * result, t_graph * graph, t_array * combination, t
 }
 
 void buildSGraphAndRunPartialAfter(float * simulationResult, t_array * combination, t_array * staArray, t_array * apArray, t_graph * topoGraph, t_link_params *** linksParameters, t_array * packetSizes, t_array * txDurations, t_array * flowTimes, int lightSimulation, int verbose, int downlink){
-	t_sgraph * sGraph = sGraphNew(staArray, apArray, 0);
+	t_sgraph * sGraph = sGraphNew(staArray, apArray, downlink);
 
 	sGraph->conflictThreshold = -100;
 
@@ -854,11 +854,11 @@ void localSearch(t_array * staArray, t_array * apArray, t_sgraph * sGraph, float
 					
 					//if((!avoidZeroProbLink) || linksParameters[selected_sta_id][ap_id]->zvalue >= 8000){
 
-					float prob_without_interference = sGraphGetSTABestCaseAccumulatedProbabilityGivenAP(topoGraph, (long) arrayGet(packetSizes, selected_sta_index), selected_sta_id, ap_id, ch_num, linksParameters);
+					float prob_without_interference = sGraphGetSTABestCaseAccumulatedProbabilityGivenAP(topoGraph, (long) arrayGet(packetSizes, selected_sta_index), selected_sta_id, ap_id, ch_num, linksParameters, sGraph->downlink);
 
 					//printf("Prob with no interference %f\n",prob_without_interference);
 					if (probBasedPrunning && prob_without_interference < 0.9){
-						float prob_without_interference_best_ap = sGraphGetSTABestCaseAccumulatedProbabilityGivenAP(topoGraph, (long) arrayGet(packetSizes, selected_sta_index), selected_sta_id, bestAp, bestApCh, linksParameters);
+						float prob_without_interference_best_ap = sGraphGetSTABestCaseAccumulatedProbabilityGivenAP(topoGraph, (long) arrayGet(packetSizes, selected_sta_index), selected_sta_id, bestAp, bestApCh, linksParameters, sGraph->downlink);
 						if (prob_without_interference < prob_without_interference_best_ap){
 							continue;
 						}
@@ -1543,9 +1543,9 @@ int main(int argc, char ** argv) {
 		exit(1);
 	}
 
-	if(downlink && !baselineOnly){
-		printf("Downlink is only supported with baselineOnly option (and only for PBE).");
-	}
+	//if(downlink && !baselineOnly){
+	//	printf("Downlink is only supported with baselineOnly option (and only for PBE).");
+	//}
 
 	printf("Seed: %lu\n", seed);
 	printf("Heuristic Parameters: N=%d, Alpha=%.1f\n",N,alpha);
@@ -1745,7 +1745,7 @@ fflush(stdout);
 	double time_spent_sgraph = 0, time_spent_recalculation = 0, time_spent_partial_after = 0, time_spent_full_after = 0;
 	double time_spent_w_sim_grh = 0, time_spent_w_exp_grh = 0;
 
-	t_sgraph * summationGraph = sGraphNew(staArray, apArray, 0);
+	t_sgraph * summationGraph = sGraphNew(staArray, apArray, downlink);
 
 	t_array * previous_changed_associations = arrayNew(arrayLength(staArray));
 	arrayClear(previous_changed_associations);
@@ -1806,7 +1806,7 @@ fflush(stdout);
 	}
 	if(!timeLimitedGRHExpHeuristic){
 		for (int r = 0; r < N; r++) {
-			t_sgraph * sGraph = sGraphNew(staArray, apArray, 0);
+			t_sgraph * sGraph = sGraphNew(staArray, apArray, downlink);
 
 			clock_t begin = clock();
 			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < grh_sim_N_limit ? enableAfter:0, enableLocalSearch, avoidZeroProbLink, forceAfter, lsTimeLimit, baseCombination, r == 0 ? baselineAsFirstSolution : 0, baseCombinationExpResult, baselinePrunning, probBasedPrunning, downlink);
@@ -1857,7 +1857,7 @@ fflush(stdout);
 	} else if (!timeLimitedLSC) {
 		int r = 0;
 		while(time_spent_w_exp_grh <= time_spent_w_sim_grh) {
-			t_sgraph * sGraph = sGraphNew(staArray, apArray, 0);
+			t_sgraph * sGraph = sGraphNew(staArray, apArray, downlink);
 
 			clock_t begin = clock();
 			double time_spent_after = greedyRandomizedHeuristic(greedyRandomSimResult, greedyRandomExpResult, comb, alpha, staArray, apArray, sGraph, graph, linksParameters, packetSizes, txDurations, flowTimes, verbose, r < N ? enableAfter:0, enableLocalSearch, avoidZeroProbLink, forceAfter, lsTimeLimit, baseCombination, r == 0 ? baselineAsFirstSolution : 0, baseCombinationExpResult, baselinePrunning, probBasedPrunning, downlink);
