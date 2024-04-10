@@ -3669,7 +3669,7 @@ t_return * simulationSimulateLight(t_graph * graph, t_array * paths, t_array * f
 				//printf("Receiver is Node %d\n",receiver_node);
 				setTransmissionEnd(graph, nodeId, receiver_node, packet->flow, flowTimes, isNodeAReceiver, nodesTransmissions, transmitterNodes, powerRXByNode, time);
 				packet->deliveryProbability = packet->deliveryProbability + (1 - packet->deliveryProbability) * nodesTransmissions[nodeId].successRate;
-				
+				//printf("Packet Delivery probability:%lf\n", packet->deliveryProbability);
 				if(packet->deliveryProbability > 1 || packet->deliveryProbability < 0){
 					printf("Error! Packet delivery probability is below 0 or above 1!");
 					exit(1);

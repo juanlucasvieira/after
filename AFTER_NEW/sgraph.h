@@ -74,7 +74,7 @@ int sGraphGetStaID(t_sgraph * graph, int sta_index);
 int sGraphGetCurrentAssociation(t_sgraph * graph, int sta_index);
 int sGraphGetCurrentChannel(t_sgraph * graph, int sta_index);
 float sGraphGetSTAExpectedThroughput(t_sgraph * graph, int sta_index, t_link_params *** linksParams);
-float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, t_link_params *** linksParams);
+float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_sgraph * graph, t_array * packetSizes, int sta_index, t_link_params *** linksParams);
 void sGraphMarkConflictArray(t_array * conflictArray, t_sgraph * graph, int nodeIndex);
 void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta, int ap, int channel, t_link_params *** linksParams);
 void sGraphPrintExpectedThroughput(t_sgraph * graph, t_link_params *** linksParams);
@@ -86,7 +86,7 @@ void sGraphPrintAssociations(t_sgraph * graph);
 long getSGraphUID(t_sgraph * graph, int apArraySize);
 long getAssocUIDIfChanged(t_sgraph * graph, int apArraySize, int staId, int apId);
 float sGraphGetSTABestCaseExpectedThroughputGivenAP(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, int ap_id, int channel, t_link_params *** linksParams);
-float sGraphGetSTABestCaseAccumulatedProbabilityGivenAP(t_graph * topoGraph, int packetSize, int sta_id, int ap_id, int channel, t_link_params *** linksParams);
+float sGraphGetSTABestCaseAccumulatedProbabilityGivenAP(t_graph * topoGraph, int packetSize, int sta_id, int ap_id, int channel, t_link_params *** linksParams, int downlink);
 void sGraphAddAllFromCombination(t_array * combination, t_graph * topoGraph, t_sgraph * graph);
 void updateAllAirTimesAndProbabilities(t_graph * topoGraph, t_sgraph * graph, t_link_params *** linksParams);
 

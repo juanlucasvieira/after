@@ -21,14 +21,7 @@ t_sgraph * sGraphNew(t_array * staArray, t_array * apArray, int downlink) {
 
 	//printf("AP NUM: %d\n",  arrayLength(graph->apArray));
 	MALLOC(graph->staNumPerAP, graph->numberOfNodes * sizeof(int));
-	for (i = 0; i < graph->numberOfNodes; i++){
-		graph->staNumPerAP[i] = -1;
-	}
-	for (i = 0; i < arrayLength(graph->apArray); i++){
-		int ap_id = (long) arrayGet(arrayGet(graph->apArray, i), 0);
-		//printf("APID: %d\n", ap_id);
-		graph->staNumPerAP[ap_id] = 0;
-	}
+	for (i = 0; i < graph->numberOfNodes; i++) graph->staNumPerAP[i] = -1;
 
 	MALLOC(graph->neighborhood, graph->numberOfNodes * sizeof(t_list *));
 	for (i = 0; i < graph->numberOfNodes; i++) graph->neighborhood[i] = listNew();
@@ -73,6 +66,14 @@ t_sgraph * sGraphNew(t_array * staArray, t_array * apArray, int downlink) {
 	for (i = 0; i < graph->numberOfNodes; i++) {
 		MALLOC(graph->interferenceMatrix[i], graph->numberOfNodes * sizeof(int *));
 		memset(graph->interferenceMatrix[i], 0, sizeof(int) * graph->numberOfNodes);
+	}
+
+	for (i = 0; i < arrayLength(graph->apArray); i++){
+		int ap_id = (long) arrayGet(arrayGet(graph->apArray, i), 0);
+		//printf("APID: %d\n", ap_id);
+		int ap_ch = (long) arrayGet(arrayGet(graph->apArray, i), 1);
+		graph->staNumPerAP[ap_id] = 0;
+		graph->channelVector[ap_id] = ap_ch;
 	}
 
 	return(graph);
@@ -349,7 +350,7 @@ double calculateSuccessProbabilityGivenSingleInterferer(t_graph * topoGraph, t_s
 	return chunkSuccessRate;
 }
 
-double calculateSuccessProbability3(t_graph * topoGraph, t_sgraph * graph, int nid, int ap, t_list * transmitting){
+/*double calculateSuccessProbability3(t_graph * topoGraph, t_sgraph * graph, int nid, int ap, t_list * transmitting){
 	double noisePlusInterference = dbmToW(NOISE);
 	for (int transmitting_node_plus_one = (long) listBegin(transmitting); transmitting_node_plus_one; transmitting_node_plus_one = (long) listNext(transmitting)) {
 		int transmitting_node = transmitting_node_plus_one - 1;
@@ -358,9 +359,9 @@ double calculateSuccessProbability3(t_graph * topoGraph, t_sgraph * graph, int n
 	double noisePlusInterferenceIndBm = wToDBm(noisePlusInterference);
 	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, noisePlusInterferenceIndBm, CHUNKSIZE, nid, ap, ErpOfdmRate54Mbps);
 	return chunkSuccessRate;
-}
+}*/
 
-double calculateSuccessProbability5(t_graph * topoGraph, t_sgraph * graph, int nid, int ap, double noisePlusInterferenceInW, int isAck){
+double calculateSuccessProbability5(t_graph * topoGraph, t_sgraph * graph, int origin_id, int destination_id, double noisePlusInterferenceInW, int isAck){
 	double noisePlusInterferenceIndBm = wToDBm(noisePlusInterferenceInW);
 	int chunk_length = 0;
 	int mode = 0;
@@ -371,11 +372,11 @@ double calculateSuccessProbability5(t_graph * topoGraph, t_sgraph * graph, int n
 		chunk_length = CHUNKSIZE;
 		mode = ErpOfdmRate54Mbps;
 	}
-	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, noisePlusInterferenceIndBm, chunk_length, nid, ap, mode);
+	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, noisePlusInterferenceIndBm, chunk_length, origin_id, destination_id, mode);
 	return chunkSuccessRate;
 }
 
-double calculateSuccessProbability4(t_graph * topoGraph, t_sgraph * graph, int nid, int ap, double noiseInW, int * transmissionControl, int numInterferers){
+/*double calculateSuccessProbability4(t_graph * topoGraph, t_sgraph * graph, int nid, int ap, double noiseInW, int * transmissionControl, int numInterferers){
 	//double noisePlusInterference = dbmToW(NOISE);
 	double noisePlusInterference = noiseInW;
 	for (int i = 0; i < numInterferers; i++) {
@@ -387,9 +388,9 @@ double calculateSuccessProbability4(t_graph * topoGraph, t_sgraph * graph, int n
 	double noisePlusInterferenceIndBm = wToDBm(noisePlusInterference);
 	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, noisePlusInterferenceIndBm, CHUNKSIZE, nid, ap, ErpOfdmRate54Mbps);
 	return chunkSuccessRate;
-}
+}*/
 
-double calculateSuccessProbability2(t_graph * topoGraph, t_sgraph * graph, int node_index, t_array * transmissionControl){
+/*double calculateSuccessProbability2(t_graph * topoGraph, t_sgraph * graph, int node_index, t_array * transmissionControl){
 	int nid = (long) arrayGet(graph->staArray, node_index);
 	int ap = graph->associationVector[node_index];
 	double noisePlusInterference = dbmToW(NOISE);
@@ -401,7 +402,7 @@ double calculateSuccessProbability2(t_graph * topoGraph, t_sgraph * graph, int n
 	double noisePlusInterferenceIndBm = wToDBm(noisePlusInterference);
 	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, noisePlusInterferenceIndBm, CHUNKSIZE, nid, ap, ErpOfdmRate54Mbps);
 	return chunkSuccessRate;
-}
+}*/
 
 double calculateSuccessProbabilityNoInterference(t_graph * topoGraph, t_sgraph * graph, int origin_nid, int destination_nid, int isAck){
 	//int nid = (long) arrayGet(graph->staArray, node_index);
@@ -420,7 +421,7 @@ double calculateSuccessProbabilityNoInterference(t_graph * topoGraph, t_sgraph *
 	
 	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, NOISE, chunk_length, origin_nid, destination_nid, mode);
 	//double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, noisePlusInterferenceIndBm, CHUNKSIZE, nid, ap);
-	printf("ORIGIN=%d, DESTINATION=%d, CHUNKLENGTH=%d, SUCCESSRATE=%lf, MODE=%d\n", origin_nid, destination_nid, chunk_length, chunkSuccessRate, mode);
+	//printf("ORIGIN=%d, DESTINATION=%d, CHUNKLENGTH=%d, SUCCESSRATE=%lf, MODE=%d\n", origin_nid, destination_nid, chunk_length, chunkSuccessRate, mode);
 	return chunkSuccessRate;
 }
 
@@ -502,7 +503,7 @@ double calculateTransmissionProbability(t_sgraph * graph, int node_index, t_arra
 	return total;
 }
 
-double calculateTransmissionProbability3(t_sgraph * graph, int node_index, t_list * transmitting, t_link_params *** linksParams){
+/*double calculateTransmissionProbability3(t_sgraph * graph, int node_index, t_list * transmitting, t_link_params *** linksParams){
 	double total = 1;
 	for (int transmitting_node_plus_one = (long) listBegin(transmitting); transmitting_node_plus_one; transmitting_node_plus_one = (long) listNext(transmitting)) {
 		int transmitting_node = transmitting_node_plus_one - 1;
@@ -515,10 +516,10 @@ double calculateTransmissionProbability3(t_sgraph * graph, int node_index, t_lis
 
 		double numeral = linksParams[transmitting_node][graph->associationVector[transmitting_node]]->airtime;
 
-		/*if(graph->p_trans_k[node_index][transmitting_node] > 0){
-			total *= numeral/graph->p_trans_k[node_index][transmitting_node];
-			continue;
-		}*/
+		//if(graph->p_trans_k[node_index][transmitting_node] > 0){
+		//	total *= numeral/graph->p_trans_k[node_index][transmitting_node];
+		//	continue;
+		//}
 
 		double neighborsSum = numeral;
 		for (int neighbor = (long) listBegin(graph->neighborhood[transmitting_node]); neighbor; neighbor = (long) listNext(graph->neighborhood[transmitting_node])) {
@@ -540,7 +541,7 @@ double calculateTransmissionProbability3(t_sgraph * graph, int node_index, t_lis
 		
 	}
 	return total;
-}
+}*/
 
 double calculateSTACycleConsideringTransmitter(t_sgraph * graph, int node_index, int interfererId, t_link_params *** linksParams){
 	//printf("calculateSTACycleConsideringTransmitter: NID=%d, INTERFERER=%d", node_index, interfererId);
@@ -578,7 +579,7 @@ double calculateSTACycleConsideringTransmitter(t_sgraph * graph, int node_index,
 	}
 }
 
-double calculateTransmissionProbability4(t_sgraph * graph, int node_index, int * transmissionControl, int numInterferers, t_link_params *** linksParams){
+/*double calculateTransmissionProbability4(t_sgraph * graph, int node_index, int * transmissionControl, int numInterferers, t_link_params *** linksParams){
 	double total = 1;
 	//total *= getNodeTransmissionProbability(graph, node_index, linksParams);
 	//printf(">>>>>>>> PT(%ld) <<<<<<<<\n",(long) arrayGet(graph->staArray, node_index));
@@ -587,29 +588,29 @@ double calculateTransmissionProbability4(t_sgraph * graph, int node_index, int *
 		//printf("Interfering=%d\n",nid);
 		if (n_aux > 0) {
 			int nid = abs(n_aux)-1;
-			/*if(graph->p_trans_k[node_index][nid] > 0){
-				total *= graph->p_trans_k[node_index][nid];
-				continue;
-			}*/
+			//if(graph->p_trans_k[node_index][nid] > 0){
+			//	total *= graph->p_trans_k[node_index][nid];
+			//	continue;
+			//}
 			if (graph->nodeTransProb[nid] > 0){
 				total *= graph->nodeTransProb[nid];
 				continue;
 			}
-			/* else if (graph->nodeTransProb[nid] < 0){
-				return 0;
-			}*/
+			// else if (graph->nodeTransProb[nid] < 0){
+			//	return 0;
+			//}
 			double numeral = linksParams[nid][graph->associationVector[nid]]->airtime;
 
 			double neighborsSum = numeral;
-			/*printf("Neighbors=[");
-			for (int l = k+1; l < arrayLength(transmissionControl); l++){
-				int neighbor_id_that_is_interfering = abs((long) arrayGet(transmissionControl, l))-1;
-				if(isNeighborsById(graph, nid, neighbor_id_that_is_interfering)){
-					printf("%d, ",neighbor_id_that_is_interfering);
-					neighborsSum += linksParams[neighbor_id_that_is_interfering][graph->associationVector[neighbor_id_that_is_interfering]]->airtime;
-				}
-			}
-			printf("]\n");*/
+			//printf("Neighbors=[");
+			//for (int l = k+1; l < arrayLength(transmissionControl); l++){
+			//	int neighbor_id_that_is_interfering = abs((long) arrayGet(transmissionControl, l))-1;
+			//	if(isNeighborsById(graph, nid, neighbor_id_that_is_interfering)){
+			//		printf("%d, ",neighbor_id_that_is_interfering);
+			//		neighborsSum += linksParams[neighbor_id_that_is_interfering][graph->associationVector[neighbor_id_that_is_interfering]]->airtime;
+			//	}
+			//}
+			//printf("]\n");
 			//printf("Neighbors=[");
 			for (int neighborIdPlusOne = (long) listBegin(graph->neighborhood[nid]); neighborIdPlusOne; neighborIdPlusOne = (long) listNext(graph->neighborhood[nid])) {
 				int neighbor = neighborIdPlusOne - 1;
@@ -627,9 +628,9 @@ double calculateTransmissionProbability4(t_sgraph * graph, int node_index, int *
 		}
 	}
 	return total;
-}
+}*/
 
-double calculateTransmissionProbability2(t_sgraph * graph, int node_index, t_array * transmissionControl, t_link_params *** linksParams){
+/*double calculateTransmissionProbability2(t_sgraph * graph, int node_index, t_array * transmissionControl, t_link_params *** linksParams){
 	double total = 1;
 	//total *= getNodeTransmissionProbability(graph, node_index, linksParams);
 	//printf(">>>>>>>> PT(%ld) <<<<<<<<\n",(long) arrayGet(graph->staArray, node_index));
@@ -637,29 +638,29 @@ double calculateTransmissionProbability2(t_sgraph * graph, int node_index, t_arr
 		int nid = abs((long) arrayGet(transmissionControl, k))-1;
 		//printf("Interfering=%d\n",nid);
 		if ((long) arrayGet(transmissionControl, k) > 0) {
-			/*if(graph->p_trans_k[node_index][nid] > 0){
-				total *= graph->p_trans_k[node_index][nid];
-				continue;
-			}*/
+			//if(graph->p_trans_k[node_index][nid] > 0){
+			//	total *= graph->p_trans_k[node_index][nid];
+			//	continue;
+			//}
 			if (graph->nodeTransProb[nid] > 0){
 				total *= graph->nodeTransProb[nid];
 				continue;
 			}
-			/* else if (graph->nodeTransProb[nid] < 0){
-				return 0;
-			}*/
+			// else if (graph->nodeTransProb[nid] < 0){
+			//	return 0;
+			//}
 			double numeral = linksParams[nid][graph->associationVector[nid]]->airtime;
 
 			double neighborsSum = numeral;
-			/*printf("Neighbors=[");
-			for (int l = k+1; l < arrayLength(transmissionControl); l++){
-				int neighbor_id_that_is_interfering = abs((long) arrayGet(transmissionControl, l))-1;
-				if(isNeighborsById(graph, nid, neighbor_id_that_is_interfering)){
-					printf("%d, ",neighbor_id_that_is_interfering);
-					neighborsSum += linksParams[neighbor_id_that_is_interfering][graph->associationVector[neighbor_id_that_is_interfering]]->airtime;
-				}
-			}
-			printf("]\n");*/
+			//printf("Neighbors=[");
+			//for (int l = k+1; l < arrayLength(transmissionControl); l++){
+			//	int neighbor_id_that_is_interfering = abs((long) arrayGet(transmissionControl, l))-1;
+			//	if(isNeighborsById(graph, nid, neighbor_id_that_is_interfering)){
+			//		printf("%d, ",neighbor_id_that_is_interfering);
+			//		neighborsSum += linksParams[neighbor_id_that_is_interfering][graph->associationVector[neighbor_id_that_is_interfering]]->airtime;
+			//	}
+			//}
+			//printf("]\n");
 			//printf("Neighbors=[");
 			for (int neighbor = (long) listBegin(graph->neighborhood[nid]); neighbor; neighbor = (long) listNext(graph->neighborhood[nid])) {
 				int neighborIndex = neighbor - 1;
@@ -684,34 +685,34 @@ double calculateTransmissionProbability2(t_sgraph * graph, int node_index, t_arr
 		}
 	}
 	return total;
-}
+}*/
 
-int checkValidCombination2(t_sgraph * sgraph, t_array * transmissionControl, int limit){
+/*int checkValidCombination2(t_sgraph * sgraph, t_array * transmissionControl, int limit){
 	int n1 = (long) arrayGet(transmissionControl, limit - 1);
 	if (n1 > 0){
 		for(int j = limit - 2; j >= 0; j--){
 			//if (i == j) continue;
 			int n2 = (long) arrayGet(transmissionControl, j);
 			if (n2 > 0 && isNeighborsById(sgraph, abs(n1)-1, abs(n2)-1)){ //Both neighbors are enabled
-				/*printf("Invalid Combination: ");
-				for (int k = 0 ; k < arrayLength(transmissionControl);k++){
-					int id = (long) arrayGet(transmissionControl, k);
-					if ((long) arrayGet(transmissionControl, k) > 0){
-						printf("%d, ",abs(id)-1);
-					} else {
-						printf("%d, ",(abs(id)-1)*-1);
-					}
-				}
-				printf(" - %d and %d are neighbors and enabled!", abs(n1)-1, abs(n2)-1);
-				printf("\n");*/
+				//printf("Invalid Combination: ");
+				//for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+				//	int id = (long) arrayGet(transmissionControl, k);
+				//	if ((long) arrayGet(transmissionControl, k) > 0){
+				//		printf("%d, ",abs(id)-1);
+				//	} else {
+				//		printf("%d, ",(abs(id)-1)*-1);
+				//	}
+				//}
+				//printf(" - %d and %d are neighbors and enabled!", abs(n1)-1, abs(n2)-1);
+				//printf("\n");
 				return 0;
 			}
 		}
 	}
 	return 1;
-}
+}*/
 
-int checkValidCombination(t_sgraph * sgraph, t_array * transmissionControl, int limit){
+/*int checkValidCombination(t_sgraph * sgraph, t_array * transmissionControl, int limit){
 	//if (limit == 0) limit = arrayLength(transmissionControl);
 	//limit = arrayLength(transmissionControl);
 	
@@ -722,17 +723,17 @@ int checkValidCombination(t_sgraph * sgraph, t_array * transmissionControl, int 
 				//if (i == j) continue;
 				int n2 = (long) arrayGet(transmissionControl, j);
 				if (n2 > 0 && isNeighborsById(sgraph, abs(n1)-1, abs(n2)-1)){ //Both neighbors are enabled
-					/*printf("Invalid Combination: ");
-					for (int k = 0 ; k < arrayLength(transmissionControl);k++){
-						int id = (long) arrayGet(transmissionControl, k);
-						if ((long) arrayGet(transmissionControl, k) > 0){
-							printf("%d, ",abs(id)-1);
-						} else {
-							printf("%d, ",(abs(id)-1)*-1);
-						}
-					}
-					printf(" - %d and %d are neighbors and enabled!", abs(n1)-1, abs(n2)-1);
-					printf("\n");*/
+					//printf("Invalid Combination: ");
+					//for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+					//	int id = (long) arrayGet(transmissionControl, k);
+					//	if ((long) arrayGet(transmissionControl, k) > 0){
+					//		printf("%d, ",abs(id)-1);
+					//	} else {
+					//		printf("%d, ",(abs(id)-1)*-1);
+					//	}
+					//}
+					//printf(" - %d and %d are neighbors and enabled!", abs(n1)-1, abs(n2)-1);
+					//printf("\n");
 					return 0;
 				}
 			}
@@ -769,20 +770,20 @@ int checkValidCombination(t_sgraph * sgraph, t_array * transmissionControl, int 
 			}
 		}
 	}
-	/*printf("Valid Combination: ");
-	for (int k = 0 ; k < arrayLength(transmissionControl);k++){
-		int id = (long) arrayGet(transmissionControl, k);
-		if ((long) arrayGet(transmissionControl, k) > 0){
-			printf("%d, ",abs(id)-1);
-		} else {
-			printf("%d, ",(abs(id)-1)*-1);
-		}
-	}
-	printf("\n");*/
+	//printf("Valid Combination: ");
+	//for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+	//	int id = (long) arrayGet(transmissionControl, k);
+	//	if ((long) arrayGet(transmissionControl, k) > 0){
+	//		printf("%d, ",abs(id)-1);
+	//	} else {
+	//		printf("%d, ",(abs(id)-1)*-1);
+	//	}
+	//}
+	//printf("\n");
 	return 1;
-}
+}*/
 
-void generateTransmissionCombinations(t_sgraph * sgraph, t_array * transmissionControl, int index, t_list * validCombinations){
+/*void generateTransmissionCombinations(t_sgraph * sgraph, t_array * transmissionControl, int index, t_list * validCombinations){
 	//if (index == 1) generateTransmissionCombinations(sgraph, transmissionControl, index + 1, validCombinations);
 	int max = 2;
 	if (index == 1) max = 1;
@@ -798,50 +799,49 @@ void generateTransmissionCombinations(t_sgraph * sgraph, t_array * transmissionC
 				arrayCopy(combination, transmissionControl);
 				listAdd(validCombinations, combination);
 
-				/*printf("Saving Combination: ");
-				for (int k = 0 ; k < arrayLength(transmissionControl);k++){
-					int id = (long) arrayGet(transmissionControl, k);
-					if ((long) arrayGet(transmissionControl, k) > 0){
-						printf("%d, ",abs(id)-1);
-					} else {
-						printf("%d, ",(abs(id)-1)*-1);
-					}
-				}
-				printf("\n");*/
+				//printf("Saving Combination: ");
+				//for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+				//	int id = (long) arrayGet(transmissionControl, k);
+				//	if ((long) arrayGet(transmissionControl, k) > 0){
+				//		printf("%d, ",abs(id)-1);
+				//	} else {
+				//		printf("%d, ",(abs(id)-1)*-1);
+				//	}
+				//}
+				//printf("\n");
 				
 			}
 
 		//long a = ((long) arrayGet(transmissionControl, index))
 		}
 		arraySet(transmissionControl, index - 1, (void *) (long) (((long) arrayGet(transmissionControl, index - 1)) * -1));
-		/*
-		printf("Combination: ");
-		for (int k = 0 ; k < arrayLength(transmissionControl);k++){
-			int id = (long) arrayGet(transmissionControl, k);
-			if ((long) arrayGet(transmissionControl, k) > 0){
-				printf("%d, ",abs(id)-1);
-			} else {
-				printf("%d, ",(abs(id)-1)*-1);
-			}
-		}		
-		printf("\n");
+		//
+		//printf("Combination: ");
+		//for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+		//	int id = (long) arrayGet(transmissionControl, k);
+		//	if ((long) arrayGet(transmissionControl, k) > 0){
+		//		printf("%d, ",abs(id)-1);
+		//	} else {
+		//		printf("%d, ",(abs(id)-1)*-1);
+		//	}
+		//}		
+		//printf("\n");
 		
-		printf("Post Combination: ");
-		for (int k = 0 ; k < arrayLength(transmissionControl);k++){
-			int id = (long) arrayGet(transmissionControl, k);
-			if ((long) arrayGet(transmissionControl, k) > 0){
-				printf("%d, ",abs(id)-1);
-			} else {
-				printf("%d, ",(abs(id)-1)*-1);
-			}
-		}		
-		printf("\n");
-		*/
+		//printf("Post Combination: ");
+		//for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+		//	int id = (long) arrayGet(transmissionControl, k);
+		//	if ((long) arrayGet(transmissionControl, k) > 0){
+		//		printf("%d, ",abs(id)-1);
+		//	} else {
+		//		printf("%d, ",(abs(id)-1)*-1);
+		//	}
+		//}		
+		//printf("\n");
 	}
 	//arraySet(transmissionControl, index, (void *) (long) (((long) arrayGet(transmissionControl, index)) * -1));
-}
+}*/
 
-double calculateProbability_old(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_link_params *** linksParams){
+/*double calculateProbability_old(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_link_params *** linksParams){
 	double weightedProbability = 0;
 	double weightsSum = 0;
 	int staId = (long) arrayGet(graph->staArray, sta_index);
@@ -939,24 +939,24 @@ double calculateProbability_old(t_graph * topoGraph, t_sgraph * graph, int sta_i
 			//weightedProbability += t_s;
 			//weightsSum += 1;
 		} 
-		/*else if (t_p == 1) {
-			//if (interferingNodesNumber > 0){
-				t_p = (1/(float) (interferingNodesNumber + 1));
-				//float t_s = calculateSuccessProbability(topoGraph, graph, sta_index, state);
-				//printf("> Pweighted [%f] + PT(Interfering) [%f] * PS(%d) [%f] = %f\n", weightedProbability, t_p, staId, t_s, t_p * t_s);
-				//weightedProbability += t_p  * t_s;
-				//weightsSum += t_p;
-				//t_p = 0;
-				//float t_s = 0;
-				//weightedProbability += t_p  * t_s;
-				//weightsSum += t_p;
-			//} else {
-				float t_s = calculateSuccessProbability(topoGraph, graph, sta_index, state);
-				printf("> Pweighted [%f] + PT(Interfering) [%f] * PS(%d) [%f] = %f\n", weightedProbability, t_p, staId, t_s, t_p * t_s);
-				weightedProbability += t_p  * t_s;
-				weightsSum += t_p;
-			//}
-		}*/
+		///else if (t_p == 1) {
+		//	//if (interferingNodesNumber > 0){
+		//		t_p = (1/(float) (interferingNodesNumber + 1));
+		//		//float t_s = calculateSuccessProbability(topoGraph, graph, sta_index, state);
+		//		//printf("> Pweighted [%f] + PT(Interfering) [%f] * PS(%d) [%f] = %f\n", weightedProbability, t_p, staId, t_s, t_p * t_s);
+		//		//weightedProbability += t_p  * t_s;
+		//		//weightsSum += t_p;
+		//		//t_p = 0;
+		//		//float t_s = 0;
+		//		//weightedProbability += t_p  * t_s;
+		//		//weightsSum += t_p;
+		//	//} else {
+		//		float t_s = calculateSuccessProbability(topoGraph, graph, sta_index, state);
+		//		printf("> Pweighted [%f] + PT(Interfering) [%f] * PS(%d) [%f] = %f\n", weightedProbability, t_p, staId, t_s, t_p * t_s);
+		//		weightedProbability += t_p  * t_s;
+		//		weightsSum += t_p;
+		//	//}
+		//}
 		//arrayClear(state);
 		arrayFree(combination);
 	}
@@ -976,65 +976,65 @@ double calculateProbability_old(t_graph * topoGraph, t_sgraph * graph, int sta_i
 
 	//float final_p = success_no_interference;	
 
-	/*
-	//sGraphPrint(graph);
-	//checkNeighborsDebug(graph);
-	int remainingPossibilities = 1;
-	while(remainingPossibilities){
-		remainingPossibilities = 0;
-		//printf("%d\n",j);
-		// Set 1 in the nodes that are transmitting
-		
-		if (checkValidCombination(graph, transmissionControl)){
-		
-		//printf("Combination: ");
-			for (int k = 0 ; k < arrayLength(transmissionControl);k++){
-				int id = (long) arrayGet(transmissionControl, k);
-				if ((long) arrayGet(transmissionControl, k) > 0){
-					//printf("%d, ",abs(id)-1);
-					arraySet(state, abs(id)-1, (void *) (long) 1);
-					//printf("Setting position %d to 1\n", abs(id)-1);
-				} else {
-					//printf("%d, ",(abs(id)-1)*-1);
-					arraySet(state, abs(id)-1, (void *) (long) -1);
-				}
-			}
-			//printf("\n");
+//	
+//	//sGraphPrint(graph);
+//	//checkNeighborsDebug(graph);
+//	int remainingPossibilities = 1;
+//	while(remainingPossibilities){
+//		remainingPossibilities = 0;
+//		//printf("%d\n",j);
+//		// Set 1 in the nodes that are transmitting
+//		
+//		if (checkValidCombination(graph, transmissionControl)){
+//		
+//		//printf("Combination: ");
+//			for (int k = 0 ; k < arrayLength(transmissionControl);k++){
+//				int id = (long) arrayGet(transmissionControl, k);
+//				if ((long) arrayGet(transmissionControl, k) > 0){
+//					//printf("%d, ",abs(id)-1);
+//					arraySet(state, abs(id)-1, (void *) (long) 1);
+//					//printf("Setting position %d to 1\n", abs(id)-1);
+//				} else {
+//					//printf("%d, ",(abs(id)-1)*-1);
+//					arraySet(state, abs(id)-1, (void *) (long) -1);
+//				}
+//			}
+//			//printf("\n");
+//
+//			//sGraphPrint(graph);
+//		
+//			//Calculates probabilities
+//			float t_p = calculateTransmissionProbability(graph, sta_index, state, linksParams); //Can be stored to reduce overhead?
+//			//printf("Transmission Probability: %f\n", t_p);
+//			if (t_p > 0){
+//				//printf("Transmission Probability: %f\n", t_p);
+//				//Calculate success probability
+//				float t_s = calculateSuccessProbability(topoGraph, graph, sta_index, state);
+//				//printf("> Pweighted [%f] + PT(Interfering) [%f] * PS(%d) [%f] = %f\n", weightedProbability, t_p, staId, t_s, t_p * t_s);
+//				weightedProbability += t_p * t_s;
+//				weightsSum += t_p;
+//			}
+//		}
+//
+	//	for(int j = interferingNodesNumber; j > 0; j--){
+	//		//printf("%ld, ", (long) arrayGet(transmissionControl, j));
+	//		int n = (long) arrayGet(transmissionControl, j);
+	//		if (n < 0){
+	//			arraySet(transmissionControl, j, (void *) (long) (((long) arrayGet(transmissionControl, j)) * -1)); //Enable
+	//			remainingPossibilities = 1;
+	//			break;
+	//		} else {
+	//			arraySet(transmissionControl, j, (void *) (long) (((long) arrayGet(transmissionControl, j)) * -1)); // Disable
+	//		}
+	//	}
+	//	arrayClear(state);
+	//}
+	
 
-			//sGraphPrint(graph);
-		
-			//Calculates probabilities
-			float t_p = calculateTransmissionProbability(graph, sta_index, state, linksParams); //Can be stored to reduce overhead?
-			//printf("Transmission Probability: %f\n", t_p);
-			if (t_p > 0){
-				//printf("Transmission Probability: %f\n", t_p);
-				//Calculate success probability
-				float t_s = calculateSuccessProbability(topoGraph, graph, sta_index, state);
-				//printf("> Pweighted [%f] + PT(Interfering) [%f] * PS(%d) [%f] = %f\n", weightedProbability, t_p, staId, t_s, t_p * t_s);
-				weightedProbability += t_p * t_s;
-				weightsSum += t_p;
-			}
-		}
-
-		for(int j = interferingNodesNumber; j > 0; j--){
-			//printf("%ld, ", (long) arrayGet(transmissionControl, j));
-			int n = (long) arrayGet(transmissionControl, j);
-			if (n < 0){
-				arraySet(transmissionControl, j, (void *) (long) (((long) arrayGet(transmissionControl, j)) * -1)); //Enable
-				remainingPossibilities = 1;
-				break;
-			} else {
-				arraySet(transmissionControl, j, (void *) (long) (((long) arrayGet(transmissionControl, j)) * -1)); // Disable
-			}
-		}
-		arrayClear(state);
-	}
-	*/
-
-	/*if (weightsSum == 0){
-		printf("Error? %d Numerator: %f / Denominator: %f\n", staId, weightedProbability, weightsSum);
-		exit(0);
-	}*/
+	//if (weightsSum == 0){
+	//	printf("Error? %d Numerator: %f / Denominator: %f\n", staId, weightedProbability, weightsSum);
+	//	exit(0);
+	//}
 	//if (weightsSum != 1){
 	//	printf("Error? %d Numerator: %f / Denominator: %f\n", staId, weightedProbability, weightsSum);
 	//	exit(0);
@@ -1055,9 +1055,9 @@ double calculateProbability_old(t_graph * topoGraph, t_sgraph * graph, int sta_i
 	//return (weightedProbability/weightsSum);
 	//printf("Final=%f", final_p);
 	return final_p;
-}
+}*/
 
-void getCalculateProbInCombination(t_graph * topoGraph, t_sgraph * graph, double * single_interference_node_succ_prob, int sta_index, int nid, int ap, double noisePlusIntInW, t_link_params *** linksParams, int start, int * transmissionControl, int interferingNodesNumber, int isZeroSuccessProb, double * weightedProbability, double * weightsSum, double * minimumInterferenceForZero, double t_p){
+/*void getCalculateProbInCombination(t_graph * topoGraph, t_sgraph * graph, double * single_interference_node_succ_prob, int sta_index, int nid, int ap, double noisePlusIntInW, t_link_params *** linksParams, int start, int * transmissionControl, int interferingNodesNumber, int isZeroSuccessProb, double * weightedProbability, double * weightsSum, double * minimumInterferenceForZero, double t_p){
 	int valid;
 	int isZeroSuccessProbAux = isZeroSuccessProb;
 	double interference_sta = 0;
@@ -1072,16 +1072,16 @@ void getCalculateProbInCombination(t_graph * topoGraph, t_sgraph * graph, double
 		if(n_aux < 0){
 			int n1 = abs(n_aux)-1;
 			transmissionControl[i] = transmissionControl[i] * -1;
-			/*printf("Possibility: [");
-			for (int z = 0 ; z < interferingNodesNumber; z++){
-				int id = transmissionControl[z];
-				if (id > 0){
-					printf("%d, ",abs(id)-1);
-				} else {
-					printf("-%d, ",(abs(id)-1));
-				}
-			}
-			printf("]\n");*/
+			//printf("Possibility: [");
+			//for (int z = 0 ; z < interferingNodesNumber; z++){
+			//	int id = transmissionControl[z];
+			//	if (id > 0){
+			//		printf("%d, ",abs(id)-1);
+			//	} else {
+			//		printf("-%d, ",(abs(id)-1));
+			//	}
+			//}
+			printf("]\n");
 			if (start != 0){
 				for (int j = 0; j < i; j++){
 						//printf("N2=%d\n", abs(n2)-1);
@@ -1099,15 +1099,15 @@ void getCalculateProbInCombination(t_graph * topoGraph, t_sgraph * graph, double
 				}
 			}
 			if (valid){
-				/*printf("Calculating prob of: [");
-				for (int z = 0 ; z < interferingNodesNumber; z++){
-					int id = transmissionControl[z];
-					if (id > 0){
-						printf("%d, ",abs(id)-1);
-					} else {
-						printf("-%d, ",(abs(id)-1));
-					}
-				}*/
+				//printf("Calculating prob of: [");
+				//for (int z = 0 ; z < interferingNodesNumber; z++){
+				//	int id = transmissionControl[z];
+				//	if (id > 0){
+				//		printf("%d, ",abs(id)-1);
+				//	} else {
+				//		printf("-%d, ",(abs(id)-1));
+				//	}
+				//}
 				
 				interference_sta = getLinkSignalInWatts(topoGraph, n1, ap);
 				noisePlusIntInW += interference_sta;
@@ -1135,14 +1135,14 @@ void getCalculateProbInCombination(t_graph * topoGraph, t_sgraph * graph, double
 								//printf("%f minimumInterferenceForZero is %f\n", noisePlusIntInW, (*minimumInterferenceForZero));
 								isZeroSuccessProbAux = 1; // Other sets with these interferers will have a zero probability
 							}
-						}/* else {
-							//printf("Skipping, since noise+int is greater or equals than minimumInterferenceForZero\n");
-						}*/
+						} // else {
+						//	//printf("Skipping, since noise+int is greater or equals than minimumInterferenceForZero\n");
+						//}
 						
 
-					}/* else {
-						printf("Skipping PS");
-					}*/
+					}// else {
+					 //	printf("Skipping PS");
+					//}
 				}
 				//(*weightedProbability) = (*weightedProbability) + t_p * t_s;
 				//(*weightsSum) = (*weightsSum) + t_p;
@@ -1161,7 +1161,7 @@ void getCalculateProbInCombination(t_graph * topoGraph, t_sgraph * graph, double
 		}
 	}
 	return;
-}
+}*/
 
 double calculateAccProb(t_sgraph * graph, double p, int sta_index){
 	double p_accumulated = p;
@@ -1207,7 +1207,7 @@ double calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index
 	
 	int interferingNodesNumber = listLength(graph->interferingNodes[node_index]);
 	if (interferingNodesNumber == 0){
-		//printf("Probability for %d=%f\n", origin_nid, success_prob_without_interference);
+		//printf("Probability No Interference for %d -> %d is %f\n", origin_nid, destination_nid, success_prob_without_interference);
 		//return calculateAccProb(graph, success_prob_without_interference, sta_index);
 		return success_prob_without_interference;
 	}
@@ -1414,9 +1414,10 @@ double calculateProbability(t_graph * topoGraph, t_sgraph * graph, int sta_index
 					//double t_p = 1;
 					//isZeroSuccessProbAux = 1;
 					double t_s = 0;
-					if ((top == 0)){
+					if (top == 0){
 						//t_s = single_interference_node_succ_prob[n1];
 						t_s = single_interference_node_succ_prob[i];
+						//printf("STA %d Single interferer success prob=%lf", sta_index, t_s);
 					} else {
 						//if (!(isZeroSuccessProbAux == 1)){
 							//t_s = calculateSuccessProbability4(topoGraph, graph, nid, ap, noiseInW, transmissionControl, interferingNodesNumber);
@@ -1520,10 +1521,12 @@ double calculateProb(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_lin
 		p = sta_ap_prob;
 	}
 	double acc = calculateAccProb(graph, p, sta_index);
+	//printf("Probability for %d is: %lf\n", sta_index, p);
+	//printf("Acc. Probability for %d is: %lf\n", sta_index, acc);
 	return acc;
 }
 
-double calculateProbabilityRecursive(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_link_params *** linksParams){
+/*double calculateProbabilityRecursive(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_link_params *** linksParams){
 	//return 1;
 	//int staId = (long) arrayGet(graph->staArray, sta_index);
 
@@ -1636,9 +1639,9 @@ double calculateProbabilityRecursive(t_graph * topoGraph, t_sgraph * graph, int 
 	free(minimumInterferenceForZero);
 
 	return final_p;
-}
+}*/
 
-double calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_link_params *** linksParams){
+/*double calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_index, t_link_params *** linksParams){
 
 	int nid = (long) arrayGet(graph->staArray, sta_index);
 	int ap = graph->associationVector[sta_index];
@@ -1729,12 +1732,12 @@ double calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 	double weightedProbability = 0;
 	double weightsSum = 0;
   
-    /*Run from counter 111..1 to 000..0*/
+    //Run from counter 111..1 to 000..0
 	//while (counter > 0){
 	//	counter--;
 	//}
-	
-	/*if(0){
+	//
+	if(0){
 		long long int pow_set_size = pow(2, interferingNodesNumber); 
     	long long int counter, j, k;
 		int n1, n2; 
@@ -1828,7 +1831,7 @@ double calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 		//exit(0);
 
 	//#################ORIGINAL##################
-	} else {*/
+	} else {
 		//int counter = 0;
 		//int end_of_combinations = 0;
 		int interfering_enabled_counter = interferingNodesNumber;
@@ -1842,18 +1845,18 @@ double calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 			//transmitting = listNew();
 			will_have_zero_succ_prob = 0;
 			sta_id_of_enabled = 0;
-			/*printf("Calculating Combination Probability: [");
-			for (int z = 0 ; z < interferingNodesNumber + 1; z++){
-				int id = (long) arrayGet(transmissionControl, z);
-				if (id > 0){
-					printf("%d, ",abs(id)-1);
-					arraySet(state, abs(id)-1, (void *) (long) 1);
-				} else {
-					printf("-%d, ",(abs(id)-1));
-					arraySet(state, abs(id)-1, (void *) (long) -1);
-				}
-			}
-			printf("]\n");*/
+			//printf("Calculating Combination Probability: [");
+			//for (int z = 0 ; z < interferingNodesNumber + 1; z++){
+			//	int id = (long) arrayGet(transmissionControl, z);
+			//	if (id > 0){
+			//		printf("%d, ",abs(id)-1);
+			//		arraySet(state, abs(id)-1, (void *) (long) 1);
+			//	} else {
+			//		printf("-%d, ",(abs(id)-1));
+			//		arraySet(state, abs(id)-1, (void *) (long) -1);
+			//	}
+			//}
+			printf("]\n");
 			//if(debug) printf("[");
 			//We now need to check if the combination is valid
 			
@@ -1875,18 +1878,18 @@ double calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 								int n2 = abs(n_aux)-1;
 								if(isNeighborsById(graph, n1, n2)){
 									//Combination is not valid, we can skip subsequent combinations that have this same conflict
-									/*printf("Combination not valid: [");
-									for (int z = 0 ; z < interferingNodesNumber + 1; z++){
-										int id = (long) arrayGet(transmissionControl, z);
-										if (id > 0){
-											printf("%d, ",abs(id)-1);
-											arraySet(state, abs(id)-1, (void *) (long) 1);
-										} else {
-											printf("-%d, ",(abs(id)-1));
-											arraySet(state, abs(id)-1, (void *) (long) -1);
-										}
-									}
-									printf("] %d and %d are neighbors and are enabled\n", abs(n1)-1, abs(n2)-1);*/
+									//printf("Combination not valid: [");
+									//for (int z = 0 ; z < interferingNodesNumber + 1; z++){
+									//	int id = (long) arrayGet(transmissionControl, z);
+									//	if (id > 0){
+									//		printf("%d, ",abs(id)-1);
+									//		arraySet(state, abs(id)-1, (void *) (long) 1);
+									//	} else {
+									//		printf("-%d, ",(abs(id)-1));
+									//		arraySet(state, abs(id)-1, (void *) (long) -1);
+									//	}
+									//}
+									//printf("] %d and %d are neighbors and are enabled\n", abs(n1)-1, abs(n2)-1);
 									//printf("%d and %d are neighbors and are enabled\n", n1, n2);
 									//arraySet(transmissionControl, k, (void *) (long) (((long) arrayGet(transmissionControl, k)) * -1));
 									transmissionControl[k] = n_aux * -1;
@@ -1896,9 +1899,9 @@ double calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 							}
 						}
 					//} 
-					/*else {
-						printf("Skipping verification\n");
-					}*/
+					//else {
+					//	printf("Skipping verification\n");
+					//}
 					//listAdd(transmitting, (void *) (long) (n1 + 1));
 					//if(debug) printf("%d, ", n1);
 					if(single_interference_node_succ_prob[n1] == 0){
@@ -1913,21 +1916,21 @@ double calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 			//z = last_disabled_neighbor;
 			//if(debug) printf("]\n");
 
-			/*if(debug) {
-				printf("Calculating Combination Probability: [");
-				for (int z = 0 ; z < interferingNodesNumber; z++){
-					//int id = (long) arrayGet(transmissionControl, z);
-					int id = transmissionControl[z];
-					if (id > 0){
-						printf("%d, ",abs(id)-1);
-						//arraySet(state, abs(id)-1, (void *) (long) 1);
-					} else {
-						printf("-%d, ",(abs(id)-1));
-						//arraySet(state, abs(id)-1, (void *) (long) -1);
-					}
-				}
-				//printf("]\n");
-			//}*/
+			//if(debug) {
+			//	printf("Calculating Combination Probability: [");
+			//	for (int z = 0 ; z < interferingNodesNumber; z++){
+			//		//int id = (long) arrayGet(transmissionControl, z);
+			//		int id = transmissionControl[z];
+			//		if (id > 0){
+			//			printf("%d, ",abs(id)-1);
+			//			//arraySet(state, abs(id)-1, (void *) (long) 1);
+			//		} else {
+			//			printf("-%d, ",(abs(id)-1));
+			//			//arraySet(state, abs(id)-1, (void *) (long) -1);
+			//		}
+			//	}
+			//	//printf("]\n");
+			//}
 
 			//float t_p = calculateTransmissionProbability(graph, sta_index, state, linksParams);
 			//printf("t_p %d = %f\n", staId, t_p);
@@ -2006,19 +2009,19 @@ double calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 
 			//exit(0);
 			//printf("x=%d\n",x);
-			/*if (counter>5){
-				exit(0);
-			}
-			counter++;*/
+			//if (counter>5){
+			//	exit(0);
+			//}
+			//counter++;
 		}
 	//}
 
-	/*double final_p;
-	if (weightedProbability == 0){
-		final_p = (double) 0;
-	} else {
-		final_p = (weightedProbability/weightsSum);
-	}*/
+	//double final_p;
+	//if (weightedProbability == 0){
+	//	final_p = (double) 0;
+	//} else {
+	//	final_p = (weightedProbability/weightsSum);
+	//}
 	double final_p = (weightedProbability/weightsSum);
 
 	memset(graph->nodeTransProb, 0, sizeof(double) * graph->numberOfNodes);
@@ -2032,7 +2035,7 @@ double calculateProbability2(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 
 	free(single_interference_node_succ_prob);
 	return final_p;
-}
+}*/
 
 
 
@@ -2074,6 +2077,18 @@ void updateAllAirTimesAndProbabilities(t_graph * topoGraph, t_sgraph * graph, t_
 	for (int i = 0; i < graph->numberOfNodes; i++){
 		if(isAP(graph, i)){
 			double airtimesSum = 0;
+			if (graph->staNumPerAP[i] == 0){
+				for (int neighbor = (long) listBegin(graph->neighborhood[i]); neighbor; neighbor = (long) listNext(graph->neighborhood[i])) {
+					int neighborIndex = neighbor - 1;
+					sGraphDelNeighbor(graph, neighborIndex, i);
+				}
+				for (int neighbor = (long) listBegin(graph->interferingNodes[i]); neighbor; neighbor = (long) listNext(graph->interferingNodes[i])) {
+					int interfererIndex = neighbor - 1;
+					sGraphDelInterfering(graph, interfererIndex, i);
+				}
+				continue;
+			}
+
 			for (int neighbor = (long) listBegin(graph->neighborhood[i]); neighbor; neighbor = (long) listNext(graph->neighborhood[i])) {
 				int neighborIndex = neighbor - 1;
 				airtimesSum += linksParams[neighborIndex][0]->airtime;
@@ -2104,9 +2119,61 @@ void sGraphChangeAssociation(t_graph * topoGraph, t_sgraph * graph, int sta_inde
 	int staId = (long) arrayGet(graph->staArray, sta_index);
 	int previously_associated = graph->associationVector[sta_index];
 	int previous_channel = graph->channelVector[sta_index];
+
 	//printf("Changing %d association %d CH%d -> %d CH%d\n",staId, previously_associated, previous_channel, ap, channel);
+
+	if (graph->downlink){
+		memset(graph->changed_neighborhood_nodes, 0, sizeof(int) * graph->numberOfNodes);
+		graph->associationVector[sta_index] = ap; //Update STA association information
+		graph->changed_neighborhood_nodes[ap] = 1;
+		graph->channelVector[sta_index] = channel;
+		if (previously_associated != ap){
+			if (previously_associated >= 0){
+				graph->staNumPerAP[previously_associated] -= 1;
+				//Requires recalculation of probability in each of theses nodes, should recalculate for each STA connected to an AP.
+				if (graph->staNumPerAP[previously_associated] == 0){ //No STAs in this AP anymore, remove AP from neighbors and interferers
+					for (int neighbor = (long) listBegin(graph->neighborhood[previously_associated]); neighbor; neighbor = (long) listNext(graph->neighborhood[previously_associated])) {
+						int neighborIndex = neighbor - 1;
+						sGraphDelNeighbor(graph, neighborIndex, previously_associated);
+						graph->changed_neighborhood_nodes[neighborIndex] = 1;
+					}
+					for (int neighbor = (long) listBegin(graph->interferingNodes[previously_associated]); neighbor; neighbor = (long) listNext(graph->interferingNodes[previously_associated])) {
+						int interfererIndex = neighbor - 1;
+						sGraphDelInterfering(graph, interfererIndex, previously_associated);
+						graph->changed_neighborhood_nodes[interfererIndex] = 1;
+					}
+				}
+			}
+			graph->staNumPerAP[ap] += 1;
+			if (graph->staNumPerAP[ap] == 1){ //This AP now has an STA associated to it, and it may interfere with others.
+				checkConflictingLinks(topoGraph, graph, ap); //Check Conflicts
+				for (int neighbor = (long) listBegin(graph->neighborhood[ap]); neighbor; neighbor = (long) listNext(graph->neighborhood[ap])) {
+					int neighborIndex = neighbor - 1;
+					graph->changed_neighborhood_nodes[neighborIndex] = 1;
+				}
+				for (int neighbor = (long) listBegin(graph->interferingNodes[ap]); neighbor; neighbor = (long) listNext(graph->interferingNodes[ap])) {
+					int interfererIndex = neighbor - 1;
+					graph->changed_neighborhood_nodes[interfererIndex] = 1;
+				}
+			}
+
+			for (int i=0; i < graph->numberOfNodes; i++){
+				if(!isAP(graph, i)){
+					int associated_ap = graph->associationVector[i];
+					if (associated_ap != -1){
+						if (graph->changed_neighborhood_nodes[associated_ap] == 1){
+							//printf("Calculating prob for STA %d at AP %d\n", i, associated_ap);
+							calculateProb(topoGraph, graph, i, linksParams);
+						}
+					}
+				}
+			}
+		}
+		return;
+	}
 	
 	if (previously_associated >= 0 && previous_channel == channel){
+
 		//printf("Potentially skippable?\n");
 		graph->associationVector[sta_index] = ap;
 		//graph->channelVector[sta_index] = channel;
@@ -2288,8 +2355,20 @@ void getAPStatsGivenAttempts(t_graph * topoGraph, t_sgraph * graph, int ap, t_li
 	}
 }
 
-float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_sgraph * graph, int packetSize, int sta_index, t_link_params *** linksParams){
-	if (graph->airtimeSum[sta_index] >= 0) {
+double getAirtime(double airtime_in_us, int packetSize){
+	if(USE_AMPDU_BASED_MODEL){
+		double MPDU_AIRTIME = airtime_in_us - (DIFS + PHY + SIFS + BLOCK_ACK);
+		//Size of the A-MPDU in number of frames
+		double phi = (AMPDU_MAX_SIZE/(packetSize/8) < PPDU_MAX_DURATION/ ((double) MPDU_AIRTIME) ? AMPDU_MAX_SIZE/(packetSize/8) : PPDU_MAX_DURATION/((double) MPDU_AIRTIME));
+		double multiplier = (1/phi);
+		return (multiplier * ((double) DIFS) + multiplier * ((double) PHY) + MPDU_AIRTIME + multiplier * ((double) SIFS) + multiplier * ((double) BLOCK_ACK));
+	} else {
+		return airtime_in_us;
+	}
+}
+
+float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_sgraph * graph, t_array * packetSizes, int sta_index, t_link_params *** linksParams){
+	if (graph->airtimeSum[sta_index] >= 0 || graph->associationVector[sta_index] >= 0) {
 		//float p = calculateProbability(topoGraph, graph, sta_index, linksParams);
 		//double p = getNodeAvgProbability(topoGraph, graph, sta_index, linksParams);
 		//double p = calculateProbability(topoGraph, graph, sta_index, linksParams);
@@ -2311,6 +2390,8 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				p_accumulated = p_accumulated + (1 - p_accumulated) * p;
 			}
 		}*/
+
+		int packetSize = (long) arrayGet(packetSizes, sta_index);
 
 		if(p_accumulated < 0 || p_accumulated > 1){
 			printf("Error: probability of %d out of range [0,1] -> %lf", sta_index, p_accumulated);
@@ -2353,20 +2434,10 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 		*/
 		if(graph->downlink){
 			int ap = graph->associationVector[sta_index];
-			double ap_airtime = linksParams[ap][0]->airtime * S_GRAPH_MULTIPLIER;
-			//int numOfSTAsAssociated = 0;
-
-			if(USE_AMPDU_BASED_MODEL){
-				double MPDU_AIRTIME = ap_airtime - (DIFS + PHY + SIFS + BLOCK_ACK);
-				//Size of the A-MPDU in number of frames
-				double phi = (AMPDU_MAX_SIZE/(packetSize/8) < PPDU_MAX_DURATION/ ((double) MPDU_AIRTIME) ? AMPDU_MAX_SIZE/(packetSize/8) : PPDU_MAX_DURATION/((double) MPDU_AIRTIME));
-				ap_airtime = ((1/phi) * ((double) DIFS) + (1/phi) * ((double) PHY) + MPDU_AIRTIME + (1/phi) * ((double) SIFS) + (1/phi) * ((double) BLOCK_ACK));
-			}
+			double ap_airtime = getAirtime(linksParams[ap][0]->airtime * S_GRAPH_MULTIPLIER, packetSize);
 
 			int * totalTransAttempts_a;
 			double * alpha_t_a, * beta_a, * c_a;
-
-
 
 			MALLOC(totalTransAttempts_a, sizeof(int));
 			MALLOC(alpha_t_a, sizeof(double));
@@ -2405,14 +2476,9 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				//tau_a += * alpha_t_n;
 				//c_n_sum += * c_n;
 				if (* totalTransAttempts_n > 0){
-					if(USE_AMPDU_BASED_MODEL){
-						double NEIGH_MPDU_AIRTIME = ((linksParams[neighborIndex][0]->airtime) * S_GRAPH_MULTIPLIER) - (DIFS + PHY + SIFS + BLOCK_ACK);
-						//Size of the A-MPDU in number of frames
-						double neigh_phi = (AMPDU_MAX_SIZE/(packetSize/8) < PPDU_MAX_DURATION/ ((double) NEIGH_MPDU_AIRTIME) ? AMPDU_MAX_SIZE/(packetSize/8) : PPDU_MAX_DURATION/((double) NEIGH_MPDU_AIRTIME));
-						airtimeSum += ((1/neigh_phi) * ((double) DIFS) + (1/neigh_phi) * ((double) PHY) + NEIGH_MPDU_AIRTIME + (1/neigh_phi) * ((double) SIFS) + (1/neigh_phi) * ((double) BLOCK_ACK));
-					} else {
-						airtimeSum += (linksParams[neighborIndex][0]->airtime) * S_GRAPH_MULTIPLIER;
-					}
+					
+					airtimeSum += getAirtime((linksParams[neighborIndex][0]->airtime) * S_GRAPH_MULTIPLIER, packetSize);
+
 					if (* beta_n == 0){
 						prod_prob *= 0;
 					} else {
@@ -2433,8 +2499,9 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 			//printf("prod_prob_total_neighbors_of_%d=%lf\n",ap,prod_prob);
 			//printf("total_trans_attempt_%d=%d\n", ap, * totalTransAttempts_a);
 
-			if(* totalTransAttempts_a == 0){
+			if(!checkConflict(topoGraph, sta_index, ap, -82)){
 				expThroughput = 0;
+				//printf("STA %d is zero, because it couldn't associate\n", sta_index);
 			} else {
 				//expThroughput =  (packetSize * p_accumulated) / (* c_a + z_a);
 				//expThroughput =  (packetSize * p_accumulated) / (* alpha_t_a + (* beta_a/prod_prob));
@@ -2449,8 +2516,9 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				} else {
 					expThroughput =  (packetSize * p_accumulated) / (* alpha_t_a + (* beta_a/prod_prob) + (airtimeSum) * (* totalTransAttempts_a));
 				}*/
-
-				expThroughput =  (packetSize * p_accumulated) / (((ap_airtime) * (* totalTransAttempts_a)) + ((airtimeSum) * (* totalTransAttempts_a)))  ;
+				//printf("STA %d with AP %d prob: %lf\n", sta_index, ap, p_accumulated);
+				expThroughput =  (packetSize * p_accumulated) / (((ap_airtime) * (* totalTransAttempts_a)) + ((airtimeSum) * (* totalTransAttempts_a)));
+				//printf("STA %d with AP %d is %lf - stats: Prob Acc.: %lf Total Attempts for STA: %d\n", sta_index, ap, expThroughput, p_accumulated, (* totalTransAttempts_a));
 			}
 
 			free(totalTransAttempts_a);
@@ -2527,38 +2595,26 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				//double AIRTIME = 184;
 
 				//double sta_airtime = 144;
-				double sta_airtime = linksParams[sta_index][ap]->airtime * S_GRAPH_MULTIPLIER;
-				double MPDU_AIRTIME = sta_airtime - (DIFS + PHY + SIFS + BLOCK_ACK);
-
-				//Size of the A-MPDU in number of frames
-				double phi = 1;
-
-				//if (p_accumulated < 1){
-					phi = (AMPDU_MAX_SIZE/(packetSize/8) < PPDU_MAX_DURATION/ ((double) MPDU_AIRTIME) ? AMPDU_MAX_SIZE/(packetSize/8) : PPDU_MAX_DURATION/((double) MPDU_AIRTIME));
-				//}
+				double sta_airtime = getAirtime(linksParams[sta_index][ap]->airtime * S_GRAPH_MULTIPLIER, packetSize);
 
 				double airtimeSum = 0;
 				for (int neighbor = (long) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (long) listNext(graph->neighborhood[sta_index])) {
 					int neighborIndex = neighbor - 1;
 					int neighbor_ap = graph->associationVector[neighborIndex];
 
-					double neighbor_airtime = linksParams[neighborIndex][ap]->airtime * S_GRAPH_MULTIPLIER;
-					double neighbor_MPDU_AIRTIME = sta_airtime - (DIFS + PHY + SIFS + BLOCK_ACK);
-
-					double neighbor_phi = 1;
-				
-					//if (numberOfTransmissions > 1){
-					neighbor_phi = (AMPDU_MAX_SIZE/(packetSize/8) < PPDU_MAX_DURATION/neighbor_MPDU_AIRTIME ? AMPDU_MAX_SIZE/(packetSize/8) : PPDU_MAX_DURATION/neighbor_MPDU_AIRTIME);
-					//}
+					//WARNING: This packet size should be the one from the neighbor
+					double neighbor_airtime = getAirtime(linksParams[neighborIndex][neighbor_ap]->airtime * S_GRAPH_MULTIPLIER, packetSize);
 
 					if(checkConflict(topoGraph, neighborIndex, neighbor_ap, -82)){
-						airtimeSum += ((1/neighbor_phi) * ((double) DIFS) + (1/neighbor_phi) * ((double) PHY) + ((double) neighbor_MPDU_AIRTIME) +  (1/neighbor_phi) * ((double) SIFS) + (1/neighbor_phi) * ((double) BLOCK_ACK));
-					}
+						airtimeSum += neighbor_airtime;
+					}	
 				}
+
 				if(checkConflict(topoGraph, sta_index, ap, -82)){
-					expThroughput = (packetSize * p_accumulated) / ((((1/phi) * ((double) DIFS) + (1/phi) * ((double) PHY) + MPDU_AIRTIME + (1/phi) * ((double) SIFS) + (1/phi) * ((double) BLOCK_ACK)) + airtimeSum) * numberOfTransmissions);
+					expThroughput = (packetSize * p_accumulated) / ((sta_airtime + airtimeSum) * numberOfTransmissions);
 				} else {
 					expThroughput = 0;
+					//printf("STA %d is zero, because it couldn't associate\n", sta_index);
 				}
 			} else {
 				//Legacy (no-ampdu) uplink expression
@@ -2568,12 +2624,19 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 		//float expThroughput =  (packetSize * p_accumulated * prob_extra_tput) / (airtimeSum * numberOfTransmissions);
 		//printf("%d -> %d - ExpT: %f\n", staId, ap, expThroughput);
 		return expThroughput;
-	}
+	} //else {
+	//	printf("STA %d airtime is zero\n",sta_index);
+	//} 
 	return 0;
 }
 
-float sGraphGetSTABestCaseAccumulatedProbabilityGivenAP(t_graph * topoGraph, int packetSize, int sta_id, int ap_id, int channel, t_link_params *** linksParams){
-	double p = getLinkSuccessProbabilityWithInterference(topoGraph, NOISE, packetSize, sta_id, ap_id, ErpOfdmRate54Mbps);
+float sGraphGetSTABestCaseAccumulatedProbabilityGivenAP(t_graph * topoGraph, int packetSize, int sta_id, int ap_id, int channel, t_link_params *** linksParams, int downlink){
+	double p = 0;
+	if (downlink){
+		p = getLinkSuccessProbabilityWithInterference(topoGraph, NOISE, packetSize, ap_id, sta_id, ErpOfdmRate54Mbps);
+	} else {
+	    p = getLinkSuccessProbabilityWithInterference(topoGraph, NOISE, packetSize, sta_id, ap_id, ErpOfdmRate54Mbps);
+	}
 	if(p < 0 || p > 1){
 		printf("Error: probability out of range [0,1]");
 		exit(1);
@@ -2596,7 +2659,13 @@ float sGraphGetSTABestCaseExpectedThroughputGivenAP(t_graph * topoGraph, t_sgrap
 	int ap = ap_id;
 	//double noisePlusInterference = dbmToW(NOISE);
 	//double noisePlusInterferenceIndBm = wToDBm(noisePlusInterference);
-	double chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, NOISE, packetSize, sta_id, ap, ErpOfdmRate54Mbps);
+	double chunkSuccessRate = 0;
+	if(graph->downlink){
+		chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, NOISE, packetSize, ap, sta_id, ErpOfdmRate54Mbps);
+	} else {
+		chunkSuccessRate = getLinkSuccessProbabilityWithInterference(topoGraph, NOISE, packetSize, sta_id, ap, ErpOfdmRate54Mbps);
+	}
+	
 	double p = chunkSuccessRate;
 	//p = getNodeAvgProbability(topoGraph, graph, sta_index, linksParams);
 	//printf("UpperProb=%f\n",p);
@@ -2615,30 +2684,36 @@ float sGraphGetSTABestCaseExpectedThroughputGivenAP(t_graph * topoGraph, t_sgrap
 		}
 	}
 
-	/*t_list * neighbors = listNew();
-	for (int sta2 = 0; sta2 < graph->numberOfNodes; sta2++) {
-		if(sta2 != sta_index && channel == graph->channelVector[sta2] && graph->channelVector[sta2] >= 0){ //If channels are different, no need to check
-			int ap1 = ap;
-			int ap2 = graph->associationVector[sta2];
-			if(ap2 >= 0){
-				int sta2Id = (long) arrayGet(graph->staArray,sta2);
-				if(checkConflict(topoGraph, sta_id, ap1, sta2Id, ap2, graph->conflictThreshold)){
-					listAdd(neighbors, (void *) (long) (sta2 + 1)); //Adds STA Index + 1 to avoid conflicting with zero pointer.
+	float expThroughput = 0;
+
+	if(graph->downlink){
+		
+		double ap_airtime = getAirtime(linksParams[ap][0]->airtime * S_GRAPH_MULTIPLIER, packetSize);
+		int totalTransAttempts = numberOfTransmissions;
+		int neighborsNumber = listLength(graph->neighborhood[ap]);
+
+		for (int i=0; i < graph->numberOfNodes; i++){
+			if(!isAP(graph, i)){
+				if(i != sta_index && graph->associationVector[i] == ap && checkConflict(topoGraph, ap, i, -82)){
+					totalTransAttempts += 1; //In the best case scenario, only one transmission will be needed for other STAs associated to AP.
 				}
 			}
 		}
+		if(totalTransAttempts == 0){
+			expThroughput = 0;
+		} else {
+			// In best case, no neighbors, so don't have to consider airtime sum.
+			expThroughput =  (packetSize * p_accumulated) / (((ap_airtime) * (totalTransAttempts)))  ;
+		}
+	} else {
+		double sta_airtime = getAirtime(linksParams[sta_index][ap]->airtime * S_GRAPH_MULTIPLIER, packetSize);
+		double airtimeSum = 0;
+		if(checkConflict(topoGraph, sta_index, ap, -82)){
+			expThroughput = (packetSize * p_accumulated) / ((sta_airtime + airtimeSum) * numberOfTransmissions);
+		} else {
+			expThroughput = 0;
+		}
 	}
-	*/
-	
-	double airtimesSum = 0;
-	//for (int neighbor = (long) listBegin(neighbors); neighbor; neighbor = (long) listNext(neighbors)) {
-	//	int neighborIndex = neighbor - 1;
-	//	airtimesSum += linksParams[(long) arrayGet(graph->staArray,neighborIndex)][graph->associationVector[neighborIndex]]->airtime;
-	//}
-	airtimesSum = airtimesSum + linksParams[sta_id][ap]->airtime;
-	double airtimeSum = airtimesSum * S_GRAPH_MULTIPLIER;
-	float expThroughput =  (packetSize * p_accumulated) / (airtimeSum * numberOfTransmissions);
-	//printf("%d -> %d - ExpT: %f\n", staId, ap, expThroughput);
 	return expThroughput;
 }
 
@@ -2683,6 +2758,10 @@ void sGraphFree(t_sgraph * graph) {
 		free(graph->neighborhoodMatrix[i]);
 	}
 
+	for (int i = 0; i < graph->numberOfNodes; i++) {
+		free(graph->interferenceMatrix[i]);
+	}
+
 	free(graph->airtimeSum);
 	free(graph->associationVector);
 	free(graph->channelVector);
@@ -2692,6 +2771,10 @@ void sGraphFree(t_sgraph * graph) {
 	free(graph->nodeAvgSuccessProb);
 	free(graph->nodeTransProb);
 	free(graph->neighborhoodMatrix);
+	free(graph->staNumPerAP);
+
+	free(graph->nodeTransAttempts);
+	free(graph->interferenceMatrix);
 
 	free(graph->changed_neighborhood_nodes);
 }
