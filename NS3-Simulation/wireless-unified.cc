@@ -37,6 +37,7 @@
 #include "ns3/traffic-control-layer.h"
 #include "ns3/gnuplot.h"
 #include "ns3/propagation-loss-model.h"
+#include "ns3/ampdu-subframe-header.h"
 #include <chrono>
 
 using namespace ns3;
@@ -473,6 +474,15 @@ void MonitorSniffRx (Ptr<const Packet> packet,
 
 {
   Ptr<Packet> pCopy = packet->Copy();
+  //std::cout << "PACKET RECEIVED " << aMpdu.type << std::endl;
+
+  //pCopy->Print(std::cout); //Print packet
+
+  if (aMpdu.type != 0){
+    //std::cout << "\nREMOVING AMPDU HEADER" << std::endl;
+    AmpduSubframeHeader ampduHeader;
+    pCopy->RemoveHeader(ampduHeader);
+  }
 
   WifiMacHeader header;
   pCopy->RemoveHeader(header);
@@ -486,11 +496,14 @@ void MonitorSniffRx (Ptr<const Packet> packet,
   }
 
   if(header.IsAck()){ //If it is an ACK, return
+    //std::cout << "Is ack!" << std::endl;
     return;
   }
+
   LlcSnapHeader llcHeader;
   pCopy->RemoveHeader (llcHeader);
   if (llcHeader.GetType () != 0x0800) { //If not a IP packet, return
+    //std::cout << "\nNot IP!" << std::endl;
     return;
   }
 
@@ -738,6 +751,8 @@ void SaveNodePositionGraph(NodeContainer wifiNodes, std::list<Flow> flows, int r
   plotFile.close ();
 }
 
+std::map<std::string, double> signalMap;
+
 size_t GetPositionHash(){
   std::hash<std::string> hasher;
   std::stringstream string_to_hash;
@@ -751,6 +766,168 @@ size_t GetPositionHash(){
   std::cout << "Position Hash is:" << hash << std::endl;
   return hash;
 }
+
+bool isCacheValid(std::string filePath){
+  std::ifstream infile;
+  std::stringstream ss_file_name;
+  ss_file_name << filePath << ".signal_cache";
+  std::string file_path_txt = ss_file_name.str();
+  infile.open(file_path_txt);
+  std::string line;
+  if(!infile){
+    std::cout << "Could not open " << file_path_txt << std::endl;
+    return false;
+  }
+  std::getline(infile, line);
+  std::stringstream ss;
+  ss << GetPositionHash();
+  std::string curr_hash = ss.str();
+  if(line.compare(curr_hash) == 0){
+    std::cout << "Cache is valid " << curr_hash << " - " << line << std::endl;
+    infile.close();
+    return true;
+  }
+  std::cout << "Cache is NOT valid " << curr_hash << " - " << line << std::endl;
+  infile.close();
+  return false;
+}
+
+bool ReadSignalInfoCache(std::string filePath){
+  std::ifstream infile;
+  std::stringstream ss_file_name;
+  ss_file_name << filePath << ".signal_cache";
+  std::string file_path_txt = ss_file_name.str();
+  infile.open(file_path_txt);
+  std::string line;
+  if(!infile){
+    std::cout << "Could not open for reading " << file_path_txt << std::endl;
+    return false;
+  }
+  bool signalInfoAvailable = false;
+  std::getline(infile, line); //Skip first line that contains hash
+  while (std::getline(infile, line))
+  {
+    int n1, n2;
+    double rssi;
+    std::istringstream iss(line);
+    if(iss >> n1 >> n2 >> rssi){
+      std::stringstream ss1;
+      ss1 << n1 << "-" << n2;
+      std::string id1 = ss1.str();
+      std::stringstream ss2;
+      ss2 << n2 << "-" << n1;
+      std::string id2 = ss2.str();
+      signalMap.insert(std::make_pair(id1, rssi));
+      signalMap.insert(std::make_pair(id2, rssi));
+      signalInfoAvailable = true;
+    }
+  }
+  infile.close();
+  return signalInfoAvailable;
+}
+
+void GetAPSignalStatistics(){
+
+  for (std::map<std::string, LinkStats>::iterator it = linksStats.begin(); it != linksStats.end(); it++) {
+    
+    int n1 = MacToInt(it->second.source) - 1;
+    int n2 = MacToInt(it->second.destination) - 1;
+    double rssi = it->second.getSignal();
+
+    std::stringstream ss1;
+    ss1 << n1 << "-" << n2;
+    std::string id1 = ss1.str();
+
+    std::stringstream ss2;
+    ss2 << n2 << "-" << n1;
+    std::string id2 = ss2.str();
+
+    signalMap.insert(std::make_pair(id1, rssi));
+    signalMap.insert(std::make_pair(id2, rssi));
+
+  }
+}
+
+std::map<int, int> apNumServingUsers;
+
+void FillAssociationNSTA(){
+
+  for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
+    apNumServingUsers.insert(std::make_pair(ap_it->id, 0));
+  }
+
+  std::vector<int> sta_vector;
+  Ptr<UniformRandomVariable> randStaChooser = CreateObject<UniformRandomVariable> ();
+  for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
+    sta_vector.push_back(fit->staIndex);
+  }
+
+  while (sta_vector.size() != 0){
+    int chosen_index = randStaChooser->GetInteger(0, sta_vector.size() - 1);
+    int chosen_sta_id = sta_vector.at(chosen_index);
+    sta_vector.erase(sta_vector.begin() + chosen_index);
+    //std::cout << "Chosen Index: " << chosen_index << std::endl;
+
+    std::cout << "NSTA - [";
+    for (std::map<int, int>::iterator s_it = apNumServingUsers.begin(); s_it != apNumServingUsers.end(); s_it++) {
+      std::cout << s_it->first << ": " <<s_it->second << ", ";
+    }
+    std::cout << "]" << std::endl;
+
+    std::cout << "STA:" << chosen_sta_id << std::endl;
+    double best_signal = -100;
+    int best_ap = -1;
+    int minimumUsersNumber = 10000;
+    std::list<int> minimumUsersApList;
+
+    for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
+      std::stringstream ss1;
+      ss1 << chosen_sta_id << "-" << ap_it->id;
+      std::string id = ss1.str();
+      //std::cout << "ID:" << id << std::endl;
+      if (signalMap.count(id) == 1){
+        if (minimumUsersNumber > apNumServingUsers.at(ap_it->id)){
+          minimumUsersNumber = apNumServingUsers.at(ap_it->id);
+          //std::cout << "NEW MIN IS: " << minimumUsersNumber << std::endl;
+          minimumUsersApList.clear();
+          minimumUsersApList.push_back(ap_it->id);
+          //std::cout << "AP " << ap_it->id << " HAS THE MIN NUMBER OF STAS" << std::endl;
+        } else if (minimumUsersNumber == apNumServingUsers.at(ap_it->id)){
+          minimumUsersApList.push_back(ap_it->id);
+          //std::cout << "AP " << ap_it->id << " HAS THE MIN NUMBER OF STAS" << std::endl;
+        }
+      } 
+    }
+
+    std::cout << "AP Signals for STA " << chosen_sta_id << " - [";
+    for (std::list<int>::iterator mua_it = minimumUsersApList.begin(); mua_it != minimumUsersApList.end(); mua_it++) {
+        std::stringstream ss2;
+        ss2 << chosen_sta_id << "-" << *mua_it;
+        std::string id = ss2.str();
+        double signal = signalMap.at(id);
+        std::cout << *mua_it << ": " << signal << ", ";
+        if (signal > best_signal){
+          best_signal = signal;
+          best_ap = *mua_it;
+        }
+    }
+    std::cout << "]" << std::endl;
+
+    std::cout << "STA " << chosen_sta_id << " will choose " << best_ap << std::endl;
+
+    std::map<int, int>::iterator it = apNumServingUsers.find(best_ap);
+    it->second++;    // increment number of users being served by the chosen AP
+
+    for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
+      if(fit->staIndex == chosen_sta_id){
+        fit->apIndex = best_ap;
+      }
+    }
+  }
+
+
+}
+
 
 void WriteSignalInfoCache(std::string filePath){
   std::ofstream file;
@@ -1422,6 +1599,8 @@ void getQualityOfLinks2(int nodeNumber, double distance, WifiStandard standardMo
   PrintNodeList();
   Simulator::Run();
 
+  linksStats.clear();
+
   Ptr <LogDistancePropagationLossModel> pl_model = CreateObject<LogDistancePropagationLossModel> ();
   for (int i=0; i < nodeNumber; i++){
     Ptr<Node> n1 = wifiNodes.Get(i);
@@ -1440,6 +1619,14 @@ void getQualityOfLinks2(int nodeNumber, double distance, WifiStandard standardMo
       signal_map.insert(std::make_pair(id,signal));
       psr_map.insert(std::make_pair(id, psr));
       etx_map.insert(std::make_pair(id, etx));
+
+      //For compatibility purposes
+      std::stringstream idstream2;
+      idstream2 << getNodeMacAddress(n1) << "-" << getNodeMacAddress(n2);
+      std::string id2 = idstream2.str();
+      LinkStats stats (getNodeMacAddress(n1), getNodeMacAddress(n2));
+      stats.addSample(signal, -93.966, psr);
+      linksStats.insert(std::make_pair(id2,stats));
     }
   }
 
@@ -1730,6 +1917,7 @@ int main (int argc, char *argv[])
   bool downlink = false;
   bool enableRTSCTS = false;
   bool useN5GHzMode = true;
+  bool nstaMode = false;
   
   //bool saveGenerated = false;
   int apNum = 0;
@@ -1743,6 +1931,7 @@ int main (int argc, char *argv[])
   double distance = 50;
 
   int setRun = -1;
+  int staOrderSeed = -1;
   
   double simulationTime = 10;
   std::string filename;
@@ -1782,6 +1971,8 @@ int main (int argc, char *argv[])
   cmd.AddValue ("enable5GHz", "Enables 5Ghz mode (802.11n, 54Mbps, 20MHz)", enable5GHzMode);
   cmd.AddValue ("useN5GHzMode", "\"n\" enables 802.11n / \"ac\" enables 802.11ac", useN5GHzMode);
   cmd.AddValue ("disableMPDU", "Disables A-MPDU aggregation in 5Ghz mode", disableMPDU);
+  cmd.AddValue ("staOrderSeed", "Set STAs arrival order seed in NSTA mode", staOrderSeed);
+  cmd.AddValue ("nstaMode", "Set simulation mode as NSTA (STAs associate with APs with less stations.)", nstaMode);
 
   cmd.Parse (argc, argv);
 
@@ -1791,6 +1982,11 @@ int main (int argc, char *argv[])
 
   if(autoGenerate && (staNum == 0 || apNum == 0)){
     std::cout << "Please specify a number of STAs, APs, flow interval and packet size when using autoGenerate option." << std::endl;
+    exit(1);
+  }
+
+  if(flowsOnly && nstaMode){
+    std::cout << "Error: NSTA mode should not be used with flowsOnly option enabled." << std::endl;
     exit(1);
   }
 
@@ -1823,6 +2019,11 @@ int main (int argc, char *argv[])
     nodeNumber = staNum+apNum;
   } else {
     nodeNumber = ParseTopologyFile(filename);
+    if (nstaMode){
+      if(isCacheValid(filename) && ReadSignalInfoCache(filename)){
+        flowsOnly = true;
+      }
+    }
   }
 
   std::list<std::list<Flow>> allCombinations;
@@ -1853,6 +2054,10 @@ int main (int argc, char *argv[])
     if (cachefile != ""){
       WriteSignalInfoCache(cachefile);
     }
+
+    if(nstaMode){
+      GetAPSignalStatistics();
+    }
   }
 
   //SeedManager::SetRun (7);
@@ -1860,17 +2065,41 @@ int main (int argc, char *argv[])
   //GenerateAfterFile();
   if (etxOnly) return 0;
 
-  if (combine){
-    std::list<Flow> assoc_list;
-    allCombinations = buildCombinations(0, assoc_list);
-    for (std::list<std::list<Flow>>::iterator combination_it = allCombinations.begin(); combination_it != allCombinations.end(); combination_it++) {
-      std::cout << "Combination:" << std::endl;
-      for (std::list<Flow>::iterator link_it = combination_it->begin(); link_it != combination_it->end(); link_it++) {
-        std::cout << link_it->staIndex << " -> " << link_it->apIndex << " - " << link_it->interval << std::endl;
-      }
+  if (nstaMode){
+    if (staOrderSeed == -1){
+      auto s_time = std::chrono::high_resolution_clock::now();
+      int s = std::chrono::duration_cast<std::chrono::nanoseconds>(s_time.time_since_epoch()).count();
+      std::cout << "STA ARRIVAL ORDER SEED: " << s << " (Real - R+S: "<< setRun + s << ")"<< std::endl;
+      SeedManager::SetSeed(setRun + s);
+    } else {
+      std::hash<std::string> hasher;
+      std::stringstream string_to_hash;
+      string_to_hash << setRun << "" << staOrderSeed;
+      size_t hash = hasher(string_to_hash.str());
+      std::cout << "STA ARRIVAL ORDER SEED: " << staOrderSeed << " (Real - Hash: "<< hash << ")" << std::endl;
+      SeedManager::SetSeed(hash);
     }
-  } else {
+
+    auto start_time = std::chrono::high_resolution_clock::now();
+    FillAssociationNSTA();
+    auto end_time = std::chrono::high_resolution_clock::now();
+    auto time = end_time - start_time;
+
+    std::cout << "NSTA decisions took " << time/std::chrono::microseconds(1) << " us to run.\n";
     allCombinations.push_back(flows_list);
+  } else {
+    if (combine){
+      std::list<Flow> assoc_list;
+      allCombinations = buildCombinations(0, assoc_list);
+      for (std::list<std::list<Flow>>::iterator combination_it = allCombinations.begin(); combination_it != allCombinations.end(); combination_it++) {
+        std::cout << "Combination:" << std::endl;
+        for (std::list<Flow>::iterator link_it = combination_it->begin(); link_it != combination_it->end(); link_it++) {
+          std::cout << link_it->staIndex << " -> " << link_it->apIndex << " - " << link_it->interval << std::endl;
+        }
+      }
+    } else {
+      allCombinations.push_back(flows_list);
+    }
   }
 
   double bestAggThroughput = 0;
