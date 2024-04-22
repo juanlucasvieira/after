@@ -1401,7 +1401,8 @@ void GenerateStationArrivalSchedule(NodeContainer wifiNodes, Time start_time) {
     Simulator::Schedule(start_time + (interval_between_arrivals * counter), &WifiPhy::ResumeFromOff, wifiPhy); 
     counter += 1;
   }
-  Time disabling_time = (start_time + (interval_between_arrivals * counter) + Seconds(20));
+  //Time disabling_time = (start_time + (interval_between_arrivals * counter) + Seconds(20));
+  Time disabling_time = (start_time + (interval_between_arrivals * counter)) * 2;
   std::cout << "Scanning will be disabled at " << disabling_time.GetSeconds() << std::endl;
   Simulator::Schedule(disabling_time, &DisableScanningForAllSTAs);
 }
