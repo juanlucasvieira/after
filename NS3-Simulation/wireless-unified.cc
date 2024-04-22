@@ -1103,7 +1103,7 @@ void FillAssociationNSTA(){
       ss1 << chosen_sta_id << "-" << ap_it->id;
       std::string id = ss1.str();
       //std::cout << "ID:" << id << std::endl;
-      if (signalMap.count(id) == 1){
+      if (signalMap.count(id) == 1 && signalMap.at(id) > -82){ //Empirically, STAs cant associate if signal is below -82, so we set -82 as a threshold
         if (minimumUsersNumber > apNumServingUsers.at(ap_it->id)){
           minimumUsersNumber = apNumServingUsers.at(ap_it->id);
           //std::cout << "NEW MIN IS: " << minimumUsersNumber << std::endl;
@@ -1115,6 +1115,29 @@ void FillAssociationNSTA(){
           //std::cout << "AP " << ap_it->id << " HAS THE MIN NUMBER OF STAS" << std::endl;
         }
       } 
+    }
+
+    bool random_ap_placeholder = false;
+    if (minimumUsersApList.size() == 0){
+      random_ap_placeholder = true;
+      for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
+        std::stringstream ss1;
+        ss1 << chosen_sta_id << "-" << ap_it->id;
+        std::string id = ss1.str();
+        //std::cout << "ID:" << id << std::endl;
+        if (signalMap.count(id) == 1){ //Empirically, STAs cant associate if signal is below -82, so we set -82 as a threshold
+          if (minimumUsersNumber > apNumServingUsers.at(ap_it->id)){
+            minimumUsersNumber = apNumServingUsers.at(ap_it->id);
+            //std::cout << "NEW MIN IS: " << minimumUsersNumber << std::endl;
+            minimumUsersApList.clear();
+            minimumUsersApList.push_back(ap_it->id);
+            //std::cout << "AP " << ap_it->id << " HAS THE MIN NUMBER OF STAS" << std::endl;
+          } else if (minimumUsersNumber == apNumServingUsers.at(ap_it->id)){
+            minimumUsersApList.push_back(ap_it->id);
+            //std::cout << "AP " << ap_it->id << " HAS THE MIN NUMBER OF STAS" << std::endl;
+          }
+        } 
+      }
     }
 
     std::cout << "AP Signals for STA " << chosen_sta_id << " - [";
@@ -1131,10 +1154,14 @@ void FillAssociationNSTA(){
     }
     std::cout << "]" << std::endl;
 
-    std::cout << "STA " << chosen_sta_id << " will choose " << best_ap << std::endl;
+    if (random_ap_placeholder){
+      std::cout << "STA " << chosen_sta_id << " will choose a random placeholder, and it will not count towards the number of the AP's serving STAs." << best_ap << std::endl;
+    } else {
+      std::cout << "STA " << chosen_sta_id << " will choose " << best_ap << std::endl;
 
-    std::map<int, int>::iterator it = apNumServingUsers.find(best_ap);
-    it->second++;    // increment number of users being served by the chosen AP
+      std::map<int, int>::iterator it = apNumServingUsers.find(best_ap);
+      it->second++;    // increment number of users being served by the chosen AP
+    }
 
     for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
       if(fit->staIndex == chosen_sta_id){
