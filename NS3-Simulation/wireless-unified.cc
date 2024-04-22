@@ -412,18 +412,15 @@ void MeasureReceivedPacketsAndScheduleStop(){
   std::cout << "MPD second phase start. Measuring received packets so far" << std::endl;
   //for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
   for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++){
-    int flow_origin, flow_dest;
-    if (downlink){
-      flow_origin = fit->apIndex;
-      flow_dest = fit->staIndex;
-    } else {
-      flow_origin = fit->staIndex;
-      flow_dest = fit->apIndex;
-    }
-    if (flow_dest < 0){
+    if (fit->apIndex < 0){
       continue;
     }
-    //std::cout << "SRC: " << flow_origin << " -> " << "DST: " << flow_dest << std::endl;
+    int flow_dest;
+    if (downlink){
+      flow_dest = fit->staIndex;
+    } else {
+      flow_dest = fit->apIndex;
+    }
     Ptr<Node> serverNode = NodeList::GetNode(flow_dest);
     for (uint32_t i = 0; i < serverNode->GetNApplications(); i++) {
       Ptr<UdpServer> udpServer = DynamicCast<UdpServer> (serverNode->GetApplication(i));
