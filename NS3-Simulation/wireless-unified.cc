@@ -1404,8 +1404,9 @@ void GenerateStationArrivalSchedule(NodeContainer wifiNodes, Time start_time) {
     Simulator::Schedule(start_time + (interval_between_arrivals * counter), &WifiPhy::ResumeFromOff, wifiPhy); 
     counter += 1;
   }
-  std::cout << "Scanning will be disabled at " << (start_time + (interval_between_arrivals * counter) + Seconds(10)).GetSeconds() << std::endl;
-  Simulator::Schedule(start_time + (interval_between_arrivals * counter) + Seconds(5), &DisableScanningForAllSTAs);
+  Time disabling_time = (start_time + (interval_between_arrivals * counter) + Seconds(20));
+  std::cout << "Scanning will be disabled at " << disabling_time.GetSeconds() << std::endl;
+  Simulator::Schedule(disabling_time, &DisableScanningForAllSTAs);
 }
 
 void GenerateTopology(int staNum, int apNum, int distance, int packetSizeBytes, std::string flowInterval, std::string generatedTopoFilePath){

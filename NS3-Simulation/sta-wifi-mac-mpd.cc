@@ -46,8 +46,8 @@ StaWifiMacMPD::GetTypeId (void)
     .SetGroupName ("Wifi")
     .AddConstructor<StaWifiMacMPD> ()
     .AddAttribute ("ProbeRequestTimeout", "The duration to actively probe the channel.",
-                   TimeValue (Seconds (0.05)),
-                   //TimeValue (Seconds (0.1)),
+                   //TimeValue (Seconds (0.05)),
+                   TimeValue (Seconds (0.1)),
                    MakeTimeAccessor (&StaWifiMacMPD::m_probeRequestTimeout),
                    MakeTimeChecker ())
     .AddAttribute ("WaitBeaconTimeout", "The duration to dwell on a channel while passively scanning for beacon",
@@ -365,7 +365,10 @@ StaWifiMacMPD::ScanningSwitchChannel(void)
     return;
   }
   if ((m_phy->IsStateOff() || m_phy->IsStateCcaBusy() || m_phy->IsStateTx() || m_phy->IsStateRx())){ // Prohibited WifiPhy states
-    m_probeRequestEvent = Simulator::Schedule (m_probeRequestTimeout,
+    //m_probeRequestEvent = Simulator::Schedule (m_probeRequestTimeout,
+    //                                        &StaWifiMacMPD::ScanningSwitchChannel,
+    //                                        this);
+    m_probeRequestEvent = Simulator::Schedule(MilliSeconds (10),
                                             &StaWifiMacMPD::ScanningSwitchChannel,
                                             this);
   } else {
@@ -377,7 +380,7 @@ StaWifiMacMPD::ScanningSwitchChannel(void)
     if(m_scanChannelIndex == valid_channels_list.size() - 1)
       {
         Simulator::ScheduleNow(&StaWifiMacMPD::ScanningTimeout, this);
-        std::cout << GetAddress() << " Scanned all channels" << std::endl;
+        std::cout << Simulator::Now().GetSeconds() << " - " << GetAddress() << " Scanned all channels" << std::endl;
       }
     else
       {
@@ -930,7 +933,7 @@ StaWifiMacMPD::UpdateCandidateApList (ApInfoMPD newApInfo)
     m_candidateAps.push_back(newApInfo);
   }
 
-  //std::cout << Simulator::Now().GetMicroSeconds() << " " << GetAddress() << " - #" << newApInfo.m_received_probes << " Entry " << newApInfo.m_bssid << " Probe Delay: " << (Simulator::Now() - last_probe_sent_time).GetMicroSeconds() << " Now:" << Simulator::Now().GetMicroSeconds() << " - LastProbeSentTime: " << last_probe_sent_time.GetMicroSeconds() << " MPD:" << ap_mpd << " us ("<< newApInfo.m_probe_delay_sum.GetMicroSeconds() << "/" << newApInfo.m_received_probes << ")" << std::endl;
+  //std::cout << Simulator::Now().GetMicroSeconds() << " " << GetAddress() << " - #" << newApInfo.m_received_probes << " Entry " << newApInfo.m_bssid << " Probe Delay: " << (Simulator::Now() - last_probe_sent_time).GetMicroSeconds() << " Now:" << Simulator::Now().GetMicroSeconds() << " - LastProbeSentTime: " << last_probe_sent_time.GetMicroSeconds() << " MPD:" << ap_mpd << " us ("<< newApInfo.m_probe_delay_sum.GetMicroSeconds() << "/" << newApInfo.m_received_probes << ") CH: " << std::to_string(m_phy->GetChannelNumber()) << std::endl;
                   
 
   if (newApInfo.m_sent_probes < (int) m_numberOfProbes){
