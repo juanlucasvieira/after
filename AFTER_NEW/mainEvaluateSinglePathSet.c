@@ -1419,8 +1419,10 @@ int main(int argc, char ** argv) {
 
 	seed = time(0);
 
+	printf("Flags: ");
 	int token_index = 1;
 	while(token_index < argc){
+		printf("%s ", argv[token_index]);
 		if (token_index == argc - 1) {
 			topoFileName = argv[token_index];
 			topoFileSet = 1;
@@ -1534,6 +1536,7 @@ int main(int argc, char ** argv) {
 		}
 		token_index++;
 	}
+	printf("\n");
 
 	srand(seed); // Initialize with seed
 
@@ -1552,6 +1555,7 @@ int main(int argc, char ** argv) {
 	if(eliteSetSizeFactor > 0) printf("Elite Set Enabled. Size Factor=%.1f\n",eliteSetSizeFactor);
 	if(enableLocalSearch) printf("Local Search Enabled\n");
 	printf("Topology File Location: %s\n",topoFileName);
+	printf("Mode: %s\n", (downlink==1) ? "downlink" : "uplink");
 
 	//exit(0);
 
