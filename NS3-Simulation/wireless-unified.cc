@@ -515,7 +515,7 @@ void AssocCallback(std::string context, Mac48Address bssid){
       if(udpServer){
         UintegerValue portNum;
         udpServer->GetAttribute("Port", portNum);
-        if((int) portNum.Get() == flow_origin_node->GetId() + 1){
+        if((int) portNum.Get() == ((int) flow_origin_node->GetId()) + 1){
           std::cout << "Flow already set between SRC " << flow_origin_node->GetId() << " and DST " << flow_dest_node->GetId() << ". Skipping flow creation/start..."<< std::endl;
           return;
         }
