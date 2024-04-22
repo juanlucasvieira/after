@@ -25,12 +25,11 @@
 #include "ns3/simulator.h"
 #include "sta-wifi-mac-mpd.h"
 #include "wifi-phy.h"
-#include "mac-low.h"
 #include "mgt-headers.h"
 #include "snr-tag.h"
 #include "wifi-net-device.h"
-#include "ht-configuration.h"
-#include "he-configuration.h"
+#include "ns3/ht-configuration.h"
+#include "ns3/he-configuration.h"
 #include <chrono>
 
 namespace ns3 {
@@ -43,11 +42,12 @@ TypeId
 StaWifiMacMPD::GetTypeId (void)
 {
   static TypeId tid = TypeId ("ns3::StaWifiMacMPD")
-    .SetParent<InfrastructureWifiMac> ()
+    .SetParent<RegularWifiMac> ()
     .SetGroupName ("Wifi")
     .AddConstructor<StaWifiMacMPD> ()
     .AddAttribute ("ProbeRequestTimeout", "The duration to actively probe the channel.",
-                   TimeValue (Seconds (0.05)),
+                   //TimeValue (Seconds (0.05)),
+                   TimeValue (Seconds (0.1)),
                    MakeTimeAccessor (&StaWifiMacMPD::m_probeRequestTimeout),
                    MakeTimeChecker ())
     .AddAttribute ("WaitBeaconTimeout", "The duration to dwell on a channel while passively scanning for beacon",
@@ -64,11 +64,6 @@ StaWifiMacMPD::GetTypeId (void)
                    UintegerValue (10),
                    MakeUintegerAccessor (&StaWifiMacMPD::m_maxMissedBeacons),
                    MakeUintegerChecker<uint32_t> ())
-    .AddAttribute ("MaxScanningChannelNumber",
-                   "Specifies maximum number of channels that are examined when scanning for a BSS.",
-                   UintegerValue (11),
-                   MakeUintegerAccessor (&StaWifiMacMPD::m_maxChannelNumber),
-                   MakeUintegerChecker<uint16_t> ())
     .AddAttribute ("NumberOfProbesToSend",
                    "Number of probes to send in the MPD approach",
                    UintegerValue (5),
@@ -117,6 +112,13 @@ StaWifiMacMPD::DoInitialize (void)
 {
   NS_LOG_FUNCTION (this);
   m_disableScanning = false;
+  if (m_phy->GetPhyBand() == WifiPhyBand::WIFI_PHY_BAND_2_4GHZ){
+    valid_channels_list = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+    //valid_freq_list = {2412, 2417, 2422, 2427, 2432, 2437, 2442, 2447, 2452, 2457, 2462};
+  } else {
+    valid_channels_list = {36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 149, 153, 161, 165, 169};
+    //valid_freq_list = {};
+  }
   StartScanning ();
 }
 
@@ -159,18 +161,10 @@ StaWifiMacMPD::SetWifiPhy (const Ptr<WifiPhy> phy)
 }
 
 void
-StaWifiMacMPD::SetWifiRemoteStationManager (const Ptr<WifiRemoteStationManager> stationManager)
-{
-  NS_LOG_FUNCTION (this << stationManager);
-  RegularWifiMac::SetWifiRemoteStationManager (stationManager);
-  m_stationManager->SetPcfSupported (GetPcfSupported ());
-}
-
-void
 StaWifiMacMPD::SendProbeRequest (void)
 {
   NS_LOG_FUNCTION (this);
-  //std::cout << GetAddress() << " - Sending probe in channel " << (int) m_phy->GetChannelNumber() << std::endl;
+  //std::cout << Simulator::Now().GetMicroSeconds() << " " << GetAddress() << " - Sending probe in channel " << (int) m_phy->GetChannelNumber() << std::endl;
   WifiMacHeader hdr;
   hdr.SetType (WIFI_MAC_MGT_PROBE_REQUEST);
   hdr.SetAddr1 (Mac48Address::GetBroadcast ());
@@ -210,7 +204,7 @@ void
 StaWifiMacMPD::SendProbeRequestToAP (ApInfoMPD apInfo)
 {
   NS_LOG_FUNCTION (this);
-  //std::cout << GetAddress() << " - Sending "<< apInfo.m_sent_probes << "-th probe to AP " << apInfo.m_bssid << std::endl;
+  //std::cout << Simulator::Now().GetMicroSeconds() << " " << GetAddress() << " - Sending "<< apInfo.m_sent_probes << "-th probe to AP " << apInfo.m_bssid << std::endl;
   WifiMacHeader hdr;
   hdr.SetType (WIFI_MAC_MGT_PROBE_REQUEST);
   hdr.SetAddr1 (Mac48Address::GetBroadcast ());
@@ -320,14 +314,6 @@ StaWifiMacMPD::SendAssociationRequest (bool isReassoc)
 }
 
 void
-StaWifiMacMPD::SendCfPollResponse (void)
-{
-  NS_LOG_FUNCTION (this);
-  NS_ASSERT (GetPcfSupported ());
-  m_txop->SendCfFrame (WIFI_MAC_DATA_NULL, GetBssid ());
-}
-
-void
 StaWifiMacMPD::TryToEnsureAssociated (void)
 {
   NS_LOG_FUNCTION (this);
@@ -378,8 +364,11 @@ StaWifiMacMPD::ScanningSwitchChannel(void)
   if (m_disableScanning){
     return;
   }
-  if ((m_phy->IsStateOff() || m_phy->IsStateCcaBusy())){ // Prohibited WifiPhy states
-    m_probeRequestEvent = Simulator::Schedule (m_probeRequestTimeout,
+  if ((m_phy->IsStateOff() || m_phy->IsStateCcaBusy() || m_phy->IsStateTx() || m_phy->IsStateRx())){ // Prohibited WifiPhy states
+    //m_probeRequestEvent = Simulator::Schedule (m_probeRequestTimeout,
+    //                                        &StaWifiMacMPD::ScanningSwitchChannel,
+    //                                        this);
+    m_probeRequestEvent = Simulator::Schedule(MilliSeconds (10),
                                             &StaWifiMacMPD::ScanningSwitchChannel,
                                             this);
   } else {
@@ -388,18 +377,28 @@ StaWifiMacMPD::ScanningSwitchChannel(void)
         m_probeRequestEvent.Cancel ();
       }
 
-    m_scanChannelNumber++;
-    
-    if(m_scanChannelNumber > m_maxChannelNumber)
+    if(m_scanChannelIndex == valid_channels_list.size() - 1)
       {
         Simulator::ScheduleNow(&StaWifiMacMPD::ScanningTimeout, this);
-        //std::cout << "Scanned all channels" << std::endl;
+        std::cout << Simulator::Now().GetSeconds() << " - " << GetAddress() << " Scanned all channels" << std::endl;
       }
     else
       {
-          NS_LOG_DEBUG ("switch to channel number:" << m_scanChannelNumber);
-          //std::cout << Simulator::Now().GetSeconds() << " - " <<  GetAddress() << " switching to CH " << m_scanChannelNumber << std::endl;
-          m_phy->SetChannelNumber (m_scanChannelNumber);
+          m_scanChannelIndex++;
+          auto ch_it = valid_channels_list.begin();
+          std::advance(ch_it, m_scanChannelIndex);
+          int channelNumber = *ch_it;
+          //auto freq_it = valid_freq_list.begin();
+          //std::advance(freq_it, m_scanChannelIndex);
+          //int freq_number = *freq_it;
+          NS_LOG_DEBUG ("switch to channel number:" << channelNumber);
+          //std::cout << Simulator::Now().GetSeconds() << " - " <<  GetAddress() << " switching to CH " << channelNumber << std::endl;
+          //m_phy->SetChannelNumber (valid_channels_list.front());
+          //m_phy->SetChannelNumber (channelNumber);
+          //m_phy->SetOperatingChannel(channelNumber, 0, 20);
+          //m_phy->SetOperatingChannel(valid_channels_list.front(), valid_freq_list.front(), 20);
+          //m_phy->SetOperatingChannel(1, 0, 20);
+          m_phy->SetOperatingChannel(channelNumber, 0, 20);
           SendProbeRequest ();
           m_probeRequestEvent = Simulator::Schedule (m_probeRequestTimeout,
                                                     &StaWifiMacMPD::ScanningSwitchChannel,
@@ -430,25 +429,17 @@ StaWifiMacMPD::StartScanning (void)
     {
       SetState (WAIT_PROBE_RESP);
 
-      //m_phy->SetChannelNumber (1);
-      m_scanChannelNumber = 0;
-      //ScanningSwitchChannel();
+      m_scanChannelIndex = -1;
 
       m_probeRequestEvent = Simulator::ScheduleNow (&StaWifiMacMPD::ScanningSwitchChannel,
                                           this);
 
+      //Original
       //SendProbeRequest ();
-
       //m_probeRequestEvent = Simulator::Schedule (m_probeRequestTimeout,
-      //                                           &StaWifiMacMPD::ScanningSwitchChannel,
-      //                                           this);
-      //for (uint8_t i = 1; i < m_numberOfProbes; i++) {
-      //    Simulator::Schedule (Seconds(1) * i, &StaWifiMacMPD::SendProbeRequest, this);
-      //}
+      //                                      &StaWifiMacMPD::ScanningTimeout,
+      //                                      this);
 
-      //m_probeRequestEvent = Simulator::Schedule (Seconds(1) * (m_numberOfProbes + 2),
-      //                                           &StaWifiMacMPD::ScanningTimeout,
-      //                                           this);
     }
   else
     {
@@ -459,6 +450,41 @@ StaWifiMacMPD::StartScanning (void)
     }
 }
 
+//Original
+/*void
+StaWifiMacMPD::ScanningTimeout (void)
+{
+  NS_LOG_FUNCTION (this);
+  if (!m_candidateAps.empty ())
+    {
+      ApInfoMPD bestAp = m_candidateAps.front();
+      m_candidateAps.erase(m_candidateAps.begin ());
+      NS_LOG_DEBUG ("Attempting to associate with BSSID " << bestAp.m_bssid);
+      Time beaconInterval;
+      if (bestAp.m_activeProbing)
+        {
+          UpdateApInfoFromProbeResp (bestAp.m_probeResp, bestAp.m_apAddr, bestAp.m_bssid);
+          beaconInterval = MicroSeconds (bestAp.m_probeResp.GetBeaconIntervalUs ());
+        }
+      else
+        {
+          UpdateApInfoFromBeacon (bestAp.m_beacon, bestAp.m_apAddr, bestAp.m_bssid);
+          beaconInterval = MicroSeconds (bestAp.m_beacon.GetBeaconIntervalUs ());
+        }
+
+      Time delay = beaconInterval * m_maxMissedBeacons;
+      RestartBeaconWatchdog (delay);
+      SetState (WAIT_ASSOC_RESP);
+      SendAssociationRequest (false);
+    }
+  else
+    {
+      NS_LOG_DEBUG ("Exhausted list of candidate AP; restart scanning");
+      StartScanning ();
+    }
+}*/
+
+// ####### MPD Version:
 void
 StaWifiMacMPD::ScanningTimeout (void)
 {
@@ -481,7 +507,8 @@ StaWifiMacMPD::ScanningTimeout (void)
       m_candidateAps.erase(m_candidateAps.begin ());
       NS_LOG_DEBUG ("Attempting to associate with BSSID " << bestAp.m_bssid);
       //std::cout << "Attempting to associate with BSSID " << bestAp.m_bssid << std::endl;
-      m_phy->SetChannelNumber (bestAp.m_channel_number);
+      //m_phy->SetChannelNumber (bestAp.m_channel_number);
+      m_phy->SetOperatingChannel(bestAp.m_channel_number, 0, 20);
       Time beaconInterval;
       if (bestAp.m_activeProbing)
         {
@@ -532,8 +559,16 @@ StaWifiMacMPD::MissedBeacons (void)
       return;
     }
   NS_LOG_DEBUG ("beacon missed");
-  SetState (UNASSOCIATED);
-  TryToEnsureAssociated ();
+  // We need to switch to the UNASSOCIATED state. However, if we are receiving
+  // a frame, wait until the RX is completed (otherwise, crashes may occur if
+  // we are receiving a MU frame because its reception requires the STA-ID)
+  Time delay = Seconds (0);
+  if (m_phy->IsStateRx ())
+    {
+      delay = m_phy->GetDelayUntilIdle ();
+    }
+  Simulator::Schedule (delay, &StaWifiMacMPD::SetState, this, UNASSOCIATED);
+  Simulator::Schedule (delay, &StaWifiMacMPD::TryToEnsureAssociated, this);
 }
 
 void
@@ -619,7 +654,7 @@ StaWifiMacMPD::Enqueue (Ptr<Packet> packet, Mac48Address to)
     }
 
   hdr.SetAddr1 (GetBssid ());
-  hdr.SetAddr2 (m_low->GetAddress ());
+  hdr.SetAddr2 (GetAddress ());
   hdr.SetAddr3 (to);
   hdr.SetDsNotFrom ();
   hdr.SetDsTo ();
@@ -654,10 +689,6 @@ StaWifiMacMPD::Receive (Ptr<WifiMacQueueItem> mpdu)
       NS_LOG_LOGIC ("packet is not for us");
       NotifyRxDrop (packet);
       return;
-    }
-  else if ((hdr->GetAddr1 () == GetAddress ()) && (hdr->GetAddr2 () == GetBssid ()) && hdr->IsCfPoll ())
-    {
-      SendCfPollResponse ();
     }
   if (hdr->IsData ())
     {
@@ -721,31 +752,18 @@ StaWifiMacMPD::Receive (Ptr<WifiMacQueueItem> mpdu)
           NS_LOG_LOGIC ("Beacon is for our SSID");
           goodBeacon = true;
         }
-      CfParameterSet cfParameterSet = beacon.GetCfParameterSet ();
-      if (cfParameterSet.GetCFPCount () == 0)
-        {
-          //see section 9.3.2.2 802.11-1999
-          if (GetPcfSupported ())
-            {
-              m_low->DoNavStartNow (MicroSeconds (cfParameterSet.GetCFPMaxDurationUs ()));
-            }
-          else
-            {
-              m_low->DoNavStartNow (MicroSeconds (cfParameterSet.GetCFPDurRemainingUs ()));
-            }
-        }
       SupportedRates rates = beacon.GetSupportedRates ();
       bool bssMembershipSelectorMatch = false;
-      for (uint8_t i = 0; i < m_phy->GetNBssMembershipSelectors (); i++)
+      auto selectorList = m_phy->GetBssMembershipSelectorList ();
+      for (const auto & selector : selectorList)
         {
-          uint8_t selector = m_phy->GetBssMembershipSelector (i);
           if (rates.IsBssMembershipSelectorRate (selector))
             {
               NS_LOG_LOGIC ("Beacon is matched to our BSS membership selector");
               bssMembershipSelectorMatch = true;
             }
         }
-      if (m_phy->GetNBssMembershipSelectors () > 0 && bssMembershipSelectorMatch == false)
+      if (selectorList.size () > 0 && bssMembershipSelectorMatch == false)
         {
           NS_LOG_LOGIC ("No match for BSS membership selector");
           goodBeacon = false;
@@ -783,7 +801,6 @@ StaWifiMacMPD::Receive (Ptr<WifiMacQueueItem> mpdu)
       if (m_state == WAIT_PROBE_RESP)
         {
           NS_LOG_DEBUG ("Probe response received while scanning from " << hdr->GetAddr2 ());
-          //std::cout << "Probe response received while scanning from " << hdr->GetAddr2 () << std::endl;
           MgtProbeResponseHeader probeResp;
           Ptr<Packet> copy = packet->Copy ();
           copy->RemoveHeader (probeResp);
@@ -800,7 +817,6 @@ StaWifiMacMPD::Receive (Ptr<WifiMacQueueItem> mpdu)
           NS_ASSERT (removed);
           Time probe_response_arrival = Simulator::Now ();
           Time probe_delay = probe_response_arrival - m_lastProbeSentTime;
-          //std::cout << GetAddress() << " - ProbResp rcv from BSSID " << hdr->GetAddr3 () << " - Delay:" << probe_delay.GetMicroSeconds() << " us" << std::endl;
           ApInfoMPD apInfo;
           apInfo.m_apAddr = hdr->GetAddr2 ();
           apInfo.m_bssid = hdr->GetAddr3 ();
@@ -813,7 +829,10 @@ StaWifiMacMPD::Receive (Ptr<WifiMacQueueItem> mpdu)
           apInfo.m_lastProbeSentTime = m_lastProbeSentTime;
           apInfo.m_probe_delay_sum = probe_delay;
           //apInfo.m_probe_delay_sum_in_us = probe_delay.GetMicroSeconds();
-          apInfo.m_channel_number = m_scanChannelNumber;
+          auto ch_it = valid_channels_list.begin();
+          std::advance(ch_it, m_scanChannelIndex);
+          int channelNumber = *ch_it;
+          apInfo.m_channel_number = channelNumber;
           UpdateCandidateApList (apInfo);
         }
       return;
@@ -875,39 +894,47 @@ StaWifiMacMPD::UpdateCandidateApList (ApInfoMPD newApInfo)
   NS_LOG_FUNCTION (this << newApInfo.m_bssid << newApInfo.m_apAddr << newApInfo.m_snr << newApInfo.m_activeProbing << newApInfo.m_beacon << newApInfo.m_probeResp);
   // Get ApInfo entry and remove it from in vector
   auto start_time = std::chrono::high_resolution_clock::now();
-
+  Time last_probe_sent_time = newApInfo.m_lastProbeSentTime;
   for (std::vector<ApInfoMPD>::iterator i = m_candidateAps.begin(); i != m_candidateAps.end(); ++i)
     {
       if (newApInfo.m_bssid == (*i).m_bssid)
         {
           newApInfo.m_received_probes += (*i).m_received_probes;
+          last_probe_sent_time = (*i).m_lastProbeSentTime;
           newApInfo.m_probe_delay_sum = Simulator::Now() - (*i).m_lastProbeSentTime;
           newApInfo.m_probe_delay_sum += (*i).m_probe_delay_sum;
           newApInfo.m_sent_probes += (*i).m_sent_probes;
           newApInfo.m_lastProbeSentTime = Simulator::Now();
-          //std::cout << newApInfo.m_bssid << " " << Simulator::Now() << " LastProbeSentTime: " << (*i).m_lastProbeSentTime << std::endl;
           m_candidateAps.erase(i);
           break;
         }
     }
   double ap_mpd = newApInfo.m_probe_delay_sum.GetMicroSeconds() / newApInfo.m_received_probes;
 
-  //std::cout << Simulator::Now().GetSeconds() << " - " << GetAddress() << " received ProbResp from " << newApInfo.m_bssid << " MPD:" << ap_mpd << " us ("<< newApInfo.m_probe_delay_sum.GetMicroSeconds() << "/" << newApInfo.m_received_probes << ") at CH " << newApInfo.m_channel_number << std::endl;
   
   // Insert before the entry with higher MPD
+  bool added = false;
   for (std::vector<ApInfoMPD>::iterator i = m_candidateAps.begin(); i != m_candidateAps.end(); ++i)
     {
       double entry_mpd = (*i).m_probe_delay_sum.GetMicroSeconds() / (*i).m_received_probes;
+      
 
       if (ap_mpd < entry_mpd)
         {
+          newApInfo.m_lastProbeSentTime = Simulator::Now();
           m_candidateAps.insert (i, newApInfo);
+          added = true;
           break;
         }
     }
-  // If new ApInfo is the highest, insert at back
-  m_candidateAps.push_back(newApInfo);
+  if (!added){
+    // If new ApInfo is the highest, insert at back
+    newApInfo.m_lastProbeSentTime = Simulator::Now();
+    m_candidateAps.push_back(newApInfo);
+  }
 
+  //std::cout << Simulator::Now().GetMicroSeconds() << " " << GetAddress() << " - #" << newApInfo.m_received_probes << " Entry " << newApInfo.m_bssid << " Probe Delay: " << (Simulator::Now() - last_probe_sent_time).GetMicroSeconds() << " Now:" << Simulator::Now().GetMicroSeconds() << " - LastProbeSentTime: " << last_probe_sent_time.GetMicroSeconds() << " MPD:" << ap_mpd << " us ("<< newApInfo.m_probe_delay_sum.GetMicroSeconds() << "/" << newApInfo.m_received_probes << ") CH: " << std::to_string(m_phy->GetChannelNumber()) << std::endl;
+                  
 
   if (newApInfo.m_sent_probes < (int) m_numberOfProbes){
     SendProbeRequestToAP(newApInfo);
@@ -925,9 +952,8 @@ StaWifiMacMPD::UpdateApInfoFromBeacon (MgtBeaconHeader beacon, Mac48Address apAd
   SetBssid (bssid);
   CapabilityInformation capabilities = beacon.GetCapabilities ();
   SupportedRates rates = beacon.GetSupportedRates ();
-  for (uint8_t i = 0; i < m_phy->GetNModes (); i++)
+  for (const auto & mode : m_phy->GetModeList ())
     {
-      WifiMode mode = m_phy->GetMode (i);
       if (rates.IsSupportedRate (mode.GetDataRate (m_phy->GetChannelWidth ())))
         {
           m_stationManager->AddSupportedMode (apAddr, mode);
@@ -982,15 +1008,6 @@ StaWifiMacMPD::UpdateApInfoFromBeacon (MgtBeaconHeader beacon, Mac48Address apAd
       else
         {
           m_stationManager->AddStationHtCapabilities (apAddr, htCapabilities);
-          HtOperation htOperation = beacon.GetHtOperation ();
-          if (htOperation.GetNonGfHtStasPresent ())
-            {
-              m_stationManager->SetUseGreenfieldProtection (true);
-            }
-          else
-            {
-              m_stationManager->SetUseGreenfieldProtection (false);
-            }
         }
     }
   if (GetVhtSupported ())
@@ -1001,10 +1018,9 @@ StaWifiMacMPD::UpdateApInfoFromBeacon (MgtBeaconHeader beacon, Mac48Address apAd
         {
           m_stationManager->AddStationVhtCapabilities (apAddr, vhtCapabilities);
           VhtOperation vhtOperation = beacon.GetVhtOperation ();
-          for (uint8_t i = 0; i < m_phy->GetNMcs (); i++)
+          for (const auto & mcs : m_phy->GetMcsList (WIFI_MOD_CLASS_VHT))
             {
-              WifiMode mcs = m_phy->GetMcs (i);
-              if (mcs.GetModulationClass () == WIFI_MOD_CLASS_VHT && vhtCapabilities.IsSupportedRxMcs (mcs.GetMcsValue ()))
+              if (vhtCapabilities.IsSupportedRxMcs (mcs.GetMcsValue ()))
                 {
                   m_stationManager->AddSupportedMcs (apAddr, mcs);
                 }
@@ -1023,14 +1039,26 @@ StaWifiMacMPD::UpdateApInfoFromBeacon (MgtBeaconHeader beacon, Mac48Address apAd
         {
           m_stationManager->AddStationHeCapabilities (apAddr, heCapabilities);
           HeOperation heOperation = beacon.GetHeOperation ();
-          for (uint8_t i = 0; i < m_phy->GetNMcs (); i++)
+          for (const auto & mcs : m_phy->GetMcsList (WIFI_MOD_CLASS_HE))
             {
-              WifiMode mcs = m_phy->GetMcs (i);
-              if (mcs.GetModulationClass () == WIFI_MOD_CLASS_HE && heCapabilities.IsSupportedRxMcs (mcs.GetMcsValue ()))
+              if (heCapabilities.IsSupportedRxMcs (mcs.GetMcsValue ()))
                 {
                   m_stationManager->AddSupportedMcs (apAddr, mcs);
                 }
             }
+        }
+
+      MuEdcaParameterSet muEdcaParameters = beacon.GetMuEdcaParameterSet ();
+      if (muEdcaParameters.IsPresent ())
+        {
+          SetMuEdcaParameters (AC_BE, muEdcaParameters.GetMuCwMin (AC_BE), muEdcaParameters.GetMuCwMax (AC_BE),
+                               muEdcaParameters.GetMuAifsn (AC_BE), muEdcaParameters.GetMuEdcaTimer (AC_BE));
+          SetMuEdcaParameters (AC_BK, muEdcaParameters.GetMuCwMin (AC_BK), muEdcaParameters.GetMuCwMax (AC_BK),
+                               muEdcaParameters.GetMuAifsn (AC_BK), muEdcaParameters.GetMuEdcaTimer (AC_BK));
+          SetMuEdcaParameters (AC_VI, muEdcaParameters.GetMuCwMin (AC_VI), muEdcaParameters.GetMuCwMax (AC_VI),
+                               muEdcaParameters.GetMuAifsn (AC_VI), muEdcaParameters.GetMuEdcaTimer (AC_VI));
+          SetMuEdcaParameters (AC_VO, muEdcaParameters.GetMuCwMin (AC_VO), muEdcaParameters.GetMuCwMax (AC_VO),
+                               muEdcaParameters.GetMuAifsn (AC_VO), muEdcaParameters.GetMuEdcaTimer (AC_VO));
         }
     }
   m_stationManager->SetShortPreambleEnabled (isShortPreambleEnabled);
@@ -1043,18 +1071,16 @@ StaWifiMacMPD::UpdateApInfoFromProbeResp (MgtProbeResponseHeader probeResp, Mac4
   NS_LOG_FUNCTION (this << probeResp << apAddr << bssid);
   CapabilityInformation capabilities = probeResp.GetCapabilities ();
   SupportedRates rates = probeResp.GetSupportedRates ();
-  for (uint8_t i = 0; i < m_phy->GetNBssMembershipSelectors (); i++)
+  for (const auto & selector : m_phy->GetBssMembershipSelectorList ())
     {
-      uint8_t selector = m_phy->GetBssMembershipSelector (i);
       if (!rates.IsBssMembershipSelectorRate (selector))
         {
           NS_LOG_DEBUG ("Supported rates do not fit with the BSS membership selector");
           return;
         }
     }
-  for (uint8_t i = 0; i < m_phy->GetNModes (); i++)
+  for (const auto & mode : m_phy->GetModeList ())
     {
-      WifiMode mode = m_phy->GetMode (i);
       if (rates.IsSupportedRate (mode.GetDataRate (m_phy->GetChannelWidth ())))
         {
           m_stationManager->AddSupportedMode (apAddr, mode);
@@ -1069,10 +1095,9 @@ StaWifiMacMPD::UpdateApInfoFromProbeResp (MgtProbeResponseHeader probeResp, Mac4
   if (GetErpSupported ())
     {
       bool isErpAllowed = false;
-      for (uint8_t i = 0; i < m_phy->GetNModes (); i++)
+      for (const auto & mode : m_phy->GetModeList (WIFI_MOD_CLASS_ERP_OFDM))
         {
-          WifiMode mode = m_phy->GetMode (i);
-          if (mode.GetModulationClass () == WIFI_MOD_CLASS_ERP_OFDM && rates.IsSupportedRate (mode.GetDataRate (m_phy->GetChannelWidth ())))
+          if (rates.IsSupportedRate (mode.GetDataRate (m_phy->GetChannelWidth ())))
             {
               isErpAllowed = true;
               break;
@@ -1116,10 +1141,9 @@ StaWifiMacMPD::UpdateApInfoFromAssocResp (MgtAssocResponseHeader assocResp, Mac4
   if (GetErpSupported ())
     {
       bool isErpAllowed = false;
-      for (uint8_t i = 0; i < m_phy->GetNModes (); i++)
+        for (const auto & mode : m_phy->GetModeList (WIFI_MOD_CLASS_ERP_OFDM))
         {
-          WifiMode mode = m_phy->GetMode (i);
-          if (mode.GetModulationClass () == WIFI_MOD_CLASS_ERP_OFDM && rates.IsSupportedRate (mode.GetDataRate (m_phy->GetChannelWidth ())))
+          if (rates.IsSupportedRate (mode.GetDataRate (m_phy->GetChannelWidth ())))
             {
               isErpAllowed = true;
               break;
@@ -1175,15 +1199,6 @@ StaWifiMacMPD::UpdateApInfoFromAssocResp (MgtAssocResponseHeader assocResp, Mac4
       else
         {
           m_stationManager->AddStationHtCapabilities (apAddr, htCapabilities);
-          HtOperation htOperation = assocResp.GetHtOperation ();
-          if (htOperation.GetNonGfHtStasPresent ())
-            {
-              m_stationManager->SetUseGreenfieldProtection (true);
-            }
-          else
-            {
-              m_stationManager->SetUseGreenfieldProtection (false);
-            }
         }
     }
   if (GetVhtSupported ())
@@ -1205,10 +1220,22 @@ StaWifiMacMPD::UpdateApInfoFromAssocResp (MgtAssocResponseHeader assocResp, Mac4
           HeOperation heOperation = assocResp.GetHeOperation ();
           GetHeConfiguration ()->SetAttribute ("BssColor", UintegerValue (heOperation.GetBssColor ()));
         }
+
+      MuEdcaParameterSet muEdcaParameters = assocResp.GetMuEdcaParameterSet ();
+      if (muEdcaParameters.IsPresent ())
+        {
+          SetMuEdcaParameters (AC_BE, muEdcaParameters.GetMuCwMin (AC_BE), muEdcaParameters.GetMuCwMax (AC_BE),
+                               muEdcaParameters.GetMuAifsn (AC_BE), muEdcaParameters.GetMuEdcaTimer (AC_BE));
+          SetMuEdcaParameters (AC_BK, muEdcaParameters.GetMuCwMin (AC_BK), muEdcaParameters.GetMuCwMax (AC_BK),
+                               muEdcaParameters.GetMuAifsn (AC_BK), muEdcaParameters.GetMuEdcaTimer (AC_BK));
+          SetMuEdcaParameters (AC_VI, muEdcaParameters.GetMuCwMin (AC_VI), muEdcaParameters.GetMuCwMax (AC_VI),
+                               muEdcaParameters.GetMuAifsn (AC_VI), muEdcaParameters.GetMuEdcaTimer (AC_VI));
+          SetMuEdcaParameters (AC_VO, muEdcaParameters.GetMuCwMin (AC_VO), muEdcaParameters.GetMuCwMax (AC_VO),
+                               muEdcaParameters.GetMuAifsn (AC_VO), muEdcaParameters.GetMuEdcaTimer (AC_VO));
+        }
     }
-  for (uint8_t i = 0; i < m_phy->GetNModes (); i++)
+  for (const auto & mode : m_phy->GetModeList ())
     {
-      WifiMode mode = m_phy->GetMode (i);
       if (rates.IsSupportedRate (mode.GetDataRate (m_phy->GetChannelWidth ())))
         {
           m_stationManager->AddSupportedMode (apAddr, mode);
@@ -1221,10 +1248,9 @@ StaWifiMacMPD::UpdateApInfoFromAssocResp (MgtAssocResponseHeader assocResp, Mac4
   if (GetHtSupported ())
     {
       HtCapabilities htCapabilities = assocResp.GetHtCapabilities ();
-      for (uint8_t i = 0; i < m_phy->GetNMcs (); i++)
+      for (const auto & mcs : m_phy->GetMcsList (WIFI_MOD_CLASS_HT))
         {
-          WifiMode mcs = m_phy->GetMcs (i);
-          if (mcs.GetModulationClass () == WIFI_MOD_CLASS_HT && htCapabilities.IsSupportedMcs (mcs.GetMcsValue ()))
+          if (htCapabilities.IsSupportedMcs (mcs.GetMcsValue ()))
             {
               m_stationManager->AddSupportedMcs (apAddr, mcs);
               //here should add a control to add basic MCS when it is implemented
@@ -1234,10 +1260,9 @@ StaWifiMacMPD::UpdateApInfoFromAssocResp (MgtAssocResponseHeader assocResp, Mac4
   if (GetVhtSupported ())
     {
       VhtCapabilities vhtcapabilities = assocResp.GetVhtCapabilities ();
-      for (uint8_t i = 0; i < m_phy->GetNMcs (); i++)
+      for (const auto & mcs : m_phy->GetMcsList (WIFI_MOD_CLASS_VHT))
         {
-          WifiMode mcs = m_phy->GetMcs (i);
-          if (mcs.GetModulationClass () == WIFI_MOD_CLASS_VHT && vhtcapabilities.IsSupportedRxMcs (mcs.GetMcsValue ()))
+          if (vhtcapabilities.IsSupportedRxMcs (mcs.GetMcsValue ()))
             {
               m_stationManager->AddSupportedMcs (apAddr, mcs);
               //here should add a control to add basic MCS when it is implemented
@@ -1252,10 +1277,9 @@ StaWifiMacMPD::UpdateApInfoFromAssocResp (MgtAssocResponseHeader assocResp, Mac4
   if (GetHeSupported ())
     {
       HeCapabilities heCapabilities = assocResp.GetHeCapabilities ();
-      for (uint8_t i = 0; i < m_phy->GetNMcs (); i++)
+      for (const auto & mcs : m_phy->GetMcsList (WIFI_MOD_CLASS_HE))
         {
-          WifiMode mcs = m_phy->GetMcs (i);
-          if (mcs.GetModulationClass () == WIFI_MOD_CLASS_HE && heCapabilities.IsSupportedRxMcs (mcs.GetMcsValue ()))
+          if (heCapabilities.IsSupportedRxMcs (mcs.GetMcsValue ()))
             {
               m_stationManager->AddSupportedMcs (apAddr, mcs);
               //here should add a control to add basic MCS when it is implemented
@@ -1268,18 +1292,17 @@ SupportedRates
 StaWifiMacMPD::GetSupportedRates (void) const
 {
   SupportedRates rates;
-  for (uint8_t i = 0; i < m_phy->GetNModes (); i++)
+  for (const auto & mode : m_phy->GetModeList ())
     {
-      WifiMode mode = m_phy->GetMode (i);
       uint64_t modeDataRate = mode.GetDataRate (m_phy->GetChannelWidth ());
       NS_LOG_DEBUG ("Adding supported rate of " << modeDataRate);
       rates.AddSupportedRate (modeDataRate);
     }
   if (GetHtSupported ())
     {
-      for (uint8_t i = 0; i < m_phy->GetNBssMembershipSelectors (); i++)
+      for (const auto & selector : m_phy->GetBssMembershipSelectorList ())
         {
-          rates.AddBssMembershipSelectorRate (m_phy->GetBssMembershipSelector (i));
+          rates.AddBssMembershipSelectorRate (selector);
         }
     }
   return rates;
@@ -1291,10 +1314,6 @@ StaWifiMacMPD::GetCapabilities (void) const
   CapabilityInformation capabilities;
   capabilities.SetShortPreamble (m_phy->GetShortPhyPreambleSupported () || GetErpSupported ());
   capabilities.SetShortSlotTime (GetShortSlotTimeSupported () && GetErpSupported ());
-  if (GetPcfSupported ())
-    {
-      capabilities.SetCfPollable ();
-    }
   return capabilities;
 }
 
@@ -1317,11 +1336,21 @@ StaWifiMacMPD::SetState (MacState value)
 void
 StaWifiMacMPD::SetEdcaParameters (AcIndex ac, uint32_t cwMin, uint32_t cwMax, uint8_t aifsn, Time txopLimit)
 {
-  Ptr<QosTxop> edca = m_edca.find (ac)->second;
+  Ptr<QosTxop> edca = GetQosTxop (ac);
   edca->SetMinCw (cwMin);
   edca->SetMaxCw (cwMax);
   edca->SetAifsn (aifsn);
   edca->SetTxopLimit (txopLimit);
+}
+
+void
+StaWifiMacMPD::SetMuEdcaParameters (AcIndex ac, uint16_t cwMin, uint16_t cwMax, uint8_t aifsn, Time muEdcaTimer)
+{
+  Ptr<QosTxop> edca = GetQosTxop (ac);
+  edca->SetMuCwMin (cwMin);
+  edca->SetMuCwMax (cwMax);
+  edca->SetMuAifsn (aifsn);
+  edca->SetMuEdcaTimer (muEdcaTimer);
 }
 
 void

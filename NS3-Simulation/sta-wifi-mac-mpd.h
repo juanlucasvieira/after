@@ -23,7 +23,7 @@
 #ifndef STA_WIFI_MAC_MPD_H
 #define STA_WIFI_MAC_MPD_H
 
-#include "infrastructure-wifi-mac.h"
+#include "regular-wifi-mac.h"
 #include "mgt-headers.h"
 
 class TwoLevelAggregationTest;
@@ -109,7 +109,7 @@ struct ApInfoMPD
  * 7. The transition from Associated to Unassociated occurs if the number
  *    of missed beacons exceeds the threshold.
  */
-class StaWifiMacMPD : public InfrastructureWifiMac
+class StaWifiMacMPD : public RegularWifiMac
 {
 public:
   /// Allow test cases to access private members
@@ -128,13 +128,6 @@ public:
   virtual ~StaWifiMacMPD ();
 
   /**
-   * Set up WifiRemoteStationManager associated with this StaWifiMacMPD.
-   *
-   * \param stationManager the station manager attached to this MAC.
-   */
-  void SetWifiRemoteStationManager (const Ptr<WifiRemoteStationManager> stationManager);
-
-  /**
    * \param packet the packet to send.
    * \param to the address to which the packet should be sent.
    *
@@ -142,12 +135,12 @@ public:
    * dequeued as soon as the channel access function determines that
    * access is granted to this MAC.
    */
-  void Enqueue (Ptr<Packet> packet, Mac48Address to);
+  void Enqueue (Ptr<Packet> packet, Mac48Address to) override;
 
   /**
    * \param phy the physical layer attached to this MAC.
    */
-  void SetWifiPhy (const Ptr<WifiPhy> phy);
+  void SetWifiPhy (const Ptr<WifiPhy> phy) override;
 
   /**
    * Return whether we are associated with an AP.
@@ -200,7 +193,7 @@ private:
    *
    * \param mpdu the received MPDU
    */
-  void Receive (Ptr<WifiMacQueueItem> mpdu);
+  void Receive (Ptr<WifiMacQueueItem> mpdu) override;
   /**
    * Update associated AP's information from beacon. If STA is not associated,
    * this information will used for the association process.
@@ -250,10 +243,6 @@ private:
 
   void SendProbeRequestToAP (ApInfoMPD apInfo);
   void SendAssociationRequest (bool isReassoc);
-  /**
-   * Forward a CF-Poll response packet to the CFP queue.
-   */
-  void SendCfPollResponse (void);
   /**
    * Try to ensure that we are associated with an AP by taking an appropriate action
    * depending on the current association status.
@@ -316,6 +305,16 @@ private:
   void ScanningSwitchChannel(void);
   void SetEdcaParameters (AcIndex ac, uint32_t cwMin, uint32_t cwMax, uint8_t aifsn, Time txopLimit);
   /**
+   * Set the MU EDCA parameters.
+   *
+   * \param ac the Access Category
+   * \param cwMin the minimum contention window size
+   * \param cwMax the maximum contention window size
+   * \param aifsn the number of slots that make up an AIFS
+   * \param muEdcaTimer the MU EDCA timer
+   */
+  void SetMuEdcaParameters (AcIndex ac, uint16_t cwMin, uint16_t cwMax, uint8_t aifsn, Time muEdcaTimer);
+  /**
    * Return the Capability information of the current STA.
    *
    * \return the Capability information that we support
@@ -327,7 +326,7 @@ private:
    */
   void PhyCapabilitiesChanged (void);
 
-  void DoInitialize (void);
+  void DoInitialize (void) override;
 
   MacState m_state;            ///< MAC state
   uint16_t m_aid;              ///< Association AID
@@ -341,12 +340,13 @@ private:
   Time m_beaconWatchdogEnd;    ///< beacon watchdog end
   uint32_t m_maxMissedBeacons; ///< maximum missed beacons
   uint32_t m_numberOfProbes;   ///< Number of probes to send in the MPD
-  uint32_t m_scanChannelNumber;
-  uint16_t m_maxChannelNumber;
+  uint32_t m_scanChannelIndex;
   bool m_activeProbing;        ///< active probing
   bool m_disableScanning; ///< Disable reassociations / scanning
   Time m_lastProbeSentTime;    ///< lastProbeSent time
   double total_mpd_decisions_time_us;
+  std::list<int> valid_channels_list;
+  //std::list<int> valid_freq_list;
   std::vector<ApInfoMPD> m_candidateAps; ///< list of candidate APs to associate to
   // Note: std::multiset<ApInfo> might be a candidate container to implement
   // this sorted list, but we are using a std::vector because we want to sort
