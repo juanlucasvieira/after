@@ -368,9 +368,13 @@ StaWifiMacMPD::ScanningSwitchChannel(void)
     //m_probeRequestEvent = Simulator::Schedule (m_probeRequestTimeout,
     //                                        &StaWifiMacMPD::ScanningSwitchChannel,
     //                                        this);
-    m_probeRequestEvent = Simulator::Schedule(MilliSeconds (10),
-                                            &StaWifiMacMPD::ScanningSwitchChannel,
-                                            this);
+    //m_probeRequestEvent = Simulator::Schedule(MilliSeconds (10), &StaWifiMacMPD::ScanningSwitchChannel, this);
+    if(m_phy->IsStateCcaBusy() || m_phy->IsStateTx() || m_phy->IsStateRx()){
+      //std::cout << "Delay until idle:" << m_phy->GetDelayUntilIdle() << std::endl;
+      m_probeRequestEvent = Simulator::Schedule(m_phy->GetDelayUntilIdle(), &StaWifiMacMPD::ScanningSwitchChannel, this);
+    } else {
+      m_probeRequestEvent = Simulator::Schedule(MilliSeconds (10), &StaWifiMacMPD::ScanningSwitchChannel, this);
+    }
   } else {
     if (m_probeRequestEvent.IsRunning ())
       {
