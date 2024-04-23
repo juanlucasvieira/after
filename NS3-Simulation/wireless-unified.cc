@@ -668,7 +668,7 @@ void MonitorSniffRx (Ptr<const Packet> packet,
 
   if(header.IsRetry()){ //Stop if a retransmissions is received!
     std::cout << "Retransmission!" << std::endl;
-    exit(0);
+    //exit(0);
     return;
   }
 
@@ -1844,15 +1844,32 @@ void getQualityOfLinks2(int nodeNumber, double distance, WifiStandard standardMo
   ApplicationContainer serverApps;
   serverApps.Start (Seconds (0.0));
 
+  int closest_sta_id = -1;
+  int closest_ap_id = -1;
+  double closest_distance = (Vector(distance,distance,distance) - Vector3D(0,0,0)).GetLength();
+  for (std::list<Station>::iterator sta_it = stas_list.begin(); sta_it != stas_list.end(); sta_it++) {
+    Vector sta_pos = node_position_map.at(sta_it->id);
+    for (std::list<AccessPnt>::iterator ap_it = aps_list.begin(); ap_it != aps_list.end(); ap_it++) {
+      Vector ap_pos = node_position_map.at(ap_it->id);
+      double sta_ap_distance = (sta_pos - ap_pos).GetLength();
+      if(closest_distance > sta_ap_distance){
+        closest_distance = sta_ap_distance;
+        closest_sta_id = sta_it->id;
+        closest_ap_id = ap_it->id;
+      }
+    }
+  }
+
+
   std::map<std::string, ApplicationContainer> servers;
-  UdpClientHelper client (nodesInterfaces.GetAddress(1), udpPort-1);
+  UdpClientHelper client (nodesInterfaces.GetAddress(closest_ap_id), udpPort-1);
 
   client.SetAttribute ("MaxPackets", UintegerValue (maxPacketsEtx));
   client.SetAttribute ("Interval", TimeValue (Time (interval))); //packets/s
   client.SetAttribute ("PacketSize", UintegerValue (qPacketSize)); //bytes
 
   end = start + trafficTime;
-  ApplicationContainer clientApps = client.Install (wifiNodes.Get(0));
+  ApplicationContainer clientApps = client.Install (wifiNodes.Get(closest_sta_id));
   clientApps.Start (Seconds (start));
   clientApps.Stop (Seconds (end));
 
@@ -1860,7 +1877,7 @@ void getQualityOfLinks2(int nodeNumber, double distance, WifiStandard standardMo
   Simulator::Schedule(Seconds(end), &DisableSniffing, 1);
 
   float rate = ((qPacketSize * 8) / std::stod(interval)) / 1000000.0;
-  std::cout << "Setting flow " << nodesInterfaces.GetAddress(0) << "->" << nodesInterfaces.GetAddress(1) << " - UDP Rate:" << rate << " Mbps " 
+  std::cout << "Setting flow " << nodesInterfaces.GetAddress(closest_sta_id) << "->" << nodesInterfaces.GetAddress(closest_ap_id) << " - UDP Rate:" << rate << " Mbps " 
   << "Start: " << start << " End: " << end << " Max Packets:" << maxPacketsEtx << std::endl;
   start = end;
 
