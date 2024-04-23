@@ -2441,7 +2441,7 @@ int main (int argc, char *argv[])
   //GenerateAfterFile();
   if (etxOnly) return 0;
 
-  if (nstaMode){
+  if (nstaMode || mpdMode){
     if (staOrderSeed == -1){
       auto s_time = std::chrono::high_resolution_clock::now();
       int s = std::chrono::duration_cast<std::chrono::nanoseconds>(s_time.time_since_epoch()).count();
@@ -2455,7 +2455,9 @@ int main (int argc, char *argv[])
       std::cout << "STA ARRIVAL ORDER SEED: " << staOrderSeed << " (Real - Hash: "<< hash << ")" << std::endl;
       SeedManager::SetSeed(hash);
     }
+  }
 
+  if (nstaMode){
     auto start_time = std::chrono::high_resolution_clock::now();
     FillAssociationNSTA();
     auto end_time = std::chrono::high_resolution_clock::now();
