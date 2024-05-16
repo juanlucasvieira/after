@@ -12,7 +12,7 @@
 
 #include <stdint.h>
 
-#define USE_AMPDU_BASED_MODEL 1
+//#define USE_AMPDU_BASED_MODEL 1
 #define SIFS 16
 #define DIFS 34
 #define PHY 36
@@ -43,6 +43,7 @@ typedef struct {
 
 	int numberOfNodes;
 	int downlink;
+	int aggregation;
 	t_list ** neighborhood;
 	int * associationVector;
 	int * channelVector;
@@ -66,7 +67,7 @@ typedef struct {
 	double airtime;
 } t_link_params;
 
-t_sgraph * sGraphNew(t_array * staArray, t_array * apArray, int downlink);
+t_sgraph * sGraphNew(t_array * staArray, t_array * apArray, int downlink, int aggregation);
 void sGraphAddLink(t_sgraph * graph, int src, int dst);
 void sGraphRemoveLink(t_sgraph * graph, int src, int dst);
 t_list * sGraphGetNeighbors(t_sgraph * graph, int nodeIndex);
