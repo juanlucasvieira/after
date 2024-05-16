@@ -4,7 +4,7 @@
 #include "simulationh2.h"
 #include "errormodel.h"
 
-t_sgraph * sGraphNew(t_array * staArray, t_array * apArray, int downlink) {
+t_sgraph * sGraphNew(t_array * staArray, t_array * apArray, int downlink, int aggregation) {
 
 	t_sgraph * graph;
 	int i;
@@ -15,6 +15,7 @@ t_sgraph * sGraphNew(t_array * staArray, t_array * apArray, int downlink) {
 	graph->staArray = staArray;
 	graph->apArray = apArray;
 	graph->downlink = downlink;
+	graph->aggregation = aggregation;
 
 	graph->conflictThreshold = -82; //DEFAULT CONFLICT THRESHOLD
 	//graph->conflictThreshold = -100;
@@ -2355,8 +2356,8 @@ void getAPStatsGivenAttempts(t_graph * topoGraph, t_sgraph * graph, int ap, t_li
 	}
 }
 
-double getAirtime(double airtime_in_us, int packetSize){
-	if(USE_AMPDU_BASED_MODEL){
+double getAirtime(double airtime_in_us, int packetSize, int aggregation){
+	if(aggregation == 1){
 		double MPDU_AIRTIME = airtime_in_us - (DIFS + PHY + SIFS + BLOCK_ACK);
 		//Size of the A-MPDU in number of frames
 		double phi = (AMPDU_MAX_SIZE/(packetSize/8) < PPDU_MAX_DURATION/ ((double) MPDU_AIRTIME) ? AMPDU_MAX_SIZE/(packetSize/8) : PPDU_MAX_DURATION/((double) MPDU_AIRTIME));
@@ -2434,7 +2435,7 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 		*/
 		if(graph->downlink){
 			int ap = graph->associationVector[sta_index];
-			double ap_airtime = getAirtime(linksParams[ap][0]->airtime * S_GRAPH_MULTIPLIER, packetSize);
+			double ap_airtime = getAirtime(linksParams[ap][0]->airtime * S_GRAPH_MULTIPLIER, packetSize, graph->aggregation);
 
 			int * totalTransAttempts_a;
 			double * alpha_t_a, * beta_a, * c_a;
@@ -2477,7 +2478,7 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				//c_n_sum += * c_n;
 				if (* totalTransAttempts_n > 0){
 					
-					airtimeSum += getAirtime((linksParams[neighborIndex][0]->airtime) * S_GRAPH_MULTIPLIER, packetSize);
+					airtimeSum += getAirtime((linksParams[neighborIndex][0]->airtime) * S_GRAPH_MULTIPLIER, packetSize, graph->aggregation);
 
 					if (* beta_n == 0){
 						prod_prob *= 0;
@@ -2565,7 +2566,7 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				//printf("totalCycleTimeInUs=%lf",totalCycleTimeInUs);
 			}*/
 		} else {
-			if(USE_AMPDU_BASED_MODEL){
+			if(graph->aggregation){
 				int ap = graph->associationVector[sta_index];
 				
 				/*double airtimeSum = (linksParams[sta_index][ap]->airtime) * S_GRAPH_MULTIPLIER;
@@ -2595,7 +2596,7 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				//double AIRTIME = 184;
 
 				//double sta_airtime = 144;
-				double sta_airtime = getAirtime(linksParams[sta_index][ap]->airtime * S_GRAPH_MULTIPLIER, packetSize);
+				double sta_airtime = getAirtime(linksParams[sta_index][ap]->airtime * S_GRAPH_MULTIPLIER, packetSize, graph->aggregation);
 
 				double airtimeSum = 0;
 				for (int neighbor = (long) listBegin(graph->neighborhood[sta_index]); neighbor; neighbor = (long) listNext(graph->neighborhood[sta_index])) {
@@ -2603,7 +2604,7 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 					int neighbor_ap = graph->associationVector[neighborIndex];
 
 					//WARNING: This packet size should be the one from the neighbor
-					double neighbor_airtime = getAirtime(linksParams[neighborIndex][neighbor_ap]->airtime * S_GRAPH_MULTIPLIER, packetSize);
+					double neighbor_airtime = getAirtime(linksParams[neighborIndex][neighbor_ap]->airtime * S_GRAPH_MULTIPLIER, packetSize, graph->aggregation);
 
 					if(checkConflict(topoGraph, neighborIndex, neighbor_ap, -82)){
 						airtimeSum += neighbor_airtime;
@@ -2688,7 +2689,7 @@ float sGraphGetSTABestCaseExpectedThroughputGivenAP(t_graph * topoGraph, t_sgrap
 
 	if(graph->downlink){
 		
-		double ap_airtime = getAirtime(linksParams[ap][0]->airtime * S_GRAPH_MULTIPLIER, packetSize);
+		double ap_airtime = getAirtime(linksParams[ap][0]->airtime * S_GRAPH_MULTIPLIER, packetSize, graph->aggregation);
 		int totalTransAttempts = numberOfTransmissions;
 		int neighborsNumber = listLength(graph->neighborhood[ap]);
 
@@ -2706,7 +2707,7 @@ float sGraphGetSTABestCaseExpectedThroughputGivenAP(t_graph * topoGraph, t_sgrap
 			expThroughput =  (packetSize * p_accumulated) / (((ap_airtime) * (totalTransAttempts)))  ;
 		}
 	} else {
-		double sta_airtime = getAirtime(linksParams[sta_index][ap]->airtime * S_GRAPH_MULTIPLIER, packetSize);
+		double sta_airtime = getAirtime(linksParams[sta_index][ap]->airtime * S_GRAPH_MULTIPLIER, packetSize, graph->aggregation);
 		double airtimeSum = 0;
 		if(checkConflict(topoGraph, sta_index, ap, -82)){
 			expThroughput = (packetSize * p_accumulated) / ((sta_airtime + airtimeSum) * numberOfTransmissions);
