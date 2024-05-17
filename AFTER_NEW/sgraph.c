@@ -2566,7 +2566,7 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 				//printf("totalCycleTimeInUs=%lf",totalCycleTimeInUs);
 			}*/
 		} else {
-			if(graph->aggregation){
+			//if(graph->aggregation){
 				int ap = graph->associationVector[sta_index];
 				
 				/*double airtimeSum = (linksParams[sta_index][ap]->airtime) * S_GRAPH_MULTIPLIER;
@@ -2617,10 +2617,10 @@ float sGraphGetSTAExpectedThroughputBasedOnInterference(t_graph * topoGraph, t_s
 					expThroughput = 0;
 					//printf("STA %d is zero, because it couldn't associate\n", sta_index);
 				}
-			} else {
+			/*} else {
 				//Legacy (no-ampdu) uplink expression
 				expThroughput =  (packetSize * p_accumulated) / (airtimeSum * numberOfTransmissions);
-			}
+			}*/
 		}
 		//float expThroughput =  (packetSize * p_accumulated * prob_extra_tput) / (airtimeSum * numberOfTransmissions);
 		//printf("%d -> %d - ExpT: %f\n", staId, ap, expThroughput);
