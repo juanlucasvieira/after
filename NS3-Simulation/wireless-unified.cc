@@ -1873,8 +1873,8 @@ void getQualityOfLinks2(int nodeNumber, double distance, WifiStandard standardMo
   clientApps.Start (Seconds (start));
   clientApps.Stop (Seconds (end));
 
-  Simulator::Schedule(Seconds(start), &EnableSniffing, 1);
-  Simulator::Schedule(Seconds(end), &DisableSniffing, 1);
+  Simulator::Schedule(Seconds(start), &EnableSniffing, closest_ap_id);
+  Simulator::Schedule(Seconds(end), &DisableSniffing, closest_ap_id);
 
   float rate = ((qPacketSize * 8) / std::stod(interval)) / 1000000.0;
   std::cout << "Setting flow " << nodesInterfaces.GetAddress(closest_sta_id) << "->" << nodesInterfaces.GetAddress(closest_ap_id) << " - UDP Rate:" << rate << " Mbps " 
@@ -1886,6 +1886,10 @@ void getQualityOfLinks2(int nodeNumber, double distance, WifiStandard standardMo
   
   ShowProgress progress (Seconds (10), std::cerr);
   Simulator::Stop (Seconds (end));
+
+  if (tracing == true){
+    phy_helper.EnablePcapAll ("wifi-quality", true);
+  }
 
   PrintNodeList();
   Simulator::Run();
