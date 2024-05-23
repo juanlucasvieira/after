@@ -1,7 +1,7 @@
 RUN=1
 N=5
 alpha=0.2
-esf=0.2
+esf=0
 STA=10
 topologyGeneration=false
 localExec=false
@@ -165,7 +165,7 @@ fi
 if [ "$skipHeuristics" = false ] ; then
     cd $SCRIPT_PATH
     echo "Evaluating best solution using GRH algorithms..."
-    ${SIM_PATH}/evaluateSinglePathSetH2 -n ${N} -a ${alpha} ${downlink} -s ${RUN} -ls -cbas -ea -v -p ${RESULTS_DIR}/best_solution_r${RUN}. $AFTERTOPO > ${RESULTS_DIR}/sim_results_r${RUN}.txt
+    ${SIM_PATH}/evaluateSinglePathSetH2 -n ${N} -a ${alpha} ${downlink} -s ${RUN} -ls -esf ${esf} -cbas -ea -v -p ${RESULTS_DIR}/best_solution_r${RUN}. $AFTERTOPO > ${RESULTS_DIR}/sim_results_r${RUN}.txt
 
     matchtext=Flows
     upper_part=$(sed -e "/$matchtext/,\$d" $NS3TOPO)
