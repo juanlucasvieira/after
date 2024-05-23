@@ -2178,7 +2178,9 @@ std::list<double> simulateTopology(int nodeNumber, double distance, WifiStandard
   //Config::Set ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Phy/CcaEdThreshold", DoubleValue(-80));
   ShowProgress progress (Seconds (60), std::cout);
   //ShowProgress progress (Seconds (0.0001), std::cout);
-  Simulator::Stop (Seconds (delay_to_start_flow_in_s + simulationTime * 10));
+  if (!mpdMode){
+    Simulator::Stop (Seconds (delay_to_start_flow_in_s + simulationTime * 10));
+  }
 
   if (tracing == true){
     infra_phy.EnablePcapAll ("wifi", true);
