@@ -43,3 +43,16 @@ AFTER_NEW/executions
 topologies_old/
 
 baseline_no_baseline_comparison/
+AFTER_NEW/executions-grh-exp-hybrid-0.2-all/*
+AFTER_NEW/executions-grh-exp-hybrid-0.2-v1/*
+AFTER_NEW/executions-grh-exp-hybrid-0.5-v1/*
+AFTER_NEW/executions-grh-exp-hybrid-0.2-v2/*
+AFTER_NEW/executions-grh-exp-hybrid-0.5-all/*
+AFTER_NEW/executions*
+estimators_comparison/*
+estimators_comparison*
+heuristic_results*
+results_estimators_comparison*
+exp_t_comparison/*
+topologies*
+*.log
