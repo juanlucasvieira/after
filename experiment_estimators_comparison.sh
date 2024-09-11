@@ -2,7 +2,7 @@ RUN=1
 STA=10
 downlink=""
 noampdu_txt="false"
-noampdu=""
+noampdu="-na"
 downlink_txt="false"
 enable5GHz=false
 enable5GHz_txt="false"
@@ -54,6 +54,7 @@ case $key in
     shift
     ;;
     --5GHz)
+    noampdu=""
     enable5GHz=true
     enable5GHz_txt="true"
     shift # past argument

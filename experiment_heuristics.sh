@@ -16,6 +16,7 @@ skipNSTA=false
 skipHeuristics=false
 skipSRS=false
 skipMPD=false
+noampdu="-na"
 
 function printUsage()
 {
@@ -68,6 +69,7 @@ case $key in
     --5GHz)
     enable5GHz=true
     enable5GHz_txt="true"
+    noampdu=""
     shift # past argument
     ;;
     -l|--local)
@@ -165,7 +167,7 @@ fi
 if [ "$skipHeuristics" = false ] ; then
     cd $SCRIPT_PATH
     echo "Evaluating best solution using GRH algorithms..."
-    ${SIM_PATH}/evaluateSinglePathSetH2 -n ${N} -a ${alpha} ${downlink} -s ${RUN} -ls -esf ${esf} -cbas -ea -v -p ${RESULTS_DIR}/best_solution_r${RUN}. $AFTERTOPO > ${RESULTS_DIR}/sim_results_r${RUN}.txt
+    ${SIM_PATH}/evaluateSinglePathSetH2 -n ${N} -a ${alpha} ${downlink} ${noampdu} -s ${RUN} -ls -esf ${esf} -cbas -ea -v -p ${RESULTS_DIR}/best_solution_r${RUN}. $AFTERTOPO > ${RESULTS_DIR}/sim_results_r${RUN}.txt
 
     matchtext=Flows
     upper_part=$(sed -e "/$matchtext/,\$d" $NS3TOPO)
