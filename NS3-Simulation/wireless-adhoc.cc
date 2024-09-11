@@ -27,8 +27,18 @@
 #include "ns3/wifi-mac-header.h"
 #include "ns3/wifi-net-device.h"
 #include "ns3/wifi-phy.h"
+#include "ns3/regular-wifi-mac.h"
 
 using namespace ns3;
+
+class AccessP {
+  public:
+    int id, channel;
+  AccessP (int id, int channel){
+      id = id;
+      channel = channel;
+  }
+};
 
 class Flow {
   public:
@@ -82,7 +92,9 @@ std::string dataTxMode = "HtMcs7";
 
 std::map<std::string, LinkStats> linksStats;
 
-std::list<Flow> flows;
+std::list<int> sta_list;
+std::list<AccessP> aps_list;
+std::list<Flow> flows_list;
 
 void MonitorSniffRx (Ptr<const Packet> packet,
                      uint16_t channelFreqMhz,
@@ -107,6 +119,9 @@ void MonitorSniffRx (Ptr<const Packet> packet,
   if (llcHeader.GetType () != 0x0800) { //If not a IP packet, return
     return;
   }
+
+  std::cout << "PREAMBLE: " << txVector.GetPreambleType () << " | TX MODE:" << WifiPhy::GetPhyHeaderMode(txVector) << " | PHY+Header Duration:" << WifiPhy::CalculatePhyPreambleAndHeaderDuration(txVector) << " | PHY Preamble Duration:" << WifiPhy::GetPhyPreambleDuration(txVector) << " | PHY HEADER Duration:" << WifiPhy::GetPhyHeaderDuration(txVector) << std::endl;
+  //WifiPhy::CalculateTxDuration(packet->GetSize, txVector,
 
   //pCopy->Print(std::cout); //Print packet
   //std::cout << std::endl;
@@ -148,7 +163,7 @@ void DisableSniffing (int nodeId)
   Config::DisconnectWithoutContext (stream.str(), MakeCallback (&MonitorSniffRx));
 }
 
-void ReadFile (std::string filename){
+void ParseTopologyFile (std::string filename){
   std::cout << filename << std::endl;
   std::ifstream infile;
   infile.open( filename );
@@ -156,18 +171,58 @@ void ReadFile (std::string filename){
     std::cerr << "Error: file could not be opened" << std::endl;
     exit(1);
   }
-  int origin, dest;
-  uint32_t pckt_size;
-  std::__cxx11::string interval;
-  while (infile >> origin >> dest >> pckt_size >> interval)
+
+  int parser_state = 0;
+  std::string line;
+  while (std::getline(infile, line))
   {
-    if (origin == dest){
-      std::cerr << "Error: Origin and Destination are the same node" << std::endl;
-      exit(1);
+    //std::cout << line << std::endl;
+    if (line == "stations") parser_state = 1;
+    else if (line == "aps") parser_state = 2;
+    else if (line == "flows") parser_state = 3;
+    else {
+      std::istringstream iss(line);
+      switch (parser_state){
+        case 1: // STA
+          int sta_id;
+          if ((iss >> sta_id )) { 
+                sta_list.push_front(sta_id);
+                std::cout << "STA - ID: " << sta_id << std::endl;
+          } else {
+            std::cerr << "Expected STA information! <sta_id> - Line: " << line << std::endl;
+            exit(-1);
+          }
+          break;
+        case 2: // AP
+          int ap_id, ap_channel;
+          if ((iss >> ap_id >> ap_channel)) { 
+                AccessP ap (ap_id, ap_channel);
+                aps_list.push_front(ap);
+                std::cout << "AP - ID: " << ap_id << " Channel: " << ap_channel << std::endl;
+          } else {
+            std::cerr << "Expected AP information! <ap_id> <ap_channel> - Line: " << line << std::endl;
+            exit(-1);
+          }
+          break;
+        case 3: //Flows
+          int origin, dest;
+          uint32_t pckt_size;
+          std::__cxx11::string interval;
+          if ((iss >> origin >> dest >> pckt_size >> interval)) { 
+                if (origin == dest){
+                  std::cerr << "Error: Origin and Destination are the same node" << std::endl;
+                  exit(1);
+                }
+                Flow f (origin, dest, pckt_size, interval);
+                flows_list.push_front(f);
+                std::cout << "Flow - Origin Node:" << origin << " Destination Node:" << dest << " Pct Size:" << pckt_size << " Interval:" << interval << std::endl;
+          } else {
+            std::cerr << "Expected flow configuration! <src> <dst> <packet_size> <packet_interval> - Line: " << line << std::endl;
+            exit(-1);
+          }
+          break;
+      }
     }
-    Flow f (origin, dest, pckt_size, interval);
-    flows.push_front(f);
-    std::cout << "Flow - Origin Node:" << origin << " Destination Node:" << dest << " Pct Size:" << pckt_size << " Interval:" << interval << std::endl;
   }
 }
 
@@ -178,7 +233,7 @@ main (int argc, char *argv[])
   //Packet::EnableChecking ();
   bool verbose = true;
   bool tracing = false;
-  packetSize = 500; // bytes
+  packetSize = 1000; // bytes
   //uint32_t port = 9;
   double numberOfNodes = 3;
   double distance = 5;
@@ -192,7 +247,7 @@ main (int argc, char *argv[])
   cmd.AddValue ("distance", "Distance between nodes", distance);
   cmd.AddValue ("packetSize", "size of application packet sent", packetSize);
   cmd.AddValue ("interval", "interval between packets (s)", interval);
-  cmd.AddValue ("numberOfNodes", "Number of Pairs (STA+AP)", numberOfNodes);  
+  //cmd.AddValue ("numberOfNodes", "Number of Pairs (STA+AP)", numberOfNodes);  
   cmd.AddValue ("dataTxMode", "Data TX mode", dataTxMode);  
   cmd.AddValue ("flowFile", "Flow description file name", filename);  
 
@@ -207,7 +262,9 @@ main (int argc, char *argv[])
       LogComponentEnable ("UdpEchoServerApplication", LOG_LEVEL_INFO);
     }
 
-  ReadFile(filename);
+  ParseTopologyFile(filename);
+
+  exit(0);
 
   NodeContainer wifiNodes;
   wifiNodes.Create (numberOfNodes);
@@ -223,12 +280,20 @@ main (int argc, char *argv[])
 
   WifiHelper wifi;
   //wifi.SetRemoteStationManager ("ns3::AarfWifiManager");
-  //wifi.SetStandard (WIFI_STANDARD_80211b);
-  wifi.SetStandard (WIFI_STANDARD_80211n_2_4GHZ);
+  wifi.SetStandard (WIFI_STANDARD_80211g);
+  // DataRate: 54 Mbps
+  dataTxMode = "ErpOfdmRate54Mbps";
+  //std::string controlTxMode = "ErpOfdmRate54Mbps";
+  std::string controlTxMode = "ErpOfdmRate6Mbps";
+
+
+  //wifi.SetStandard (WIFI_STANDARD_80211n_2_4GHZ);
   // HtMcs7 - DataRate: 65 Mbps
+  //std::string controlTxMode = "HtMcs0";
+  
   wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
                                  "DataMode", StringValue (dataTxMode),
-                                 "ControlMode", StringValue ("HtMcs0"));
+                                 "ControlMode", StringValue (controlTxMode));
   //wifi.SetRemoteStationManager ("ns3::ConstantRateWifiManager",
   //                               "DataMode", StringValue ("DsssRate11Mbps"),
   //                               "ControlMode", StringValue ("DsssRate11Mbps"));
@@ -239,6 +304,15 @@ main (int argc, char *argv[])
   netDevices = wifi.Install (phy, mac, wifiNodes);
 
   //Config::Set ("/NodeList/*/DeviceList/*/$ns3::WifiNetDevice/Phy/PostReceptionErrorModel", PointerValue (em));
+
+   for (u_int32_t i = 0; i < wifiNodes.GetN(); i++) {
+      Ptr<NetDevice> device = wifiNodes.Get(i)->GetDevice(0);
+      Ptr<WifiNetDevice> wifiDevice = DynamicCast<WifiNetDevice> (device);
+      Ptr<WifiPhy> wifiPhy = wifiDevice->GetPhy();
+      Ptr<ns3::WifiMac> wifiMac = wifiDevice->GetMac();
+      Ptr<RegularWifiMac> rmac = DynamicCast<RegularWifiMac> (wifiMac);
+      wifiPhy->SetSlot(MicroSeconds(9));
+   }
   
   MobilityHelper mobility;
 
@@ -252,6 +326,10 @@ main (int argc, char *argv[])
 
   mobility.SetMobilityModel ("ns3::ConstantPositionMobilityModel");
   mobility.Install (wifiNodes);  
+
+
+  //Ptr<WifiNetDevice> wifiNetDevice = DynamicCast<WifiNetDevice>(netDevices.Get(0));
+  //wifiNetDevice->GetPhy()
 
   // iterate our nodes and print their position.
   for (NodeContainer::Iterator j = wifiNodes.Begin (); j != wifiNodes.End (); ++j) {
@@ -355,8 +433,8 @@ main (int argc, char *argv[])
   ApplicationContainer serverApps2phase;
   ApplicationContainer clientApps2phase;
 
-  if(flows.size() > 0){
-    for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++)
+  if(flows_list.size() > 0){
+    for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++)
     {
       serverApps2phase.Add(server2phase.Install (wifiNodes.Get(fit->destIndex)));
       
@@ -410,8 +488,8 @@ main (int argc, char *argv[])
   Simulator::Stop (Seconds (end + 100 + simulationTime));
 
   Simulator::Run();
-
-    for (std::list<Flow>::iterator fit = flows.begin(); fit != flows.end(); fit++) {
+  
+    for (std::list<Flow>::iterator fit = flows_list.begin(); fit != flows_list.end(); fit++) {
       //serverApps2phase.GEt
       Ptr<Node> serverNode = wifiNodes.Get(fit->destIndex);
       for (uint32_t i = 0; i < serverNode->GetNApplications() ; i++) {
@@ -432,8 +510,8 @@ main (int argc, char *argv[])
       //udpServer->GetReceived();
       //uint64_t totalPacketsThrough = wifiNodes.Get(fit->destIndex)->GetObject<UdpServer> ()->GetReceived();
       //uint32_t totalPacketsLosts = wifiNodes.Get(fit->destIndex)->GetObject<UdpServer> ()->GetLost ();
-     // double throughput = totalPacketsThrough * packetSize * 8 / (simulationTime * 1000000.0); //Mbit/s
-     // std::cout << "Throughput: " << throughput << " Mbit/s (" << totalPacketsThrough << " Pckts Delivered / " << totalPacketsLosts << " Lost)" << std::endl;
+      // double throughput = totalPacketsThrough * packetSize * 8 / (simulationTime * 1000000.0); //Mbit/s
+       // std::cout << "Throughput: " << throughput << " Mbit/s (" << totalPacketsThrough << " Pckts Delivered / " << totalPacketsLosts << " Lost)" << std::endl;
     }
 
   //for (uint32_t i = 0; i < serverApps2phase.GetN() ; i++) {

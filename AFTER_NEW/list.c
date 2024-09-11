@@ -145,6 +145,37 @@ void listAddAtBegin(t_list * list, void * element) {
 	list->num_elements++;
 }
 
+void listAddAtIndex(t_list * list, void * element, int index) {
+
+	if(index == 0){
+		listAddAtBegin(list, element);
+	} else if(index == list->num_elements){
+		listAdd(list, element);
+	} else {
+		t_list_node * newNode;
+
+		MALLOC(newNode, sizeof(t_list_node));
+		newNode->data = element;
+		newNode->next = NULL;
+		newNode->prev = NULL;
+
+		t_list_node * p;
+		p = list->first;
+		int idx = 0;
+		while(p && idx < index) {
+			p = p->next;
+			idx++;
+		}
+
+		newNode->prev = p->prev;
+		newNode->next = p;
+		p->prev = newNode;
+		newNode->prev->next = newNode;
+
+		list->num_elements++;
+	}
+}
+
 void listDelLastWithData(t_list * list) {
 
 	free(list->last->data);

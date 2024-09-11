@@ -1,8 +1,8 @@
 SRCS=$(wildcard *.c)
 OBJS=$(SRCS:.c=.o)
 
-CFLAGS=-O0 -g -Wall -DUSE_INT_WEIGHT -lm# -pg
-#CFLAGS=-O2 -Wall -DUSE_INT_WEIGHT# -pg
+#CFLAGS=-O0 -g -Wall -DUSE_INT_WEIGHT -lm# -pg
+CFLAGS=-O2 -Wall -DUSE_INT_WEIGHT# -pg
 
 EVALUATESINGLEPATHSETD_OBJS=array.o \
 		dijkstra.o \

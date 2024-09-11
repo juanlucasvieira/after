@@ -1,7 +1,10 @@
 SRCS=$(wildcard *.c)
 OBJS=$(SRCS:.c=.o)
 
-CFLAGS=-O0 -g -Wall -DUSE_INT_WEIGHT -lm# -pg
+#CFLAGS=-O0 -g -Wall -DUSE_INT_WEIGHT -lm# -pg
+#CFLAGS=-O0 -g -Wall -DUSE_INT_WEIGHT -DUSE_SIGNAL_METRIC -DUSE_COLLISION -lm# -pg
+CFLAGS=-O2 -g -Wall -DUSE_INT_WEIGHT -DUSE_SIGNAL_METRIC -DUSE_INTERFERENCE -lm# -pg
+#CFLAGS=-O0 -g -Wall -DUSE_INT_WEIGHT -DUSE_SIGNAL_METRIC -lm# -pg
 #CFLAGS=-O2 -Wall -DUSE_INT_WEIGHT# -pg
 
 EVALUATESINGLEPATHSETD_OBJS=array.o \
@@ -91,10 +94,14 @@ EVALUATESINGLEPATHSETH2_OBJS=array.o \
 		heap.o \
 		heuristics.o \
 		list.o \
+		sgraph.o \
+		eliteset.o \
+		errormodel.o \
 		mainEvaluateSinglePathSet.o \
 		parserOnlyPaths.o \
 		orderedPaths.o \
 		prefixTree.o \
+		quickSort.o \
 		set.o \
 		simulationh2.o \
 		stack.o \

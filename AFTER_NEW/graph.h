@@ -11,17 +11,32 @@
 #include <stdint.h>
 
 #ifdef USE_INT_WEIGHT
-	typedef uint64_t t_weight;
-	#define GRAPH_INFINITY	UINT64_MAX
-        #ifdef __LP64__
-                #define WEIGHT_FORMAT   "%lu"
-        #else
-                #define WEIGHT_FORMAT   "%llu"
-        #endif
-	#define GRAPH_MULTIPLIER 10000
+	#ifdef USE_SIGNAL_METRIC
+		typedef int64_t t_weight;
+		#define GRAPH_WORST_WEIGHT	-100 * GRAPH_MULTIPLIER
+			#ifdef __LP64__
+					#define WEIGHT_FORMAT   "%ld"
+			#else
+					#define WEIGHT_FORMAT   "%lld"
+			#endif
+		#define GRAPH_MULTIPLIER 10000
+		#define COST_LIMIT -100 * GRAPH_MULTIPLIER
+		#define GRAPH_INFINITY INT64_MAX
+	#else
+		typedef uint64_t t_weight;
+		#define GRAPH_WORST_WEIGHT	UINT64_MAX
+			#ifdef __LP64__
+					#define WEIGHT_FORMAT   "%lu"
+			#else
+					#define WEIGHT_FORMAT   "%llu"
+			#endif
+		#define GRAPH_MULTIPLIER 10000
+		#define COST_LIMIT 100000000000
+		#define GRAPH_INFINITY UINT64_MAX
+	#endif
 #else
 	typedef float t_weight;
-	#define GRAPH_INFINITY	INFINITY
+	#define GRAPH_WORST_WEIGHT	INFINITY
 	#define WEIGHT_FORMAT	"%.2f"
 	#define GRAPH_MULTIPLIER 1.0
 #endif
@@ -45,6 +60,7 @@ void graphDisableLink(t_graph * graph, int src, int dst);
 void graphDisableNode(t_graph * graph, int node);
 void graphReenableAll(t_graph * graph);
 int graphIsDisabled(t_graph * graph, int src, int dst);
+int graphCheckLinkConflict(t_graph * graph, int src, int dst);
 
 #endif
 
